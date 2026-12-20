@@ -1,0 +1,856 @@
+.region {
+  position: fixed;
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 10px);
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-critical) + 1);
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+/* One per notice. Carries the card's place in the stack; the transition is
+   what makes the stack restack smoothly. Spans the region minus its side
+   padding so long notices still get the full width. */
+.slot {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transform-origin: top center;
+  transition:
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+
+/* Inverse of the page: the theme's foreground as the surface. */
+.toast {
+  position: relative;
+  /* Radix modals set pointer-events:none on <body>; a notice must stay
+     clickable over an open dialog. */
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(560px, 100%);
+  min-height: 34px;
+  padding: 4px 4px 4px 8px;
+  background: var(--foreground);
+  color: var(--background);
+  border-radius: var(--radius-full);
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: var(--shadow-lg);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  /* The notice owns vertical drags (swipe up to dismiss). */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: toastIn 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  transform-origin: top center;
+}
+
+.noAction {
+  padding-right: 14px;
+}
+
+.noIcon {
+  padding-left: 14px;
+}
+
+.twoLine {
+  border-radius: 20px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.leaving {
+  pointer-events: none;
+  animation: toastOut 200ms ease-in forwards;
+}
+
+/* ---------- Swipe to dismiss ----------
+   Once a finger has the card, its entrance animations are retired:
+   animations outrank inline styles, so a still-running entrance would fight
+   the finger. `:not(.leaving)` so a timer that expires after a drag-and-return
+   still gets its normal exit. */
+.handled:not(.leaving),
+.handled:not(.leaving) > * {
+  animation: none !important;
+}
+
+.handled > :not(.fillet) {
+  opacity: var(--toast-content-opacity, 1);
+}
+
+/* Swiped away: the finger already played the exit, so it holds where it ended
+   until it is removed. */
+.swiped,
+.swiped > * {
+  animation: none !important;
+}
+
+/* ---------- The stack ----------
+   Folded cards behind the front one show only their edge. */
+.behind {
+  pointer-events: none;
+}
+
+.toast.behind > :not(.fillet) {
+  opacity: 0 !important;
+  transition: opacity 160ms ease;
+}
+
+.toast > :not(.fillet) {
+  transition: opacity 220ms ease 60ms;
+}
+
+/* Fanned out, the gaps between cards still count as "on the stack", so a
+   mouse crossing from one card to the next doesn't fold it up. */
+.open .toast::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 8px;
+}
+
+/* ---------- "N more": the notices waiting behind the front one ----------
+   A small light pill under the front card, so a stack never draws dark
+   shapes around a short notice. Its dots are the tones of the next few. */
+.more {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.moreHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.moreDot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.moreDot:last-of-type {
+  margin-right: 2px;
+}
+
+.dot_success {
+  background: var(--success);
+}
+.dot_error {
+  background: var(--error);
+}
+.dot_warning {
+  background: var(--warning);
+}
+.dot_info {
+  background: var(--info);
+}
+
+.inline.dynamic .more {
+  top: calc(var(--toast-island-top, 11px) + 34px);
+}
+
+/* ---------- Dynamic Island mode (native iOS, portrait): IslandView ----------
+   One black shape over the hardware pill (126×37 at --toast-island-top),
+   reshaped by clip-path: the pill, "compact" (the pill widened sideways, at
+   most 345 wide) or "full" (a rounded panel the width of the screen minus
+   10px each side). Pure black, so the edge between pixels and hardware
+   disappears. */
+.islandRoot {
+  --compact-inset: max(14px, calc(50% - 172px));
+  /* A compact island carrying an action pill is a little wider. */
+  --compact-inset-wide: max(6px, calc(50% - 184px));
+  --island-spring: cubic-bezier(0.3, 1.15, 0.4, 1);
+  position: fixed;
+  top: var(--toast-island-top, 11px);
+  left: 10px;
+  right: 10px;
+  z-index: calc(var(--z-critical) + 1);
+  pointer-events: none;
+  font-family: var(--font-family-base);
+}
+
+.islandInline {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  z-index: auto;
+  padding: var(--toast-island-top, 11px) 10px 0;
+}
+
+.island {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+  color: hsl(240, 6%, 96%);
+  pointer-events: auto;
+  /* Radix modals set pointer-events:none on <body>; the island stays tappable. */
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 0;
+  touch-action: none;
+  transition:
+    clip-path 480ms var(--island-spring),
+    height 480ms var(--island-spring),
+    transform 380ms var(--island-spring);
+}
+
+.island_pill {
+  pointer-events: none;
+  clip-path: inset(0 calc(50% - 63px) calc(100% - 37px) calc(50% - 63px) round 18.5px);
+}
+
+.island_compact {
+  clip-path: inset(0 var(--compact-inset) calc(100% - 37px) var(--compact-inset) round 18.5px);
+}
+
+.island_full {
+  clip-path: inset(0 0 0 0 round 34px);
+}
+
+/* A notice whose title won't fit right of the camera: the island drops down
+   into a banner under the camera, the icon still in its compact spot, the
+   action (if any) at top right, and the whole message wrapped below. */
+.island_banner {
+  clip-path: inset(0 0 0 0 round 30px);
+}
+
+/* Hidden copy of the compact title, measured to decide compact vs banner. */
+.compactProbe {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 4px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: islandRowIn 380ms var(--island-spring) 90ms both;
+}
+
+/* Tapped while cut off: the rest of the text, same layout. */
+.bannerUnfolded .bannerTitle,
+.bannerUnfolded .bannerDescription {
+  -webkit-line-clamp: unset;
+  display: block;
+}
+
+.banner.compactLeaving {
+  animation: islandFadeOut 140ms ease forwards;
+}
+
+.bannerTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.bannerDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: hsla(240, 6%, 96%, 0.6);
+  overflow-wrap: anywhere;
+}
+
+.bannerAction {
+  position: absolute;
+  top: 7.5px;
+  right: calc(var(--compact-inset) + 8px);
+  height: 22px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: islandFadeIn 240ms ease 80ms both;
+}
+
+.compact {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 37px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  animation: islandFadeIn 260ms ease 120ms both;
+}
+
+.compact:focus-visible {
+  outline: none;
+}
+
+.compactLeaving {
+  animation: islandFadeOut 140ms ease forwards;
+}
+
+.compactLeft {
+  position: absolute;
+  top: 7.5px;
+  left: calc(var(--compact-inset) + 12px);
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compactCount {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Compact with an action: [icon][Undo] (camera) title, on one row. */
+.island_wide {
+  --compact-inset: var(--compact-inset-wide);
+}
+
+/* Always measured where it would sit in the wide compact island, whatever the
+   island's shape now (so the banner's own alignment below can't move it). */
+.island .compactLeft.compactLeftProbe {
+  left: calc(var(--compact-inset-wide) + 12px);
+}
+
+.compactLead {
+  z-index: 1;
+  gap: 7px;
+  cursor: pointer;
+  animation: islandFadeIn 260ms ease 120ms both;
+}
+
+.compactLead.compactLeaving {
+  animation: islandFadeOut 140ms ease forwards;
+}
+
+.compactAction {
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* In the banner, the top row lines up with the message under it: the icon
+   with the text's left edge, the action with its right edge. */
+.island_banner .compactLeft {
+  left: 22px;
+}
+
+.island_banner .bannerAction {
+  right: 22px;
+}
+
+.compactTitle {
+  position: absolute;
+  top: 0;
+  right: calc(var(--compact-inset) + 12px);
+  max-width: calc(50% - 63px - var(--compact-inset) - 20px);
+  height: 37px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 37px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.islandIcon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: hsla(0, 0%, 100%, 0.18);
+  color: hsl(0, 0%, 100%);
+}
+
+.islandIcon_success {
+  background: var(--success);
+  color: var(--success-foreground);
+}
+.islandIcon_error {
+  background: var(--error);
+  color: var(--error-foreground);
+}
+.islandIcon_warning {
+  background: var(--warning);
+  color: var(--warning-foreground);
+}
+.islandIcon_info {
+  background: var(--info);
+  color: var(--info-foreground);
+}
+
+/* The open panel: a header row beside the camera, then every notice. */
+.panelFlank,
+.panelClearAll {
+  position: absolute;
+  top: 7.5px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  animation: islandFadeIn 240ms ease 80ms both;
+}
+
+.panelFlank {
+  left: 18px;
+  color: hsla(240, 6%, 96%, 0.55);
+  font-weight: 500;
+}
+
+.panelClearAll {
+  right: 12px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: hsla(0, 0%, 100%, 0.14);
+  color: hsl(240, 6%, 96%);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panelRows {
+  position: absolute;
+  top: 43px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.panelRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 28px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: islandRowIn 380ms var(--island-spring) 90ms both;
+}
+
+.panelText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panelTitle,
+.panelDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.panelDescription {
+  -webkit-line-clamp: 2;
+}
+
+.panelTitle {
+  font-weight: 600;
+}
+
+.panelDescription {
+  font-size: 12px;
+  font-weight: 400;
+  color: hsla(240, 6%, 96%, 0.6);
+}
+
+.panelAction {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 13px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panelSep {
+  flex-shrink: 0;
+  height: 1px;
+  margin: 8px 0;
+  background: hsla(0, 0%, 100%, 0.12);
+}
+
+@keyframes islandFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes islandFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes islandRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(4px);
+  }
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--background) 20%, transparent);
+  color: var(--background);
+}
+
+.tone_success .icon {
+  background: var(--success);
+  color: var(--success-foreground);
+}
+.tone_error .icon {
+  background: var(--error);
+  color: var(--error-foreground);
+}
+.tone_warning .icon {
+  background: var(--warning);
+  color: var(--warning-foreground);
+}
+.tone_info .icon {
+  background: var(--info);
+  color: var(--info-foreground);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: textIn 280ms 70ms both;
+}
+
+.title,
+.description {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.twoLine .title {
+  font-weight: 600;
+}
+
+.description {
+  font-size: 12px;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--background) 65%, transparent);
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--background) 22%, transparent);
+}
+
+.action {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    filter var(--animation-duration-fast) ease,
+    transform var(--animation-duration-fast) ease;
+}
+
+.action:hover {
+  filter: brightness(1.08);
+}
+
+.action:active {
+  transform: scale(0.96);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--background);
+  outline-offset: 2px;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+/* ---------- Dynamic Island mode (native iOS, portrait) ----------
+   Geometry, relative to the hardware pill (top T = --toast-island-top,
+   126×37): the body's top edge sits at T+34, just above the pill's bottom, so
+   the two blacks overlap; the neck (108 wide) rises 30px from the body into
+   the pill; two 12px fillets round the inside corners where body meets neck.
+   All pure black, so the boundary between hardware and pixels disappears. */
+.fillet {
+  display: none;
+}
+
+.dynamic {
+  top: calc(var(--toast-island-top, 11px) + 34px);
+}
+
+/* Laid out where it is rendered rather than pinned to the top of the screen.
+   In Dynamic Island mode the gap above stays, as padding, so the neck still
+   has room to reach up into the pill. */
+.inline {
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+
+.inline.dynamic {
+  top: auto;
+  padding-top: calc(var(--toast-island-top, 11px) + 34px);
+}
+
+.inline.dynamic .slot {
+  top: calc(var(--toast-island-top, 11px) + 34px);
+}
+
+.dynamic .toast {
+  position: relative;
+  min-width: 148px;
+  min-height: 36px;
+  background: #000;
+  color: hsl(0, 0%, 96%);
+  box-shadow: none;
+  border-radius: 22px;
+  animation: dynamicIn 480ms cubic-bezier(0.25, 1.3, 0.4, 1);
+}
+
+.dynamic .icon {
+  background: hsla(0, 0%, 100%, 0.18);
+  color: hsl(0, 0%, 96%);
+}
+
+.dynamic .description {
+  color: hsla(0, 0%, 96%, 0.62);
+}
+
+.dynamic .divider {
+  background: hsla(0, 0%, 100%, 0.18);
+}
+
+/* The neck and fillets join only the front card to the pill; cards behind or
+   below it are plain black capsules. */
+.dynamic .front::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  width: 108px;
+  height: 31px;
+  margin-left: -54px;
+  background: #000;
+  border-radius: 16px 16px 0 0;
+  pointer-events: none;
+}
+
+.dynamic .fillet {
+  position: absolute;
+  top: -12px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.dynamic .front .fillet {
+  display: block;
+}
+
+.dynamic .filletLeft {
+  left: calc(50% - 66px);
+  background: radial-gradient(circle at 0 0, transparent 11.5px, #000 12px);
+}
+
+.dynamic .filletRight {
+  left: calc(50% + 54px);
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, #000 12px);
+}
+
+/* Content fades in once the shape has grown out of the pill, and out before
+   it shrinks back in. */
+.dynamic .toast > :not(.fillet) {
+  animation: textIn 240ms 150ms both;
+}
+
+.dynamic .leaving {
+  animation: dynamicOut 260ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.dynamic .leaving > :not(.fillet) {
+  animation: contentOut 100ms ease-in forwards;
+}
+
+@keyframes dynamicIn {
+  from {
+    transform: translateY(-34px) scale(0.33, 0.4);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes dynamicOut {
+  to {
+    transform: translateY(-34px) scale(0.33, 0.4);
+  }
+}
+
+@keyframes contentOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    transform: translateY(-8px) scale(0.6);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes toastOut {
+  to {
+    transform: translateY(-6px) scale(0.85);
+    opacity: 0;
+  }
+}
+
+@keyframes textIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot {
+    transition-duration: 1ms;
+  }
+
+  .toast,
+  .leaving,
+  .text,
+  .dynamic .toast,
+  .dynamic .leaving,
+  .dynamic .toast > :not(.fillet) {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

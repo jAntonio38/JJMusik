@@ -1,0 +1,518 @@
+.app {
+  min-height: 100vh;
+  /* Deja libres la barra de estado y la de gestos de Android. */
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(900px 500px at 12% -10%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 60%),
+    radial-gradient(700px 500px at 100% 8%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
+    var(--background);
+  color: var(--foreground);
+}
+.hidden { display: none; }
+.mono { font-family: var(--font-family-monospace); font-size: 0.8rem; }
+.muted { color: var(--muted-foreground); }
+
+/* ---------- header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-4) var(--spacing-6);
+  border-bottom: 1px solid var(--border);
+  gap: var(--spacing-3);
+}
+.brand { display: flex; align-items: center; gap: var(--spacing-3); }
+/* Logotipo: "JJ" con el degradado de la marca, que se ilumina y se apaga despacio. */
+.wordmark {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  user-select: none;
+}
+.jj {
+  position: relative;
+  font-size: 1.14em;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  padding-right: 0.06em;
+  background: var(--signal-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: jjGlow 3.6s ease-in-out infinite;
+}
+.musik {
+  font-weight: 700;
+  color: var(--foreground);
+  opacity: 0.92;
+}
+@keyframes jjGlow {
+  0%, 100% {
+    filter: brightness(0.95) drop-shadow(0 0 2px color-mix(in srgb, var(--primary) 30%, transparent));
+  }
+  50% {
+    filter: brightness(1.45) saturate(1.2)
+      drop-shadow(0 0 7px color-mix(in srgb, var(--primary) 95%, transparent))
+      drop-shadow(0 0 20px color-mix(in srgb, var(--accent, var(--primary)) 70%, transparent));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jj { animation: none; }
+}
+/* Sobre la portada (diseño Ambiente) se le da una sombra para que se lea. */
+.appAmbient .musik { text-shadow: 0 1px 10px rgb(0 0 0 / 0.45); }
+.headerActions { display: flex; align-items: center; gap: var(--spacing-2); }
+
+/* ---------- layout: player + side panel */
+.shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+  gap: var(--spacing-6);
+  padding: var(--spacing-6);
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-4);
+  min-height: calc(100vh - 7.5rem);
+  padding: var(--spacing-6);
+  text-align: center;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--glow, var(--accent)) 26%, transparent);
+  transition: box-shadow var(--animation-duration-slow) ease;
+}
+.stage > :not(.backdrop) { position: relative; z-index: 1; }
+.backdrop {
+  position: absolute !important;
+  inset: -60px;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(70px) saturate(1.5);
+  opacity: 0.38;
+  transform: scale(1.1);
+  pointer-events: none;
+}
+.backdropNone {
+  background: radial-gradient(circle at 50% 30%, var(--glow, var(--accent)), transparent 60%);
+  filter: blur(40px);
+  opacity: 0.25;
+}
+
+.cover {
+  width: min(100%, 340px, 38vh);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 30px 70px -20px color-mix(in srgb, var(--glow, var(--accent)) 60%, transparent);
+  transition: transform 0.6s ease;
+}
+.coverPlaying { transform: scale(1.025); }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+
+.meta { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-2); max-width: 100%; }
+.title, .titlePlain {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title {
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+  transition: text-decoration-color var(--animation-duration-fast);
+}
+.title:hover { text-decoration-color: var(--primary); }
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 1.05rem;
+}
+.link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
+  transition: color var(--animation-duration-fast), text-decoration-color var(--animation-duration-fast);
+}
+.link:hover { color: var(--foreground); text-decoration-color: var(--primary); }
+.sep { opacity: 0.5; }
+.badges { display: flex; align-items: center; justify-content: center; gap: var(--spacing-2); flex-wrap: wrap; margin-top: var(--spacing-1); }
+.spec { font-family: var(--font-family-monospace); font-size: 0.75rem; color: var(--muted-foreground); }
+
+.progress {
+  width: min(100%, 520px);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+.time { font-family: var(--font-family-monospace); font-size: 0.75rem; color: var(--muted-foreground); min-width: 2.5rem; text-align: center; }
+
+.controls { display: flex; align-items: center; justify-content: center; gap: var(--spacing-3); }
+.playBtn {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--signal-gradient);
+  color: var(--on-signal);
+  cursor: pointer;
+  box-shadow: 0 0 32px color-mix(in srgb, var(--primary) 50%, transparent);
+  transition: transform var(--animation-duration-fast);
+}
+.playBtn:hover:not(:disabled) { transform: scale(1.06); }
+.playBtn:active:not(:disabled) { transform: scale(0.96); }
+.playBtn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.playBtn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.active { color: var(--primary); }
+.fav, .fav:hover { color: #ff4d6d; }
+
+/* ---------- ambient design: the whole stage takes the cover's colors */
+.stageAmbient {
+  --primary: var(--amb-accent);
+  --foreground: var(--amb-accent);
+  --muted: color-mix(in srgb, var(--amb-accent) 18%, transparent);
+  --muted-foreground: color-mix(in srgb, var(--amb-accent) 75%, transparent);
+  padding: 0;
+  gap: 0;
+  justify-content: flex-start;
+  border: none;
+  color: var(--amb-accent);
+  background:
+    radial-gradient(70% 28% at 50% 78%, color-mix(in srgb, var(--amb-light) 16%, transparent), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--amb-light) 0%,
+      var(--amb-light) 26%,
+      var(--amb-mid) 42%,
+      var(--amb-deep) 60%,
+      var(--amb-deep) 70%,
+      var(--amb-base) 100%
+    );
+  box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--amb-base) 70%, transparent);
+}
+@media (max-width: 980px) {
+  .stageAmbient {
+    margin: calc(-1 * var(--spacing-4)) calc(-1 * var(--spacing-4)) 0;
+    border-radius: 0;
+    min-height: calc(100svh - 3.75rem);
+    /* La portada sube por detrás de la cabecera hasta arriba de la pantalla. */
+    overflow: visible;
+    isolation: auto;
+  }
+  .stage.stageAmbient { padding: 0; }
+}
+.stageAmbient > div:first-child { background: none; }
+.extrasAmbient {
+  justify-content: center;
+  padding: 0 var(--spacing-4) var(--spacing-6);
+}
+.extrasAmbient .extraBtns { flex-wrap: wrap; justify-content: center; }
+.extrasAmbient button { color: var(--amb-accent); }
+.activeAmb, .activeAmb:hover { color: var(--amb-accent) !important; background: color-mix(in srgb, #fff 16%, transparent); }
+.dimAmb { opacity: 0.6; }
+
+.extras {
+  width: min(100%, 520px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+.volume { display: flex; align-items: center; gap: var(--spacing-2); width: 200px; }
+.extraBtns { display: flex; align-items: center; gap: var(--spacing-1); }
+
+/* ---------- popovers (sleep timer, EQ) */
+.artHead { display: contents; }
+.artHead > * { position: relative; z-index: 1; }
+.minimalHead {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  width: min(100%, 520px);
+  text-align: left;
+}
+.stageMinimal { justify-content: flex-start; gap: var(--spacing-4); }
+.stageMinimal .meta { align-items: flex-start; min-width: 0; }
+.stageMinimal .sub, .stageMinimal .badges { justify-content: flex-start; }
+.stageMinimal .title, .stageMinimal .titlePlain { font-size: 1.5rem; text-align: left; }
+
+.pop { width: 240px; display: flex; flex-direction: column; gap: var(--spacing-1); }
+.popItem { display: flex; align-items: center; padding: 8px; border: none; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.popItem:hover { background: var(--muted); }
+.eqPanel { width: 340px; max-width: 92vw; max-height: min(80vh, 680px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-3); scrollbar-width: thin; }
+.knobs { display: flex; justify-content: space-around; padding: var(--spacing-2) 0; }
+.sectionLabel { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-foreground); margin-top: var(--spacing-1); }
+.eqRow { display: grid; grid-template-columns: 2.5rem 1fr 2rem; align-items: center; gap: var(--spacing-3); color: var(--muted-foreground); }
+.presets { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.chip { padding: 5px 12px; border-radius: var(--radius-full); border: 1px solid var(--border); background: none; color: var(--muted-foreground); font: inherit; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+.chip:hover { color: var(--foreground); border-color: var(--muted-foreground); }
+.chipOn { background: var(--signal-gradient); color: var(--on-signal); border-color: transparent; }
+.chipOn:hover { color: var(--on-signal); border-color: transparent; }
+
+/* ---------- side panel */
+.side {
+  position: sticky;
+  top: var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 7.5rem);
+  min-height: 480px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.sideTabs {
+  display: flex;
+  gap: var(--spacing-1);
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sideTabs::-webkit-scrollbar { display: none; }
+.sideTab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 7px 12px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sideTab:hover { color: var(--foreground); background: var(--muted); }
+.sideTabOn, .sideTabOn:hover { background: var(--signal-gradient); color: var(--on-signal); }
+.dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--primary); }
+.sideTabOn .dot { background: var(--on-signal); }
+.sideBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sideBody > * { flex: 1; min-height: 0; }
+
+/* ---------- empty state */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-8) var(--spacing-6);
+  max-width: 640px;
+  margin: 0 auto;
+}
+.empty h2 { font-family: var(--font-family-display); font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+.empty p { color: var(--muted-foreground); margin: 0; line-height: 1.6; }
+.emptyVisual { width: 100%; height: 120px; }
+.formats { display: flex; flex-wrap: wrap; gap: var(--spacing-2); justify-content: center; }
+.emptyActions { display: flex; flex-wrap: wrap; gap: var(--spacing-3); justify-content: center; }
+.note { color: var(--muted-foreground); max-width: 480px; }
+
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-4);
+  background: color-mix(in srgb, var(--background) 90%, transparent);
+  border: 3px dashed var(--primary);
+  color: var(--primary);
+  font-family: var(--font-family-display);
+  font-size: 1.5rem;
+  pointer-events: none;
+}
+
+/* ---------- responsive */
+@media (max-width: 980px) {
+  .shell { grid-template-columns: minmax(0, 1fr); padding: var(--spacing-4); }
+  .stage { min-height: 0; padding: var(--spacing-6) var(--spacing-4); gap: var(--spacing-4); }
+  .cover { width: min(100%, 260px); }
+  .side { position: static; height: 78vh; max-height: 700px; }
+  .hideSm { display: none; }
+  .header { padding: var(--spacing-3) var(--spacing-4); }
+  .empty h2 { font-size: 1.8rem; }
+  .title, .titlePlain { font-size: 1.5rem; }
+}
+@media (max-width: 520px) {
+  .brand h1 { font-size: 1.1rem; }
+  .brand { gap: var(--spacing-2); }
+  .headerActions { gap: var(--spacing-1); }
+  .header { padding-left: var(--spacing-3); padding-right: var(--spacing-3); }
+  .extras { flex-wrap: wrap; justify-content: center; gap: var(--spacing-2); }
+  .volume { width: 100%; flex: 1 1 100%; }
+}
+
+/* ---------- library drawer button, stars and the radio mini bar */
+.menuBtn { margin-left: calc(-1 * var(--spacing-2)); }
+.stars { margin-top: var(--spacing-1); }
+.radioBar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--spacing-4) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: min(calc(100% - 2 * var(--spacing-4)), 440px);
+  padding: 6px 8px 6px 6px;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: color-mix(in srgb, var(--popup) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+  animation: radioIn var(--animation-duration-normal) cubic-bezier(0.16, 1, 0.3, 1);
+}
+.radioIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: var(--signal-gradient);
+  color: var(--on-signal);
+}
+.radioName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.radioName small { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary); }
+.radioName strong { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9rem; }
+@keyframes radioIn {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Móviles estrechos (360 px): el botón "Añadir" se queda solo con el icono. */
+@media (max-width: 400px) {
+  .hideXs { display: none; }
+}
+@media (max-width: 380px) {
+  .headerActions { gap: 0; }
+  .brand { gap: 4px; }
+  .header { padding-left: var(--spacing-2); padding-right: var(--spacing-2); }
+}
+
+/* ---------- diseño Carátula: fondo de la portada en toda la pantalla */
+.appAmbient { background: transparent; }
+.appAmbient > header,
+.appAmbient > main { position: relative; z-index: 1; }
+.appAmbient > header { z-index: 2; }
+.appAmbient .header {
+  --foreground: #fff;
+  color: #fff;
+  border-bottom-color: transparent;
+}
+.appAmbient .header button[class*="outline"],
+.appAmbient .header button[class*="ghost"] {
+  color: #fff;
+  background: color-mix(in srgb, #fff 14%, transparent);
+  border-color: transparent;
+}
+.appAmbient .stageAmbient { background: none; box-shadow: none; }
+.appAmbient .side {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  border-color: color-mix(in srgb, #fff 10%, transparent);
+}
+
+/* Diseño Vinilo: gris carbón teñido apenas con los colores de la portada. */
+.vinylBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(85% 55% at 18% 26%, color-mix(in srgb, var(--amb-mid) 26%, #30343b) 0%, transparent 70%),
+    radial-gradient(60% 40% at 100% 100%, color-mix(in srgb, var(--amb-base) 22%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--amb-deep) 30%, #2a2d33) 0%, color-mix(in srgb, var(--amb-deep) 45%, #16171b) 100%);
+  transition: background 1.2s ease;
+}
+
+/* El logo es un botón: abre la ventana con la versión de la app. */
+.wordmarkBtn {
+  display: flex;
+  align-items: baseline;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--animation-duration-fast);
+}
+.wordmarkBtn:active { transform: scale(0.94); }
+.wordmarkBtn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

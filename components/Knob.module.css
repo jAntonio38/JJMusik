@@ -1,0 +1,10 @@
+.knob { display: flex; flex-direction: column; align-items: center; gap: 2px; user-select: none; }
+.dial { touch-action: none; cursor: ns-resize; border-radius: var(--radius-full); line-height: 0; }
+.dial:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.track { fill: none; stroke: var(--border); stroke-width: 4; stroke-linecap: round; }
+.value { fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--primary) 70%, transparent)); }
+.body { fill: color-mix(in srgb, var(--card) 60%, #000); }
+.rim { fill: none; stroke: color-mix(in srgb, var(--foreground) 22%, transparent); stroke-width: 1.5; }
+.pointer { stroke: var(--foreground); stroke-width: 3; stroke-linecap: round; }
+.label { margin-top: 2px; font-size: 0.8rem; font-weight: 600; }
+.readout { font-family: var(--font-family-monospace); font-size: 0.7rem; color: var(--muted-foreground); }

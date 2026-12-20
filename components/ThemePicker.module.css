@@ -1,0 +1,10 @@
+.pop { width: 260px; display: flex; flex-direction: column; gap: var(--spacing-1); }
+.scroll { display: flex; flex-direction: column; gap: var(--spacing-1); max-height: min(62vh, 560px); overflow-y: auto; scrollbar-width: thin; margin: 0 -4px; padding: 0 4px; }
+.item { display: flex; align-items: center; gap: var(--spacing-3); padding: 8px; border: 1px solid transparent; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.item:hover { background: var(--muted); }
+.on { border-color: var(--primary); color: var(--primary); }
+.swatch { flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-full); border: 3px solid; box-shadow: 0 0 0 1px var(--border); }
+.iconBox { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-md); background: var(--muted); color: var(--primary); }
+.text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.name { font-weight: 600; color: var(--foreground); }
+.hint { font-size: 0.75rem; color: var(--muted-foreground); }

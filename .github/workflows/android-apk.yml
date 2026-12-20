@@ -1,0 +1,95 @@
+name: APK de Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # El runner de GitHub ya trae el SDK de Android; solo aceptamos las licencias
+      # para que Gradle pueda descargar la plataforma que pida Capacitor.
+      - name: Licencias del SDK de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar la web
+        run: npm run build
+
+      - name: Copiar la web al proyecto Android
+        run: npx cap sync android
+
+      - name: Firma fija desde los secretos
+        env:
+          JJ_FIRMA: ${{ secrets.JJ_FIRMA }}
+          JJ_FIRMA_CLAVE: ${{ secrets.JJ_FIRMA_CLAVE }}
+        run: |
+          # La firma ya no está en el código (el repositorio es público): vive en los
+          # secretos de GitHub. Siempre la misma, para que las versiones se instalen encima.
+          if [ -z "$JJ_FIRMA" ] || [ -z "$JJ_FIRMA_CLAVE" ]; then
+            echo "::error::Faltan los secretos JJ_FIRMA y JJ_FIRMA_CLAVE"
+            exit 1
+          fi
+          printf '%s' "$JJ_FIRMA" | tr -d ' \r\n' | base64 -d > android/app/jjmusik-firma.jks
+          {
+            echo "storeFile=jjmusik-firma.jks"
+            echo "storePassword=$JJ_FIRMA_CLAVE"
+            echo "keyAlias=jjmusik"
+            echo "keyPassword=$JJ_FIRMA_CLAVE"
+          } > android/app/firma.properties
+          echo "huella de la firma: $(sha256sum android/app/jjmusik-firma.jks | cut -c1-16)"
+
+      - name: Compilar el APK (debug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renombrar
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk reproductor-${{ github.run_number }}.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk JJMusik.apk
+
+      - name: Comprobar la firma (debe ser siempre la misma)
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs JJMusik.apk | grep -i "SHA-256"
+
+      # Publica el APK en "Releases" con un enlace fijo que se abre desde el móvil:
+      # https://github.com/<usuario>/<repo>/releases/latest/download/JJMusik.apk
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima-version --cleanup-tag --yes || true
+          gh release create ultima-version JJMusik.apk \
+            --target "${{ github.sha }}" \
+            --title "JJMusik (versión ${{ github.run_number }})" \
+            --notes "APK de prueba compilado el $(date -u +'%d/%m/%Y %H:%M') UTC. Descarga JJMusik.apk abajo, en Assets." \
+            --latest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reproductor-apk-${{ github.run_number }}
+          path: reproductor-${{ github.run_number }}.apk
+          retention-days: 30

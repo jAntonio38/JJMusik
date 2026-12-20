@@ -1,0 +1,19 @@
+.sheet {
+  height: min(88dvh, 820px) !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  padding-bottom: var(--safe-bottom, 0px);
+  border-top-left-radius: 22px !important;
+  border-top-right-radius: 22px !important;
+}
+@media (min-width: 700px) {
+  .sheet { width: 640px; margin: 0 auto; }
+}
+.head { flex: none; padding: 8px var(--spacing-3) 0; touch-action: none; }
+.grab { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 999px; background: var(--muted-foreground); opacity: 0.35; }
+.titleRow { display: flex; align-items: center; gap: var(--spacing-2); color: var(--primary); }
+.title { flex: 1; margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--foreground); }
+.close { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border: none; border-radius: 999px; background: var(--muted); color: var(--foreground); cursor: pointer; }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.body > * { flex: 1; min-height: 0; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

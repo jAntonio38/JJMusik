@@ -1,0 +1,81 @@
+// Entry: global styles, the app's global providers and the player page
+// (pages/_index.tsx, the same code as the Floot project).
+import { Component, type ReactNode } from "react";
+import { HashRouter } from "react-router";
+import "./reset.css";
+import "../base.css";
+import { GlobalContextProviders } from "../components/_globalContextProviders";
+import Page from "../pages/_index";
+import { crumb } from "./diagnostics";
+
+/**
+ * Si algo falla al dibujar la pantalla, React la deja vacía (en negro).
+ * Esto enseña qué pasó y un botón para seguir, en lugar de la pantalla negra.
+ */
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error) {
+    crumb(`pantalla rota: ${error.name}: ${error.message}`.slice(0, 200));
+  }
+
+  render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          padding: "calc(var(--safe-top) + 24px) 24px 24px",
+          background: "#0b0814",
+          color: "#f3efff",
+          fontFamily: "system-ui, sans-serif",
+          textAlign: "center",
+        }}
+      >
+        <div style={{ maxWidth: 360 }}>
+          <h1 style={{ fontSize: "1.4rem", margin: "0 0 12px" }}>Algo salió mal</h1>
+          <p style={{ opacity: 0.8, lineHeight: 1.5, margin: "0 0 8px" }}>
+            Tu música sigue guardada. Toca el botón para volver al reproductor.
+          </p>
+          <p style={{ opacity: 0.55, fontSize: "0.8rem", wordBreak: "break-word", margin: "0 0 20px" }}>
+            {error.name}: {error.message}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            style={{
+              border: "none",
+              borderRadius: 999,
+              padding: "12px 28px",
+              fontSize: "1rem",
+              fontWeight: 600,
+              color: "#fff",
+              background: "linear-gradient(135deg, #ff2e93, #8b3dff)",
+            }}
+          >
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <HashRouter>
+        <GlobalContextProviders>
+          <Page />
+        </GlobalContextProviders>
+      </HashRouter>
+    </ErrorBoundary>
+  );
+}

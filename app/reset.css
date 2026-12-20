@@ -1,0 +1,30 @@
+/* Reinicio básico que Floot añade por su cuenta y del que depende el diseño
+   (sin él, los paddings ensanchan la página y el body deja un margen de 8 px). */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+/* En Android la app se dibuja detrás de la barra de estado (hora, batería) y de
+   la barra de gestos. Estas variables dicen cuánto espacio dejar libre. */
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+}
+
+/* Franja fija detrás de la hora y la batería: así el contenido que se
+   desplaza no se mezcla con los iconos del sistema. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--background);
+  z-index: 390; /* por debajo de menús y diálogos (--z-overlay: 400) */
+  pointer-events: none;
+}
+
+/* Diseño Carátula: la franja de la barra de estado deja ver el fondo de la portada. */
+html[data-ambient] body::before { background: transparent; }

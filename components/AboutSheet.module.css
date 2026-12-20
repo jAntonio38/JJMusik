@@ -1,0 +1,133 @@
+.sheet {
+  height: auto !important;
+  max-height: min(88dvh, 760px) !important;
+  overflow-y: auto !important;
+  padding: 10px 1.25rem calc(1.25rem + var(--safe-bottom, 0px)) !important;
+  border-top-left-radius: 24px !important;
+  border-top-right-radius: 24px !important;
+  gap: var(--spacing-4);
+}
+@media (min-width: 700px) {
+  .sheet { width: 520px; margin: 0 auto; }
+}
+.grab { display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 999px; background: var(--muted-foreground); opacity: 0.35; }
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.brand { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: var(--spacing-2); }
+.logo {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 2.6rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.jj {
+  font-size: 1.14em;
+  font-weight: 900;
+  padding-right: 0.06em;
+  background: var(--signal-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: glow 3.6s ease-in-out infinite;
+}
+.musik { font-weight: 700; color: var(--foreground); }
+.version {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.beta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--signal-gradient);
+  color: var(--on-signal);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.test {
+  display: flex;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+.test > div { display: flex; flex-direction: column; gap: 4px; }
+.test strong { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; color: var(--foreground); }
+.test span { font-size: 0.8rem; line-height: 1.4; color: var(--muted-foreground); }
+.testIcon { flex: none; margin-top: 2px; color: var(--primary); }
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent);
+  animation: ping 1.8s ease-out infinite;
+}
+
+.rows { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: 14px 4px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.row > span { flex: 1; }
+.row > svg:first-child { color: var(--primary); }
+.chev { opacity: 0.6; transition: transform 0.2s ease; }
+.row[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.panel { padding: var(--spacing-3) 4px var(--spacing-2); border-bottom: 1px solid var(--border); }
+.release + .release { margin-top: var(--spacing-3); }
+.relHead { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; color: var(--foreground); }
+.now { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); font-size: 0.68rem; }
+.panel ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; line-height: 1.4; color: var(--muted-foreground); }
+.help { gap: 8px !important; }
+
+.foot { margin: 0; text-align: center; font-size: 0.72rem; line-height: 1.6; color: var(--muted-foreground); }
+
+@keyframes glow {
+  0%, 100% { filter: brightness(0.95) drop-shadow(0 0 2px color-mix(in srgb, var(--primary) 30%, transparent)); }
+  50% {
+    filter: brightness(1.45) saturate(1.2) drop-shadow(0 0 8px color-mix(in srgb, var(--primary) 95%, transparent))
+      drop-shadow(0 0 22px color-mix(in srgb, var(--accent, var(--primary)) 70%, transparent));
+  }
+}
+@keyframes ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent); }
+  100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--primary) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jj, .dot { animation: none; }
+}

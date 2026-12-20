@@ -1,0 +1,251 @@
+/* Diseño "Ambiente" de JJMusik: la portada a lo ancho se funde con un fondo oscuro de sus
+   propios colores; debajo, la información técnica, la letra y unos controles grandes. */
+.amb {
+  --primary: var(--amb-accent);
+  --muted: color-mix(in srgb, var(--amb-accent) 20%, transparent);
+  --muted-foreground: color-mix(in srgb, var(--amb-accent) 70%, transparent);
+  --foreground: var(--amb-accent);
+  --hero-h: min(100vw, 60svh, 560px);
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--amb-accent);
+}
+
+.hero {
+  position: absolute;
+  top: calc(-1 * var(--lift, 0px));
+  left: 0;
+  right: 0;
+  height: var(--hero-h);
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.art {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--amb-light);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgb(0 0 0 / 0.55) 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgb(0 0 0 / 0.55) 74%, transparent 100%);
+  animation: artIn 0.9s ease both;
+}
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 35%;
+  animation: drift 24s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+/* Sello JJMusik: mientras suena, la portada "respira" muy despacio. */
+.artPlaying img { animation-play-state: running; }
+
+.lower {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 480px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: max(var(--spacing-4), calc(var(--hero-h) * 0.8 - var(--lift, 0px)));
+  padding: 0 1.25rem var(--spacing-3);
+}
+
+.tech {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 var(--spacing-1);
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amb-deep) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amb-accent) 18%, transparent);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--amb-accent) 85%, #fff);
+  font-variant-numeric: tabular-nums;
+}
+.tech span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tech svg { flex: none; opacity: 0.8; }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); }
+.titles { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.title, .artist, .from {
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--amb-accent);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  text-align: left;
+}
+.title { font-family: var(--font-family-display); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+.artist { font-family: var(--font-family-display); font-size: 1.25rem; font-weight: 500; opacity: 0.72; line-height: 1.25; }
+.from { margin-top: 4px; font-size: 0.75rem; font-weight: 600; opacity: 0.9; color: color-mix(in srgb, var(--amb-accent) 70%, var(--amb-light)); }
+.title:hover, .artist:hover, .from:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.headBtns { display: flex; gap: var(--spacing-2); flex: none; }
+.round {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--amb-accent) 22%, transparent);
+  background: color-mix(in srgb, #fff 14%, color-mix(in srgb, var(--amb-deep) 35%, transparent));
+  color: var(--amb-accent);
+  opacity: 1;
+  cursor: pointer;
+  transition: transform var(--animation-duration-fast), background var(--animation-duration-fast);
+}
+.round:hover { background: color-mix(in srgb, #fff 22%, transparent); }
+.round:active { transform: scale(0.92); }
+.roundOn { color: #ff4d6d; }
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--amb-accent);
+  font: inherit;
+  font-size: 1.05rem;
+  text-align: left;
+  cursor: pointer;
+}
+.line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.line svg { flex: none; opacity: 0.6; }
+
+/* Barra fina; el punto solo aparece al tocarla. */
+.bar { display: flex; flex-direction: column; gap: 2px; margin-top: var(--spacing-1); }
+.bar > span[dir] { min-width: 0; height: 1.25rem; }
+.bar > span[dir] > span:first-child { height: 5px; background: color-mix(in srgb, var(--amb-accent) 22%, transparent); }
+.bar > span[dir] > span:first-child > span {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--amb-accent) 70%, var(--amb-light)), var(--amb-accent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--amb-accent) 55%, transparent);
+}
+.bar [role="slider"] { width: 0.85rem; height: 0.85rem; border: none; background: var(--amb-accent); transform: scale(0); transition: transform 0.15s ease; }
+.bar > span[dir]:hover [role="slider"], .bar > span[dir]:active [role="slider"], .bar [role="slider"]:focus-visible { transform: scale(1); }
+.times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: 0.8rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.times > span:first-child { text-align: left; }
+.times > span:last-child { text-align: right; }
+.quality { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.75rem; letter-spacing: 0.01em; }
+.qualityDot { width: 6px; height: 6px; border-radius: 999px; background: var(--amb-accent); box-shadow: 0 0 8px var(--amb-accent); }
+
+.transport { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-1) 0; }
+.skip, .play, .mode, .volBtn, .bottom button {
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-2);
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--amb-accent);
+  cursor: pointer;
+  transition: transform var(--animation-duration-fast), background var(--animation-duration-fast), opacity var(--animation-duration-fast);
+}
+.skip:active, .play:active, .mode:active, .bottom button:active { transform: scale(0.88); background: color-mix(in srgb, #fff 12%, transparent); }
+.skip:hover, .mode:hover, .bottom button:hover { background: color-mix(in srgb, #fff 8%, transparent); }
+.mode { width: 2.5rem; height: 2.5rem; opacity: 0.55; }
+.modeOn { opacity: 1; background: color-mix(in srgb, var(--amb-accent) 18%, transparent); }
+.play {
+  position: relative;
+  width: 4.75rem;
+  height: 4.75rem;
+}
+/* Sello JJMusik: un halo del color de la portada que late mientras suena. */
+.play::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--amb-accent) 30%, transparent) 0%, transparent 70%);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.playOn::before { opacity: 1; transform: scale(1.15); animation: halo 2.4s ease-in-out infinite; }
+.play svg { position: relative; }
+.play:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.vol { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--spacing-2); }
+.vol > span[dir] { min-width: 0; }
+.vol > span[dir] > span:first-child { height: 4px; background: color-mix(in srgb, var(--amb-accent) 22%, transparent); }
+.vol [role="slider"] { width: 0.8rem; height: 0.8rem; border: none; background: var(--amb-accent); }
+.volMax { opacity: 0.9; }
+
+.bottom { display: flex; justify-content: space-between; padding: var(--spacing-1) var(--spacing-3) 0; }
+.bottom button { opacity: 0.85; }
+.device {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: none;
+  background: none;
+  color: var(--amb-accent);
+  opacity: 0.75;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Pantallas anchas: la portada vuelve a ser una tarjeta dentro del escenario. */
+@media (min-width: 981px) {
+  .amb { --hero-h: 0px; padding: var(--spacing-8) var(--spacing-6) var(--spacing-4); gap: 1.25rem; }
+  .hero { position: static; height: auto; overflow: visible; }
+  .art {
+    width: min(380px, 40vh);
+    aspect-ratio: 1;
+    border-radius: 18px;
+    overflow: hidden;
+    -webkit-mask-image: none;
+    mask-image: none;
+    background: color-mix(in srgb, var(--amb-base) 50%, #000);
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55);
+  }
+  .lower { margin-top: auto; }
+}
+
+@media (max-width: 380px) {
+  .lower { padding: 0 var(--spacing-4) var(--spacing-2); gap: var(--spacing-2); }
+  .title { font-size: 1.3rem; }
+  .artist { font-size: 1.1rem; }
+  .play { width: 4.25rem; height: 4.25rem; }
+}
+
+@keyframes drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+@keyframes artIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes halo {
+  0%, 100% { transform: scale(1.05); opacity: 0.8; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art, .art img, .playOn::before { animation: none; }
+}

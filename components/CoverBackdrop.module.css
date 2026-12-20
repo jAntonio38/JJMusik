@@ -1,0 +1,82 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Mientras carga, o sin carátula: los colores de la paleta. */
+  background:
+    radial-gradient(80% 50% at 20% 10%, var(--amb-mid), transparent 70%),
+    radial-gradient(70% 50% at 90% 60%, var(--amb-base), transparent 70%),
+    var(--amb-deep);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  animation: fadeIn 1.4s ease both;
+}
+
+.blob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 125vmax;
+  height: 125vmax;
+  object-fit: cover;
+  image-rendering: auto;
+  will-change: transform;
+  animation-duration: 70s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+}
+.root[data-playing] .blob { animation-play-state: running; }
+
+/* Tres copias giradas y desplazadas: los colores se mezclan como una malla. */
+.a, .b, .c {
+  /* Bordes difuminados: que no se note dónde acaba cada capa. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+}
+.a { animation-name: spinA; opacity: 1; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%); mask-image: radial-gradient(closest-side, #000 70%, transparent 100%); }
+.b { animation-name: spinB; opacity: 0.75; width: 90vmax; height: 90vmax; }
+.c { animation-name: spinC; opacity: 0.7; width: 80vmax; height: 80vmax; }
+
+.shade {
+  position: absolute;
+  inset: 0;
+  /* Oscuro con el tono profundo de la portada: así la portada nítida de arriba se funde
+     en él y el texto se lee bien. Arriba algo más oscuro para la hora y la batería. */
+  background:
+    linear-gradient(
+      180deg,
+      rgb(0 0 0 / 0.30) 0%,
+      rgb(0 0 0 / 0.18) 16%,
+      rgb(0 0 0 / 0.40) 45%,
+      rgb(0 0 0 / 0.58) 75%,
+      rgb(0 0 0 / 0.70) 100%
+    ),
+    color-mix(in srgb, var(--amb-deep) 45%, transparent);
+}
+
+@keyframes spinA {
+  from { transform: translate(-50%, -50%) rotate(0deg) scale(1.05); }
+  to { transform: translate(-50%, -50%) rotate(360deg) scale(1.05); }
+}
+@keyframes spinB {
+  from { transform: translate(-20%, -75%) rotate(180deg) scaleX(-1); }
+  to { transform: translate(-20%, -75%) rotate(-180deg) scaleX(-1); }
+}
+@keyframes spinC {
+  from { transform: translate(-80%, -25%) rotate(90deg) scaleY(-1); }
+  to { transform: translate(-80%, -25%) rotate(450deg) scaleY(-1); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob { animation: none; transform: translate(-50%, -50%); }
+}

@@ -1,0 +1,4 @@
+.stars { display: inline-flex; align-items: center; gap: 2px; }
+.star { display: grid; place-items: center; padding: 3px; border: none; border-radius: var(--radius-full); background: none; color: var(--muted-foreground); cursor: pointer; transition: transform var(--animation-duration-fast), color var(--animation-duration-fast); }
+.star:hover { color: #ffc940; transform: scale(1.15); }
+.on { color: #ffc940; }

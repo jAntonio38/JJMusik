@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.apk
+.DS_Store
+
+
+# Firma del APK: solo en los secretos de GitHub, nunca en el código.
+android/app/jjmusik-firma.jks
+android/app/firma.properties
+*.jks
