@@ -27,6 +27,7 @@ import type { Player, Track } from "../helpers/usePlayer";
 import type { CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
 import { hasNativeAudioInfo, useNativeAudioInfo } from "../app/audioOut";
+import { useCoverSwipe } from "../helpers/useCoverSwipe";
 import styles from "./AmbientStage.module.css";
 
 export type AmbientTab = "lyrics" | "viz" | "queue" | "output";
@@ -158,6 +159,9 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
     return text || lines.find((l) => l.text)?.text || null;
   }, [current, currentTime]);
 
+  // Deslizar la portada cambia de canción.
+  const swipe = useCoverSwipe({ onNext: player.next, onPrev: player.previous, enabled: !!current && queue.length > 1 });
+
   const quality = current ? qualityLabel(current) : null;
   const pct = duration ? Math.min(100, (Math.min(shown, duration) / duration) * 100) : 0;
 
@@ -167,8 +171,14 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
       className={styles.amb}
       style={{ ...ambientVars(palette), ["--lift" as string]: `${lift}px` }}
     >
-      <div className={styles.hero} aria-hidden={!current?.coverUrl}>
-        <div key={artKey} className={`${styles.art} ${isPlaying ? styles.artPlaying : ""}`}>
+      <div className={styles.hero} aria-hidden={!current?.coverUrl} {...swipe.bind}>
+        <div
+          key={artKey}
+          ref={(n) => {
+            swipe.targetRef.current = n;
+          }}
+          className={`${styles.art} ${isPlaying ? styles.artPlaying : ""}`}
+        >
           {current?.coverUrl ? (
             <img src={current.coverUrl} alt="Carátula" draggable={false} />
           ) : (
@@ -176,6 +186,8 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
           )}
         </div>
       </div>
+
+      <div className={styles.swipeZone} aria-hidden="true" {...swipe.bind} />
 
       <div className={styles.lower}>
         {current && (

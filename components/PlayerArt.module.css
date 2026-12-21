@@ -128,7 +128,7 @@
 }
 
 @media (max-width: 980px) {
-  .cover { width: min(100%, 300px); }
+  .cover { width: min(100%, 440px, 48svh); }
   .mini { width: 96px; }
   .vinyl { width: min(100%, 340px); }
   .cassette { width: min(100%, 360px); }

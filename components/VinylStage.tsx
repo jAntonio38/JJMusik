@@ -26,6 +26,7 @@ import type { Player } from "../helpers/usePlayer";
 import type { CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
 import { hasNativeAudioInfo } from "../app/audioOut";
+import { useCoverSwipe } from "../helpers/useCoverSwipe";
 import styles from "./VinylStage.module.css";
 
 interface Props {
@@ -54,6 +55,8 @@ export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? currentTime;
 
+  // En Vinilo el disco ya se arrastra (scratch): se desliza el título para cambiar de canción.
+  const swipe = useCoverSwipe({ onNext: player.next, onPrev: player.previous, enabled: !!current && queue.length > 1 });
   const { platterRef, recordRef, scratch, handlers } = useTurntable({
     track: current,
     isPlaying,
@@ -176,7 +179,13 @@ export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
       <div className={styles.spacer} />
 
       <div className={styles.row}>
-        <div className={styles.info}>
+        <div
+          className={styles.info}
+          ref={(n) => {
+            swipe.zoneRef.current = n;
+          }}
+          {...swipe.bind}
+        >
           {scratch !== null && (
             <span className={styles.scratch}>
               {scratch >= 0 ? <FastForward size={14} /> : <Rewind size={14} />}

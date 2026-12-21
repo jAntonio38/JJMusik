@@ -53,6 +53,7 @@ import { DesignPicker } from "../components/DesignPicker";
 import { PlayerArt, type PlayerDesign } from "../components/PlayerArt";
 import { Knob } from "../components/Knob";
 import { usePlayer, CROSSFADE_OPTIONS, type Track } from "../helpers/usePlayer";
+import { useCoverSwipe } from "../helpers/useCoverSwipe";
 import { collectDroppedFiles } from "../helpers/collectDroppedFiles";
 import { getCoverColors, getCoverPalette, type CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
@@ -412,6 +413,8 @@ export default function HomePage() {
   const ambient = design === "ambient" || design === "vinyl";
   const isFav = !!current && player.favorites.includes(current.id);
   const crossfade = player.crossfade;
+  // Deslizar la portada: a la izquierda la siguiente canción, a la derecha la anterior.
+  const coverSwipe = useCoverSwipe({ onNext: next, onPrev: previous, enabled: !!current && queue.length > 1 });
 
   return (
     <SongMenuProvider player={player} onGoTo={goTo}>
@@ -540,15 +543,23 @@ export default function HomePage() {
             />
 
             <div className={design === "minimal" ? styles.minimalHead : styles.artHead}>
-              <PlayerArt
-                design={design}
-                track={current}
-                isPlaying={isPlaying}
-                progress={duration ? currentTime / duration : 0}
-                currentTime={currentTime}
-                duration={duration}
-                onSeek={seek}
-              />
+              <div
+                ref={(n) => {
+                  coverSwipe.zoneRef.current = n;
+                }}
+                className={`${styles.swipe} ${design === "minimal" ? styles.swipeMini : ""}`}
+                {...coverSwipe.bind}
+              >
+                <PlayerArt
+                  design={design}
+                  track={current}
+                  isPlaying={isPlaying}
+                  progress={duration ? currentTime / duration : 0}
+                  currentTime={currentTime}
+                  duration={duration}
+                  onSeek={seek}
+                />
+              </div>
 
             <div className={styles.meta}>
               {current ? (

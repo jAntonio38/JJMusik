@@ -47,6 +47,16 @@
 /* Sello JJMusik: mientras suena, la portada "respira" muy despacio. */
 .artPlaying img { animation-play-state: running; }
 
+/* Sobre la portada (por debajo de la cabecera): deslizar cambia de canción. */
+.swipeZone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(0px, calc(var(--hero-h) * 0.8 - var(--lift, 0px)));
+  z-index: 1;
+  touch-action: pan-y;
+}
 .lower {
   position: relative;
   z-index: 1;
@@ -213,7 +223,8 @@
 /* Pantallas anchas: la portada vuelve a ser una tarjeta dentro del escenario. */
 @media (min-width: 981px) {
   .amb { --hero-h: 0px; padding: var(--spacing-8) var(--spacing-6) var(--spacing-4); gap: 1.25rem; }
-  .hero { position: static; height: auto; overflow: visible; }
+  .hero { position: static; height: auto; overflow: visible; pointer-events: auto; touch-action: pan-y; }
+  .swipeZone { display: none; }
   .art {
     width: min(380px, 40vh);
     aspect-ratio: 1;

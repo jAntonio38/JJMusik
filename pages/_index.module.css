@@ -20,7 +20,6 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--spacing-4) var(--spacing-6);
-  border-bottom: 1px solid var(--border);
   gap: var(--spacing-3);
 }
 .brand { display: flex; align-items: center; gap: var(--spacing-3); }
@@ -387,6 +386,20 @@
   .stage { min-height: 0; padding: var(--spacing-6) var(--spacing-4); gap: var(--spacing-4); }
   .cover { width: min(100%, 260px); }
   .side { position: static; height: 78vh; max-height: 700px; }
+  /* Clásico y Mínimo en el teléfono: el escenario ocupa todo el ancho, sin marco ni huecos. */
+  .stage:not(.stageAmbient) {
+    margin: calc(-1 * var(--spacing-4)) calc(-1 * var(--spacing-4)) 0;
+    padding: var(--spacing-3) var(--spacing-4) var(--spacing-6);
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .stage:not(.stageAmbient) .backdrop {
+    --fade: linear-gradient(180deg, transparent 110px, #000 300px, #000 calc(100% - 300px), transparent calc(100% - 110px));
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
   .hideSm { display: none; }
   .header { padding: var(--spacing-3) var(--spacing-4); }
   .empty h2 { font-size: 1.8rem; }
@@ -516,3 +529,16 @@
 }
 .wordmarkBtn:active { transform: scale(0.94); }
 .wordmarkBtn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Zona de la portada que se desliza para cambiar de canción. */
+.swipe {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+.swipe img { -webkit-user-drag: none; pointer-events: none; }
+.swipeMini { width: auto; flex: none; }
