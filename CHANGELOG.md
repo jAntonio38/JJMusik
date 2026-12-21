@@ -3,6 +3,16 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 24 · 21 dic 2026
+
+- Si una canción se queda trabada (suena el play pero el tiempo no avanza), la app la recupera sola en el mismo punto; si se repite, la convierte con el decodificador del teléfono.
+- Visualizador más elegante y con «Calibrar con un clic»: mide cuánto tardan tus audífonos Bluetooth para que las figuras vayan al golpe.
+- Corregido: en pantallas de 120 Hz el visualizador no alcanzaba a esperar el retraso del Bluetooth y se perdía el ritmo.
+- Biblioteca renovada: tarjeta con tu nombre y tu resumen del mes, y secciones en mosaico.
+- Tema Bruma: la portada ya no tiene marco y se funde con el fondo difuminado.
+- Nuevo «Registro de la app» en esta ventana: muestra el detalle de los errores para copiarlo y mandarlo.
+- Mensaje más claro cuando un archivo AAC, MP3 u otro no se puede leer.
+
 ## Versión 23 · 21 dic 2026
 
 - Desliza la portada a la izquierda para pasar a la siguiente canción y a la derecha para volver a la anterior (en Vinilo, desliza el título).

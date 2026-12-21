@@ -1773,6 +1773,92 @@ export function usePlayer() {
     };
   }, [audio]);
 
+  // Vigilante: a veces el motor web se queda «sonando» sin avanzar ni sonar y sin dar
+  // ningún error (pasa con algunos AAC/M4A, o si Android suspende la salida de audio).
+  // Si el tiempo no avanza: primero se despierta el audio; si sigue igual, se vuelve a
+  // abrir la canción en el mismo punto; a la tercera, la decodifica el teléfono.
+  useEffect(() => {
+    let lastT = -1;
+    let lastSrc = "";
+    let stuckSince = 0;
+    let woke = false;
+    const rescues = new Map<string, number>();
+    const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    const iv = window.setInterval(() => {
+      const id = currentIdRef.current;
+      const src = audio.getAttribute("src") ?? "";
+      if (!id || !src || audio.paused || audio.ended || fadingRef.current) {
+        lastT = -1;
+        stuckSince = 0;
+        return;
+      }
+      if (src !== lastSrc) {
+        lastSrc = src;
+        lastT = -1;
+        stuckSince = 0;
+      }
+      const t = audio.currentTime;
+      if (Math.abs(t - lastT) > 0.05) {
+        lastT = t;
+        stuckSince = 0;
+        woke = false;
+        return;
+      }
+      const now = performance.now();
+      if (!stuckSince) {
+        stuckSince = now;
+        return;
+      }
+      const ms = now - stuckSince;
+      const ctx = ctxRef.current;
+      if (ctx && ctx.state !== "running" && !woke) {
+        woke = true;
+        crumb(`audio dormido (${ctx.state}) en ${mmss(t)}: despertando`);
+        void ctx.resume().catch(() => undefined);
+        return;
+      }
+      // Cargando datos: se le da más tiempo antes de intervenir.
+      if (ms < (audio.readyState < 3 || audio.seeking ? 9000 : 3500)) return;
+      stuckSince = now;
+      const n = (rescues.get(id) ?? 0) + 1;
+      rescues.set(id, n);
+      crumb(`atorada en ${mmss(t)} (datos ${audio.readyState}, audio ${ctx?.state ?? "directo"}): rescate ${n}`);
+      const track = tracksRef.current.find((x) => x.id === id);
+      const seq = loadSeqRef.current;
+      const resume = (url: string) => {
+        if (seq !== loadSeqRef.current || currentIdRef.current !== id) return;
+        objectUrlRef.current = url;
+        if (audio.getAttribute("src") === url) audio.load();
+        else audio.src = url;
+        audio.addEventListener(
+          "loadedmetadata",
+          () => {
+            try {
+              audio.currentTime = t;
+            } catch {
+              // se queda al inicio
+            }
+          },
+          { once: true },
+        );
+        void audio.play().catch(() => undefined);
+      };
+      if (n >= 3 && track && canNativeDecode() && !nativeTriedRef.current.has(id) && !src.includes("?c=")) {
+        nativeTriedRef.current.add(id);
+        rememberNative(track);
+        forgetDecoded(track);
+        crumb(`se atora seguido: que la decodifique el teléfono`);
+        void nativePlayableUrl(track).then(resume, (e) => {
+          crumb(`no se pudo decodificar ${track.meta.codec}: ${(e as Error)?.message ?? e}`);
+          resume(src);
+        });
+        return;
+      }
+      resume(src);
+    }, 1000);
+    return () => window.clearInterval(iv);
+  }, [audio]);
+
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;

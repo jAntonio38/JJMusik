@@ -883,6 +883,14 @@ export default function HomePage() {
                   colors={colors}
                   coverUrl={current?.coverUrl}
                   themeKey={resolvedTheme}
+                  pauseMusic={() => {
+                    if (!player.isPlaying) return false;
+                    player.togglePlay();
+                    return true;
+                  }}
+                  resumeMusic={() => {
+                    if (!player.isPlaying) player.togglePlay();
+                  }}
                 />
               )}
               {sideTab === "stats" && <StatsPanel player={player} />}

@@ -18,6 +18,19 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "24",
+    date: "21 dic 2026",
+    notes: [
+      "Si una canción se queda trabada (suena el play pero el tiempo no avanza), la app la recupera sola en el mismo punto; si se repite, la convierte con el decodificador del teléfono.",
+      "Visualizador más elegante y con «Calibrar con un clic»: mide cuánto tardan tus audífonos Bluetooth para que las figuras vayan al golpe.",
+      "Corregido: en pantallas de 120 Hz el visualizador no alcanzaba a esperar el retraso del Bluetooth y se perdía el ritmo.",
+      "Biblioteca renovada: tarjeta con tu nombre y tu resumen del mes, y secciones en mosaico.",
+      "Tema Bruma: la portada ya no tiene marco y se funde con el fondo difuminado.",
+      "Nuevo «Registro de la app» en esta ventana: muestra el detalle de los errores para copiarlo y mandarlo.",
+      "Mensaje más claro cuando un archivo AAC, MP3 u otro no se puede leer.",
+    ],
+  },
+  {
     version: "23",
     date: "21 dic 2026",
     notes: [

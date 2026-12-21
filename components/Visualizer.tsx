@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import styles from "./Visualizer.module.css";
-import { bassTaps, bluetoothExtra } from "../helpers/vizSync";
+import { MAX_LATENCY_MS, autoLatencyMs, bassTaps } from "../helpers/vizSync";
 
 export type VisualizerMode =
   | "bars"
@@ -121,7 +121,11 @@ export const Visualizer = ({
     // Sincronía: lo que el analizador ve ahora se oye un poco después (buffer de salida y,
     // con Bluetooth, 150–300 ms más). Se guardan los últimos cuadros y se dibuja el que
     // corresponde a lo que está sonando de verdad.
-    const POOL = 72;
+    // Se guarda un cuadro cada ~12 ms (no uno por refresco: a 120 Hz se llenaría en
+    // medio segundo y con Bluetooth no alcanzaría para esperar lo suficiente).
+    const POOL = 150;
+    const STEP_MS = 11.5;
+    let lastPush = -1e9;
     const pool = Array.from({ length: POOL }, () => ({
       t: -1,
       e: 0,
@@ -136,12 +140,8 @@ export const Visualizer = ({
     let latencyCheckedAt = 0;
     const smooth = new Float32Array(bins);
     const readLatency = () => {
-      const ac = analyser?.context as (AudioContext & { outputLatency?: number }) | undefined;
-      const out = ac?.outputLatency ?? 0;
-      const base = ac?.baseLatency ?? 0;
-      const reported = Math.max(0, (out + base) * 1000);
       const { bluetooth: bt, syncMs: user } = syncRef.current;
-      latencyMs = Math.min(1100, Math.max(0, reported + (bt ? bluetoothExtra(reported) : 0) + user));
+      latencyMs = Math.min(MAX_LATENCY_MS, Math.max(0, autoLatencyMs(analyser?.context, bt) + user));
     };
 
     // Beat detection state: subida brusca de graves (flujo) frente a su media reciente.
@@ -789,18 +789,21 @@ export const Visualizer = ({
           latencyCheckedAt = now;
           readLatency();
         }
-        const slot = pool[head];
-        analyser.getByteFrequencyData(slot.f);
-        analyser.getByteTimeDomainData(slot.w);
-        if (bassTap) {
-          bassTap.getFloatTimeDomainData(lowBuf);
-          let sum = 0;
-          for (let i = 0; i < lowBuf.length; i++) sum += lowBuf[i] * lowBuf[i];
-          slot.e = Math.sqrt(sum / lowBuf.length);
+        if (now - lastPush >= STEP_MS) {
+          lastPush = now;
+          const slot = pool[head];
+          analyser.getByteFrequencyData(slot.f);
+          analyser.getByteTimeDomainData(slot.w);
+          if (bassTap) {
+            bassTap.getFloatTimeDomainData(lowBuf);
+            let sum = 0;
+            for (let i = 0; i < lowBuf.length; i++) sum += lowBuf[i] * lowBuf[i];
+            slot.e = Math.sqrt(sum / lowBuf.length);
+          }
+          slot.t = now;
+          head = (head + 1) % POOL;
         }
-        slot.t = now;
-        const newest = head;
-        head = (head + 1) % POOL;
+        const newest = (head - 1 + POOL) % POOL;
         // El cuadro más reciente que ya se está oyendo. Cada cuadro mira una ventana de
         // audio que ya pasó (la mitad de su FFT), así que se adelanta eso.
         const target = now - latencyMs + windowMs;
