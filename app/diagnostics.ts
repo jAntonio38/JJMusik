@@ -18,9 +18,23 @@ interface DiagPlugin {
   allowBackground(): Promise<void>;
   notifications(): Promise<{ granted: boolean }>;
   appSettings(): Promise<void>;
+  openUrl(o: { url: string }): Promise<void>;
 }
 
 const Diag = registerPlugin<DiagPlugin>("Diag");
+
+/** Abre un enlace en el navegador del teléfono (en la web, en otra pestaña). */
+export async function openExternal(url: string) {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Diag.openUrl({ url });
+      return;
+    } catch {
+      // versión vieja sin openUrl: se intenta como en la web
+    }
+  }
+  window.open(url, "_blank", "noopener");
+}
 const native = Capacitor.isNativePlatform();
 // v2: el primer cierre era un error de la app (MediaMetadata), no del ecualizador,
 // así que se empieza de nuevo en 0.

@@ -9,6 +9,7 @@ import { lyricsFromText, type Lyrics } from "./parseLrc";
 import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps } from "./vizSync";
+import { crumb } from "../app/diagnostics";
 
 export interface Track {
   id: string;
@@ -396,6 +397,10 @@ export function usePlayer() {
   /** Pasa a la siguiente canción tras un error (se rellena más abajo, cuando existe pickNext). */
   const skipAfterErrorRef = useRef<(id: string) => void>(() => undefined);
   const orderRef = useRef(0);
+  /** Cuándo se pidió reproducir (para medir cuánto tarda en sonar). */
+  const playReqRef = useRef<{ t: number; via: string } | null>(null);
+  /** Cuándo se pausó (tras una pausa larga en segundo plano hay que "despertar" el audio). */
+  const pausedAtRef = useRef(0);
 
   // ---- Web Audio graph: element -> fade gain -> 5-band EQ -> analyser -> speakers
   // A second "tail" element joins the EQ input to carry the end of a song during a crossfade.
@@ -710,7 +715,7 @@ export function usePlayer() {
     if (id) void playTrack(id);
   }, [audio, pickNext, playTrack]);
 
-  const togglePlay = useCallback(() => {
+  const togglePlay = useCallback((via?: unknown) => {
     if (!currentIdRef.current) {
       const list = playOrderRef.current;
       if (list.length === 0) return;
@@ -737,12 +742,26 @@ export function usePlayer() {
         void playTrack(id);
         return;
       }
-      void audio.play().catch(() => undefined);
+      // El botón cambia al instante; el sonido llega en cuanto el teléfono lo tiene listo.
+      playReqRef.current = { t: performance.now(), via: typeof via === "string" ? via : "app" };
+      setIsPlaying(true);
+      audio.play().catch(() => {
+        playReqRef.current = null;
+        setIsPlaying(!audio.paused);
+      });
     } else {
       audio.pause();
       stopTail();
     }
   }, [audio, ensureGraph, playTrack, stopTail]);
+
+  /** Botones de la notificación / pantalla de bloqueo: "play" solo reproduce y "pause" solo pausa. */
+  const playFromSession = useCallback(() => {
+    if (audio.paused) togglePlay("notificación");
+  }, [audio, togglePlay]);
+  const pauseFromSession = useCallback(() => {
+    if (!audio.paused) togglePlay("notificación");
+  }, [audio, togglePlay]);
 
   const seek = useCallback(
     (t: number) => {
@@ -769,6 +788,7 @@ export function usePlayer() {
       }
     };
     const onPause = () => {
+      pausedAtRef.current = Date.now();
       setIsPlaying(false);
       if (listenRef.current.unsaved > 0) flushStats();
     };
@@ -831,6 +851,12 @@ export function usePlayer() {
     };
     const onPlaying = () => {
       errorStreak.current = 0;
+      const req = playReqRef.current;
+      if (req) {
+        playReqRef.current = null;
+        const ms = Math.round(performance.now() - req.t);
+        crumb(`play tardó ${ms} ms (${req.via}, audio ${ctxRef.current?.state ?? "sin efectos"})`);
+      }
     };
     const onEnded = () => {
       if (sleepTrackRef.current) {
@@ -1710,11 +1736,42 @@ export function usePlayer() {
     });
   }, [current]);
 
+  // Al volver a la app: el sonido se prepara antes de que toques reproducir.
+  // En segundo plano Android suspende la salida de audio y el lector de la canción en pausa;
+  // despertarlos aquí evita la espera al tocar el botón.
+  useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState !== "visible") return;
+      const ctx = ctxRef.current;
+      if (ctx && ctx.state !== "running") {
+        const t = performance.now();
+        void ctx.resume().then(
+          () => crumb(`audio despierto en ${Math.round(performance.now() - t)} ms`),
+          () => undefined,
+        );
+      }
+      if (audio.paused && audio.getAttribute("src") && Date.now() - pausedAtRef.current > 10_000 && audio.readyState < 3) {
+        // Volver a pedir la posición actual recarga lo necesario sin que suene nada.
+        try {
+          audio.currentTime = audio.currentTime;
+        } catch {
+          // sin problema: se cargará al reproducir
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+    };
+  }, [audio]);
+
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
-    ms.setActionHandler("play", togglePlay);
-    ms.setActionHandler("pause", togglePlay);
+    ms.setActionHandler("play", playFromSession);
+    ms.setActionHandler("pause", pauseFromSession);
     ms.setActionHandler("previoustrack", previous);
     ms.setActionHandler("nexttrack", next);
     ms.setActionHandler("seekto", (d) => {
@@ -1725,7 +1782,7 @@ export function usePlayer() {
         ["play", "pause", "previoustrack", "nexttrack", "seekto"] as const
       ).forEach((a) => ms.setActionHandler(a, null));
     };
-  }, [togglePlay, previous, next, seek]);
+  }, [playFromSession, pauseFromSession, previous, next, seek]);
 
   return {
     tracks,

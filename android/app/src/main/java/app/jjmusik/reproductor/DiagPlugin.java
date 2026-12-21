@@ -235,6 +235,25 @@ public class DiagPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Abre un enlace https en el navegador del teléfono (para descargar la versión nueva). */
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url == null || !url.startsWith("https://")) {
+            call.reject("Enlace no válido");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se pudo abrir el navegador", e);
+        }
+    }
+
     @PluginMethod
     public void allowBackground(PluginCall call) {
         getActivity().runOnUiThread(this::openBatteryExemption);

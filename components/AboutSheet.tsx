@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ChevronDown, FlaskConical, History, LifeBuoy, X } from "lucide-react";
+import { ChevronDown, Download, FlaskConical, History, LifeBuoy, Loader2, RefreshCw, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { APP_BUILT, APP_COMMIT, APP_VERSION, CHANGELOG } from "../app/version";
+import { checkForUpdate, downloadUpdate } from "../app/updates";
 import styles from "./AboutSheet.module.css";
 
 interface Props {
@@ -22,6 +23,15 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
   const [section, setSection] = useState<"changes" | "help" | null>(null);
   const toggle = (s: "changes" | "help") => setSection((cur) => (cur === s ? null : s));
   const version = APP_VERSION || "de desarrollo";
+  const [upd, setUpd] = useState<
+    { s: "idle" } | { s: "busy" } | { s: "new"; v: number } | { s: "ok" } | { s: "error" }
+  >({ s: "idle" });
+  const check = () => {
+    setUpd({ s: "busy" });
+    void checkForUpdate().then((r) =>
+      setUpd(r.status === "new" ? { s: "new", v: r.latest } : r.status === "current" ? { s: "ok" } : { s: "error" }),
+    );
+  };
   const built = Number.isNaN(APP_BUILT.getTime())
     ? ""
     : APP_BUILT.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
@@ -60,6 +70,43 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
             </div>
           </div>
         </SheetDescription>
+
+        <div className={`${styles.update} ${upd.s === "new" ? styles.updateNew : ""}`} aria-live="polite">
+          {upd.s === "new" ? (
+            <>
+              <div className={styles.updText}>
+                <strong>Hay una versión nueva ({upd.v})</strong>
+                <span>Descárgala e instálala encima: tu música y tus ajustes se quedan.</span>
+              </div>
+              <button type="button" className={styles.updBtn} onClick={downloadUpdate}>
+                <Download size={16} /> Descargar
+              </button>
+            </>
+          ) : (
+            <>
+              <div className={styles.updText}>
+                <strong>
+                  {upd.s === "ok"
+                    ? "Tienes la versión más reciente"
+                    : upd.s === "error"
+                      ? "No se pudo comprobar"
+                      : "Actualizaciones"}
+                </strong>
+                <span>
+                  {upd.s === "error"
+                    ? "Revisa tu conexión a internet e inténtalo de nuevo."
+                    : upd.s === "ok"
+                      ? "No hay nada nuevo por ahora."
+                      : "La app también lo revisa sola al abrirse."}
+                </span>
+              </div>
+              <button type="button" className={styles.updBtn} onClick={check} disabled={upd.s === "busy"}>
+                {upd.s === "busy" ? <Loader2 size={16} className={styles.spin} /> : <RefreshCw size={16} />}
+                {upd.s === "busy" ? "Buscando…" : "Buscar actualizaciones"}
+              </button>
+            </>
+          )}
+        </div>
 
         <div className={styles.rows}>
           <button
