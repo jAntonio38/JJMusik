@@ -51,7 +51,7 @@ import { DolbyBadge } from "../components/DolbyBadge";
 import { ThemePicker, THEMES, LIGHT_THEMES, type ThemeId } from "../components/ThemePicker";
 import { DesignPicker } from "../components/DesignPicker";
 import { PlayerArt, type PlayerDesign } from "../components/PlayerArt";
-import { Knob } from "../components/Knob";
+import { EqSheet } from "../components/EqSheet";
 import { usePlayer, CROSSFADE_OPTIONS, type Track } from "../helpers/usePlayer";
 import { useCoverSwipe } from "../helpers/useCoverSwipe";
 import { collectDroppedFiles } from "../helpers/collectDroppedFiles";
@@ -74,24 +74,6 @@ const DESIGN_IDS: PlayerDesign[] = ["classic", "ambient", "vinyl", "cassette", "
 
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 
-// Gains (dB) for 60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz
-const EQ_PRESETS: { label: string; gains: number[] }[] = [
-  { label: "Plano", gains: [0, 0, 0, 0, 0] },
-  { label: "Rock", gains: [4, 2, -2, 3, 4] },
-  { label: "Pop", gains: [-1, 2, 4, 2, -1] },
-  { label: "Bajos", gains: [7, 4, 0, -1, -2] },
-  { label: "Voces", gains: [-2, 0, 4, 4, 1] },
-  { label: "Clásica", gains: [3, 2, -1, 2, 3] },
-  { label: "Electrónica", gains: [5, 3, 0, 2, 5] },
-  { label: "Jazz", gains: [3, 1, -2, 2, 4] },
-  { label: "Hip-Hop", gains: [6, 4, -1, 1, 2] },
-  { label: "Reggaetón", gains: [7, 4, -1, 2, 3] },
-  { label: "Metal", gains: [5, 2, -3, 4, 5] },
-  { label: "Acústico", gains: [3, 3, 1, 2, 2] },
-  { label: "Cine", gains: [4, 1, -1, 3, 4] },
-  { label: "Podcast", gains: [-4, -1, 3, 4, 0] },
-  { label: "Agudos", gains: [-1, 0, 1, 4, 7] },
-];
 
 const SLEEP_OPTIONS: { label: string; value: number | "track" }[] = [
   { label: "15 minutos", value: 15 },
@@ -186,6 +168,7 @@ export default function HomePage() {
   };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [eqOpen, setEqOpen] = useState(false);
   const [infoKind, setInfoKind] = useState<InfoKind>("song");
   const [theme, setTheme] = useState<ThemeId>(() => {
     const saved = readStored("reproductor-theme");
@@ -814,63 +797,15 @@ export default function HomePage() {
                   </PopoverContent>
                 </Popover>
 
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="sm" aria-label="Ecualizador">
-                      <SlidersHorizontal size={16} /> EQ
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className={styles.eqPanel}>
-                    <strong>Ecualizador</strong>
-                    <div className={styles.knobs}>
-                      <Knob label="Graves" value={tone.bass} onChange={(v) => player.setTone({ bass: v })} />
-                      <Knob label="Medios" value={tone.mid} onChange={(v) => player.setTone({ mid: v })} />
-                      <Knob label="Agudos" value={tone.treble} onChange={(v) => player.setTone({ treble: v })} />
-                    </div>
-                    <small className={styles.muted}>
-                      Arrastra cada perilla hacia arriba o abajo. Doble clic para centrarla.
-                    </small>
-                    <span className={styles.sectionLabel}>Predeterminados</span>
-                    <div className={styles.presets}>
-                      {EQ_PRESETS.map((p) => (
-                        <button
-                          key={p.label}
-                          type="button"
-                          className={`${styles.chip} ${
-                            p.gains.every((g, i) => g === eq[i]) ? styles.chipOn : ""
-                          }`}
-                          onClick={() => player.applyEq(p.gains)}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-                    {eqBands.map((hz, i) => (
-                      <label key={hz} className={styles.eqRow}>
-                        <span className={styles.mono}>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
-                        <Slider
-                          value={[eq[i]]}
-                          min={-12}
-                          max={12}
-                          step={1}
-                          onValueChange={([v]) => player.setEqBand(i, v)}
-                          aria-label={`${hz} Hz`}
-                        />
-                        <span className={styles.mono}>{eq[i] > 0 ? `+${eq[i]}` : eq[i]}</span>
-                      </label>
-                    ))}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        player.applyEq([0, 0, 0, 0, 0]);
-                        player.setTone({ bass: 0, mid: 0, treble: 0 });
-                      }}
-                    >
-                      Restablecer todo
-                    </Button>
-                  </PopoverContent>
-                </Popover>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Ecualizador"
+                  className={eq.some((g) => g !== 0) || tone.bass || tone.mid || tone.treble ? styles.active : ""}
+                  onClick={() => setEqOpen(true)}
+                >
+                  <SlidersHorizontal size={16} /> EQ
+                </Button>
               </div>
             </div>
           </section>
@@ -949,6 +884,7 @@ export default function HomePage() {
       )}
 
       <AboutSheet open={aboutOpen} onOpenChange={setAboutOpen} />
+      <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />
       <LibraryDrawer
         player={player}
         open={drawerOpen}
