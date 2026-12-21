@@ -10,6 +10,7 @@ import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps } from "./vizSync";
 import { crumb } from "../app/diagnostics";
+import { addListenPlay, addListenSeconds, clearHistory, saveHistory } from "./listenHistory";
 
 export interface Track {
   id: string;
@@ -655,6 +656,7 @@ export function usePlayer() {
     } catch {
       // Stats just won't persist.
     }
+    saveHistory();
     setStatsTick((n) => n + 1);
   }, []);
 
@@ -672,10 +674,12 @@ export function usePlayer() {
     entry.album = track.meta.album ?? "";
     const k = dayKey();
     s.days[k] = (s.days[k] ?? 0) + secs;
+    addListenSeconds(id, track.meta, secs);
   }, []);
 
   const resetStats = useCallback(() => {
     statsRef.current = freshStats();
+    clearHistory();
     flushStats();
   }, [flushStats]);
 
@@ -821,6 +825,8 @@ export function usePlayer() {
           L.counted = true;
           const entry = statsRef.current.tracks[id];
           if (entry) entry.plays += 1;
+          const tr = tracksRef.current.find((t) => t.id === id);
+          if (tr) addListenPlay(id, tr.meta);
           flushStats();
         } else if (L.unsaved >= 15) {
           flushStats();

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useProfile } from "../helpers/profile";
 import {
   ArrowUpDown,
   CalendarDays,
@@ -19,11 +20,13 @@ import {
   Music,
   Music2,
   PenLine,
+  Pencil,
   Play,
   Plus,
   PlusCircle,
   Radio,
   Shuffle,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   Trophy,
@@ -162,9 +165,24 @@ interface Props {
   onAddFolder: () => void;
   /** Elegir canciones sueltas. */
   onAddFiles: () => void;
+  /** Abrir «Tu resumen del mes». */
+  onOpenSummary: () => void;
+  /** Cambiar el nombre del perfil. */
+  onEditName: () => void;
 }
 
-export const LibraryDrawer = ({ player, open, onOpenChange, onShowQueue, jump, onAddFolder, onAddFiles }: Props) => {
+export const LibraryDrawer = ({
+  player,
+  open,
+  onOpenChange,
+  onShowQueue,
+  jump,
+  onAddFolder,
+  onAddFiles,
+  onOpenSummary,
+  onEditName,
+}: Props) => {
+  const profile = useProfile();
   const { tracks, playlists, favorites, ratings, stats, statsTick, queue, current } = player;
   const [stack, setStack] = useState<View[]>([{ kind: "home" }]);
   const openMenu = useSongMenu();
@@ -497,6 +515,27 @@ export const LibraryDrawer = ({ player, open, onOpenChange, onShowQueue, jump, o
   if (view.kind === "home") {
     body = (
       <>
+      <div className={styles.hello}>
+        <button type="button" className={styles.helloName} onClick={onEditName} aria-label="Cambiar tu nombre">
+          <span className={styles.helloAvatar} aria-hidden="true">
+            {(profile?.name ?? "?").slice(0, 1).toUpperCase()}
+          </span>
+          <span className={styles.helloText}>
+            <span className={styles.helloHi}>{profile ? `Hola, ${profile.name}` : "Hola"}</span>
+            <span className={styles.helloSub}>
+              <Pencil size={11} /> Cambiar nombre
+            </span>
+          </span>
+        </button>
+        <button type="button" className={styles.summaryBtn} onClick={onOpenSummary}>
+          <Sparkles size={17} />
+          <span>
+            Tu resumen
+            <br />
+            del mes
+          </span>
+        </button>
+      </div>
       <div className={styles.addRow}>
         <button type="button" className={styles.addBtn} onClick={onAddFolder}>
           <FolderPlus size={18} /> Añadir carpeta

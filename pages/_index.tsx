@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlignLeft,
@@ -53,6 +53,10 @@ import { ThemePicker, THEMES, LIGHT_THEMES, type ThemeId } from "../components/T
 import { DesignPicker } from "../components/DesignPicker";
 import { PlayerArt, type PlayerDesign } from "../components/PlayerArt";
 import { EqSheet } from "../components/EqSheet";
+import { WelcomeScreen } from "../components/WelcomeScreen";
+import { MonthlySummary } from "../components/MonthlySummary";
+import { useProfile } from "../helpers/profile";
+import { summaryToAnnounce } from "../helpers/listenHistory";
 import { usePlayer, CROSSFADE_OPTIONS, type Track } from "../helpers/usePlayer";
 import { useCoverSwipe } from "../helpers/useCoverSwipe";
 import { collectDroppedFiles } from "../helpers/collectDroppedFiles";
@@ -170,6 +174,20 @@ export default function HomePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);
+  const profile = useProfile();
+  const [editName, setEditName] = useState(false);
+  const closeEditName = useCallback(() => setEditName(false), []);
+  const [summary, setSummary] = useState<{ open: boolean; month: string | null }>({ open: false, month: null });
+  const hasProfile = !!profile;
+  // Al empezar un mes nuevo, el resumen del mes pasado se abre solo (una vez).
+  useEffect(() => {
+    if (!hasProfile) return;
+    const t = window.setTimeout(() => {
+      const m = summaryToAnnounce();
+      if (m) setSummary({ open: true, month: m });
+    }, 1800);
+    return () => window.clearTimeout(t);
+  }, [hasProfile]);
   const [infoKind, setInfoKind] = useState<InfoKind>("song");
   const [theme, setTheme] = useState<ThemeId>(() => {
     const saved = readStored("reproductor-theme");
@@ -893,6 +911,13 @@ export default function HomePage() {
 
       <AboutSheet open={aboutOpen} onOpenChange={setAboutOpen} />
       <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />
+      <MonthlySummary
+        open={summary.open}
+        month={summary.month}
+        onOpenChange={(o) => setSummary((s) => ({ ...s, open: o }))}
+        player={player}
+      />
+      <WelcomeScreen editing={editName} onDone={closeEditName} />
       <LibraryDrawer
         player={player}
         open={drawerOpen}
@@ -909,6 +934,14 @@ export default function HomePage() {
         onAddFiles={() => {
           setDrawerOpen(false);
           fileInput.current?.click();
+        }}
+        onOpenSummary={() => {
+          setDrawerOpen(false);
+          setSummary({ open: true, month: null });
+        }}
+        onEditName={() => {
+          setDrawerOpen(false);
+          setEditName(true);
         }}
       />
 

@@ -8,12 +8,13 @@ https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 - Desliza la portada a la izquierda para pasar a la siguiente canción y a la derecha para volver a la anterior (en Vinilo, desliza el título).
 - Ecualizador renovado: hoja desde abajo fácil de cerrar, barras verticales con curva, interruptor de encendido y predeterminados.
 - Nuevo tema claro «Bruma», con los colores de la portada difuminados.
-- Te pregunta tu nombre al empezar y cada mes te muestra tu resumen: canciones, artistas y géneros favoritos.
+- Te pregunta tu nombre al empezar y cada mes te muestra tu resumen: canciones, artistas y géneros favoritos. También está en el menú, en «Tu resumen del mes». Se guarda solo en tu teléfono.
 - Casete renovado: más realista, con la cinta que pasa de un carrete al otro.
 - La app avisa cuando hay una versión nueva y la puedes descargar desde aquí («Buscar actualizaciones»).
 - Diseño Clásico sin la línea de arriba y con la portada más grande, de lado a lado.
 - El play responde al momento al volver a la app o desde la notificación.
 - Visualizador a pantalla completa: el botón «Salir» ahora está abajo y el botón Atrás también sale.
+- Aquí puedes ver todos los cambios de la app desde la versión 1.
 
 ## Versión 22 · 20 dic 2026
 
