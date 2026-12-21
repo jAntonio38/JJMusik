@@ -15,10 +15,11 @@ export type ThemeId =
   | "ruby"
   | "mono"
   | "light"
-  | "peach";
+  | "peach"
+  | "bruma";
 
 /** Themes with a light background. */
-export const LIGHT_THEMES: ThemeId[] = ["light", "peach"];
+export const LIGHT_THEMES: ThemeId[] = ["light", "peach", "bruma"];
 
 export const THEMES: {
   id: ThemeId;
@@ -50,6 +51,13 @@ export const THEMES: {
   { id: "ruby", label: "Rubí", hint: "Oscuro · rojo intenso y oro", colors: ["#ff3b4f", "#ffb547", "#120709"] },
   { id: "mono", label: "Monocromo", hint: "Negro y blanco, sin color", colors: ["#f5f5f5", "#8a8a8a", "#0a0a0a"] },
   { id: "light", label: "Claro", hint: "Claro · rosa y violeta", colors: ["#e0187f", "#6a3de8", "#f6f2ff"] },
+  {
+    id: "bruma",
+    label: "Bruma",
+    hint: "Claro · difuminado con los colores de la portada",
+    colors: ["#d81b60", "#ffb38a", "#f6f0e8"],
+    swatch: "radial-gradient(circle at 25% 30%, #e53959 0 22%, transparent 55%), radial-gradient(circle at 75% 70%, #ffb07a 0 20%, transparent 55%), #f6f0e8",
+  },
   { id: "peach", label: "Durazno", hint: "Claro · crema y naranja", colors: ["#e8742a", "#c2410c", "#f8e6d4"] },
 ];
 

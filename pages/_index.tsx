@@ -46,6 +46,7 @@ import { AmbientStage, ambientVars, type AmbientTab } from "../components/Ambien
 import { VinylStage } from "../components/VinylStage";
 import { AboutSheet } from "../components/AboutSheet";
 import { CoverBackdrop } from "../components/CoverBackdrop";
+import { BrumaBackdrop } from "../components/BrumaBackdrop";
 import { HiResBadge } from "../components/HiResBadge";
 import { DolbyBadge } from "../components/DolbyBadge";
 import { ThemePicker, THEMES, LIGHT_THEMES, type ThemeId } from "../components/ThemePicker";
@@ -396,12 +397,19 @@ export default function HomePage() {
   const ambient = design === "ambient" || design === "vinyl";
   const isFav = !!current && player.favorites.includes(current.id);
   const crossfade = player.crossfade;
+  // Tema «Bruma»: fondo claro difuminado (en Ambiente y Vinilo manda su propio fondo).
+  const bruma = resolvedTheme === "bruma" && !(ambient && !empty);
   // Deslizar la portada: a la izquierda la siguiente canción, a la derecha la anterior.
   const coverSwipe = useCoverSwipe({ onNext: next, onPrev: previous, enabled: !!current && queue.length > 1 });
 
   return (
     <SongMenuProvider player={player} onGoTo={goTo}>
-    <div className={`${styles.app} ${ambient && !empty ? styles.appAmbient : ""}`}>
+    <div
+      className={`${styles.app} ${ambient && !empty ? styles.appAmbient : ""} ${
+        bruma ? styles.appBruma : ""
+      }`}
+    >
+      {bruma && <BrumaBackdrop coverUrl={current?.coverUrl} palette={palette} />}
       {design === "vinyl" && !empty && <div className={styles.vinylBackdrop} style={ambientVars(palette)} aria-hidden="true" />}
       {design === "ambient" && !empty && (
         <CoverBackdrop coverUrl={current?.coverUrl} playing={isPlaying} style={ambientVars(palette)} />

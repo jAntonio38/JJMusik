@@ -333,6 +333,33 @@
   --on-signal: #0a0a0a;
 }
 
+:root[data-theme="bruma"] {
+  --background: #f6f0e8;
+  --foreground: #1c1416;
+  --surface: rgb(255 252 248 / 0.82);
+  --surface-foreground: #1c1416;
+  --sidebar: #f3ebe1;
+  --sidebar-foreground: #1c1416;
+  --card: rgb(255 251 246 / 0.78);
+  --card-foreground: #1c1416;
+  --popup: #fffaf4;
+  --popup-foreground: #1c1416;
+  /* El color de la portada, oscurecido para que se lea bien sobre el crema. */
+  --primary: color-mix(in srgb, var(--cover-1, #c2185b) 66%, #1c0f14);
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, var(--cover-1, #c2185b) 12%, #efe6db);
+  --secondary-foreground: #1c1416;
+  --accent: color-mix(in srgb, var(--cover-2, #7c4dff) 55%, #1c0f14);
+  --accent-foreground: #ffffff;
+  --muted: color-mix(in srgb, var(--cover-1, #c2185b) 8%, #ece3d8);
+  --muted-foreground: #5a4c4f;
+  --border: color-mix(in srgb, var(--cover-1, #c2185b) 14%, #ddd1c3);
+  --shadow-lg: 0 24px 64px color-mix(in srgb, var(--cover-1, #c2185b) 18%, transparent);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--cover-1, #c2185b) 40%, transparent);
+  --signal-gradient: linear-gradient(135deg, color-mix(in srgb, var(--cover-1, #c2185b) 82%, #1c0f14) 0%, color-mix(in srgb, var(--cover-1, #c2185b) 55%, #1c0f14) 100%);
+  --on-signal: #ffffff;
+}
+
 :root[data-theme="peach"] {
   --background: #f8e6d4;
   --foreground: #3a1d0c;

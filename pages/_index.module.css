@@ -542,3 +542,8 @@
 }
 .swipe img { -webkit-user-drag: none; pointer-events: none; }
 .swipeMini { width: auto; flex: none; }
+
+/* Tema Bruma: el fondo difuminado va detrás de todo. */
+.appBruma { background: transparent; }
+.appBruma > header,
+.appBruma > main { position: relative; z-index: 1; }
