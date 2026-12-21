@@ -18,6 +18,20 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "25",
+    date: "21 dic 2026",
+    notes: [
+      "Nueva sección de Radio a pantalla completa, con su propio botón arriba junto al buscador.",
+      "Planeta-vinilo: el mundo en puntos en el centro de un disco. Gíralo con el dedo, acércalo con dos y toca una luz para escuchar esa emisora.",
+      "Dial como el de un radio de verdad: se gira con el dedo y, al soltarlo, encaja en la emisora.",
+      "Botón «Girar el mundo» (los dados): te lleva a una emisora al azar de cualquier país.",
+      "Búsqueda por nombre, país, estado, idioma y género, y filtros por género sobre el planeta.",
+      "Tus emisoras guardadas, las escuchadas hace poco y añadir por enlace están en «Guardadas».",
+      "Con la radio encendida, los botones de la notificación ya la pausan y pasan a la emisora siguiente o anterior.",
+      "Corregido: canciones que se quedaban mudas al seguir o adelantar más allá de la mitad.",
+    ],
+  },
+  {
     version: "24",
     date: "21 dic 2026",
     notes: [

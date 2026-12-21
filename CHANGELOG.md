@@ -3,6 +3,17 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 25 · 21 dic 2026
+
+- Nueva sección de Radio a pantalla completa, con su propio botón arriba junto al buscador.
+- Planeta-vinilo: el mundo en puntos en el centro de un disco. Gíralo con el dedo, acércalo con dos y toca una luz para escuchar esa emisora.
+- Dial como el de un radio de verdad: se gira con el dedo y, al soltarlo, encaja en la emisora.
+- Botón «Girar el mundo» (los dados): te lleva a una emisora al azar de cualquier país.
+- Búsqueda por nombre, país, estado, idioma y género, y filtros por género sobre el planeta.
+- Tus emisoras guardadas, las escuchadas hace poco y añadir por enlace están en «Guardadas».
+- Con la radio encendida, los botones de la notificación ya la pausan y pasan a la emisora siguiente o anterior.
+- Corregido: canciones que se quedaban mudas al seguir o adelantar más allá de la mitad.
+
 ## Versión 24 · 21 dic 2026
 
 - Si una canción se queda trabada (suena el play pero el tiempo no avanza), la app la recupera sola en el mismo punto; si se repite, la convierte con el decodificador del teléfono.

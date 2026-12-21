@@ -35,7 +35,6 @@ import {
 } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from "./Sheet";
 import { onBackButton } from "../app/nativeShell";
-import { RadioPanel } from "./RadioPanel";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { SORT_OPTIONS, sortTracks } from "../helpers/sortTracks";
 import { PhoneFolderList } from "./PhoneFolderList";
@@ -83,7 +82,7 @@ const CATS: { id: Cat; label: string; icon: React.ReactNode; color: string }[] =
   { id: "years", label: "Años", icon: <CalendarDays size={22} />, color: "#4a9fb5" },
   { id: "composers", label: "Compositores", icon: <PenLine size={22} />, color: "#2f7a52" },
   { id: "playlists", label: "Listas de reproducción", icon: <ListMusic size={22} />, color: "#8c4f4a" },
-  { id: "radio", label: "Transmisiones", icon: <Radio size={22} />, color: "#5fae7a" },
+  { id: "radio", label: "Radio del mundo", icon: <Radio size={22} />, color: "#5fae7a" },
   { id: "queue", label: "Cola", icon: <ListOrdered size={22} />, color: "#8a8440" },
   { id: "mostPlayed", label: "Lo más reproducido", icon: <Trophy size={22} />, color: "#a27fc9" },
   { id: "best", label: "Mejor puntuado", icon: <ThumbsUp size={22} />, color: "#4f6d80" },
@@ -179,6 +178,7 @@ interface Props {
   onOpenSummary: () => void;
   /** Cambiar el nombre del perfil. */
   onEditName: () => void;
+  onOpenRadio: () => void;
 }
 
 export const LibraryDrawer = ({
@@ -191,6 +191,7 @@ export const LibraryDrawer = ({
   onAddFiles,
   onOpenSummary,
   onEditName,
+  onOpenRadio,
 }: Props) => {
   const profile = useProfile();
   // statsTick: se actualiza mientras escuchas.
@@ -586,7 +587,7 @@ export const LibraryDrawer = ({
                     type="button"
                     className={styles.tile}
                     style={{ "--cat": c.color } as React.CSSProperties}
-                    onClick={() => openCat(c.id)}
+                    onClick={() => (c.id === "radio" ? onOpenRadio() : openCat(c.id))}
                   >
                     <span className={styles.tileIcon}>{c.icon}</span>
                     <span className={styles.tileText}>
@@ -672,9 +673,6 @@ export const LibraryDrawer = ({
         break;
       case "playlists":
         body = renderPlaylists();
-        break;
-      case "radio":
-        body = <RadioPanel player={player} />;
         break;
       case "folders":
       case "albums":

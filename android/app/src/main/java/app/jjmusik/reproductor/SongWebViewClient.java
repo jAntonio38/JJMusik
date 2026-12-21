@@ -10,9 +10,7 @@ import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -69,27 +67,10 @@ public class SongWebViewClient extends BridgeWebViewClient {
             String mime = forcedMime != null ? forcedMime : cr.getType(uri);
             if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
 
-            long start = 0;
-            long end = total - 1;
-            boolean partial = false;
-            String range = requestHeaders.get("Range");
-            if (range == null) range = requestHeaders.get("range");
-            if (range != null && range.startsWith("bytes=") && total > 0) {
-                String[] parts = range.substring(6).split("-", 2);
-                try {
-                    if (!parts[0].isEmpty()) start = Long.parseLong(parts[0].trim());
-                    if (parts.length > 1 && !parts[1].trim().isEmpty()) end = Long.parseLong(parts[1].trim());
-                    if (parts[0].isEmpty() && parts.length > 1) {
-                        // "bytes=-500": los últimos 500 bytes.
-                        start = Math.max(0, total - end);
-                        end = total - 1;
-                    }
-                    partial = true;
-                } catch (NumberFormatException ignored) {
-                    // Rango raro: se manda el archivo entero.
-                }
-            }
-            if (end >= total) end = total - 1;
+            long[] r = range(requestHeaders, total);
+            long start = r[0];
+            long end = r[1];
+            boolean partial = r[2] == 1;
             if (start > end || start < 0) {
                 afd.close();
                 Map<String, String> h = new HashMap<>();
@@ -97,8 +78,8 @@ public class SongWebViewClient extends BridgeWebViewClient {
                 return new WebResourceResponse(mime, null, 416, "Range Not Satisfiable", h, new ByteArrayInputStream(new byte[0]));
             }
 
-            FileInputStream in = afd.createInputStream();
-            in.getChannel().position(afd.getStartOffset() + start);
+            // El flujo va desde el principio: el WebView hace el salto a "start" (ver SongStream).
+            FileInputStream in = new FileInputStream(afd.getFileDescriptor());
             long length = end - start + 1;
 
             Map<String, String> headers = new HashMap<>();
@@ -112,7 +93,7 @@ public class SongWebViewClient extends BridgeWebViewClient {
                 partial ? 206 : 200,
                 partial ? "Partial Content" : "OK",
                 headers,
-                new Limited(in, length, afd)
+                new SongStream(in.getChannel(), afd.getStartOffset(), total, end, null, afd)
             );
         } catch (SecurityException e) {
             return error(403, "Forbidden");
@@ -175,116 +156,33 @@ public class SongWebViewClient extends BridgeWebViewClient {
                 partial ? 206 : 200,
                 partial ? "Partial Content" : "OK",
                 headers,
-                new Growing(live, raf, start, length)
+                new SongStream(raf.getChannel(), 0, total, end, (pos) -> written(live, pos), raf)
             );
         } catch (Exception e) {
             return error(404, "Not Found");
         }
     }
 
-    /** Lee de un archivo que todavía crece; si se adelanta a lo escrito, espera. */
-    private static final class Growing extends InputStream {
-
-        private final DecoderPlugin.Live live;
-        private final java.io.RandomAccessFile raf;
-        private long pos;
-        private long left;
-
-        Growing(DecoderPlugin.Live live, java.io.RandomAccessFile raf, long start, long length) {
-            this.live = live;
-            this.raf = raf;
-            this.pos = start;
-            this.left = length;
-        }
-
-        @Override
-        public int read() throws IOException {
-            byte[] one = new byte[1];
-            int n = read(one, 0, 1);
-            return n <= 0 ? -1 : one[0] & 0xFF;
-        }
-
-        @Override
-        public int read(byte[] buf, int off, int len) throws IOException {
-            if (left <= 0) return -1;
-            if (len == 0) return 0;
-            long waited = 0;
-            synchronized (live.lock) {
-                while (pos >= live.written && !live.done && !live.failed) {
-                    if (waited > 30000) throw new IOException("La conversión se detuvo");
-                    try {
-                        live.lock.wait(250);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new IOException("Interrumpido");
-                    }
-                    waited += 250;
+    /** Espera a que la conversión llegue a {@code pos}; devuelve cuántos bytes hay ya escritos. */
+    private static long written(DecoderPlugin.Live live, long pos) throws IOException {
+        long waited = 0;
+        synchronized (live.lock) {
+            while (pos >= live.written && !live.done && !live.failed) {
+                if (waited > 30000) throw new IOException("La conversión se detuvo");
+                try {
+                    live.lock.wait(250);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Interrumpido");
                 }
+                waited += 250;
             }
-            if (live.failed) throw new IOException("La conversión falló");
-            long avail = live.written - pos;
-            if (avail <= 0) return -1;
-            int want = (int) Math.min(len, Math.min(left, avail));
-            raf.seek(pos);
-            int n = raf.read(buf, off, want);
-            if (n <= 0) return -1;
-            pos += n;
-            left -= n;
-            return n;
         }
-
-        @Override
-        public int available() {
-            return (int) Math.max(0, Math.min(Integer.MAX_VALUE, Math.min(left, live.written - pos)));
-        }
-
-        @Override
-        public void close() throws IOException {
-            raf.close();
-        }
+        if (live.failed) throw new IOException("La conversión falló");
+        return live.written;
     }
 
     private static WebResourceResponse error(int code, String reason) {
         return new WebResourceResponse("text/plain", "UTF-8", code, reason, new HashMap<>(), new ByteArrayInputStream(new byte[0]));
-    }
-
-    /** Lee como mucho {@code left} bytes y cierra el archivo al terminar. */
-    private static final class Limited extends FilterInputStream {
-
-        private long left;
-        private final AssetFileDescriptor afd;
-
-        Limited(InputStream in, long length, AssetFileDescriptor afd) {
-            super(in);
-            this.left = length;
-            this.afd = afd;
-        }
-
-        @Override
-        public int read() throws IOException {
-            if (left <= 0) return -1;
-            int b = super.read();
-            if (b >= 0) left--;
-            return b;
-        }
-
-        @Override
-        public int read(byte[] buf, int off, int len) throws IOException {
-            if (left <= 0) return -1;
-            int n = super.read(buf, off, (int) Math.min(len, left));
-            if (n > 0) left -= n;
-            return n;
-        }
-
-        @Override
-        public int available() throws IOException {
-            return (int) Math.min(Integer.MAX_VALUE, Math.min(left, super.available()));
-        }
-
-        @Override
-        public void close() throws IOException {
-            super.close();
-            afd.close();
-        }
     }
 }

@@ -1,0 +1,76 @@
+.lens {
+  position: absolute;
+  inset: 11.5%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 9%, var(--background));
+  isolation: isolate;
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+.canvas:active { cursor: grabbing; }
+.canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--primary); }
+
+/* Volumen de la esfera: luz arriba a la izquierda y sombra en el borde. */
+.shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--foreground) 10%, transparent), transparent 46%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 14%, transparent),
+    inset -14px -18px 44px rgb(0 0 0 / 0.34),
+    inset 0 0 22px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+/* La emisora sintonizada. */
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+}
+.marker::before,
+.marker::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.marker::before {
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  background: var(--primary);
+  border: 3px solid var(--foreground);
+  box-shadow: 0 0 14px var(--primary), 0 1px 4px rgb(0 0 0 / 0.5);
+}
+.marker::after {
+  left: -19px;
+  top: -19px;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--primary);
+  opacity: 0;
+}
+.on::after { animation: ping 1.9s ease-out infinite; }
+.busy::after { animation: ping 0.8s ease-out infinite; }
+@keyframes ping {
+  from { transform: scale(0.35); opacity: 0.95; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .on::after, .busy::after { animation: none; opacity: 0.6; }
+}

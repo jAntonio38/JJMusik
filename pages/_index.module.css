@@ -549,3 +549,4 @@
 .appBruma > main { position: relative; z-index: 1; }
 /* En Bruma el fondo ya es la portada difuminada: sin el fondo propio del escenario. */
 .appBruma .backdrop { display: none; }
+.radioOn { color: var(--primary); }

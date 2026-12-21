@@ -85,6 +85,19 @@ export interface Station {
   favicon?: string;
   tags?: string;
   country?: string;
+  /** Código de país ("MX"). */
+  cc?: string;
+  state?: string;
+  /** Lugar en el mapa. */
+  lat?: number;
+  lon?: number;
+  /** "92.5 FM", si el nombre la trae. */
+  freq?: string;
+  /** Ids de helpers/radioGenres. */
+  genres?: string[];
+  codec?: string;
+  bitrate?: number;
+  clicks?: number;
 }
 
 export type RadioState = "off" | "loading" | "playing" | "paused";
@@ -227,6 +240,11 @@ export function usePlayer() {
   const [radio] = useState(() => new Audio());
   const [station, setStation] = useState<Station | null>(null);
   const [radioState, setRadioState] = useState<RadioState>("off");
+  /** Emisoras vecinas en el dial: "siguiente" y "anterior" de la notificación pasan por ellas. */
+  const radioListRef = useRef<Station[]>([]);
+  const stationRef = useRef<Station | null>(null);
+  stationRef.current = station;
+  const radioPausedAtRef = useRef(0);
   const [crossfade, setCrossfade] = useState<number>(
     CROSSFADE_OPTIONS.includes(initial.crossfade ?? -1) ? (initial.crossfade as number) : 0,
   );
@@ -1090,7 +1108,10 @@ export function usePlayer() {
   useEffect(() => {
     const onPlaying = () => setRadioState("playing");
     const onWaiting = () => setRadioState((s) => (s === "off" ? s : "loading"));
-    const onPause = () => setRadioState((s) => (s === "off" ? s : "paused"));
+    const onPause = () => {
+      radioPausedAtRef.current = Date.now();
+      setRadioState((s) => (s === "off" ? s : "paused"));
+    };
     const onError = () => {
       if (!radio.getAttribute("src")) return;
       toast.error("No se pudo reproducir esta emisora", {
@@ -1114,17 +1135,19 @@ export function usePlayer() {
   }, [radio]);
 
   const playStation = useCallback(
-    (st: Station) => {
+    (st: Station, list?: Station[]) => {
+      if (list) radioListRef.current = list;
       audio.pause();
       stopTail();
       radio.src = st.url;
+      stationRef.current = st;
       setStation(st);
       setRadioState("loading");
       void radio.play().catch(() => undefined);
       if ("mediaSession" in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: st.name,
-          artist: "Radio en vivo",
+          artist: ["Radio en vivo", st.state || st.country].filter(Boolean).join(" · "),
           artwork: st.favicon ? [{ src: st.favicon }] : [],
         });
       }
@@ -1134,9 +1157,27 @@ export function usePlayer() {
 
   const toggleRadio = useCallback(() => {
     if (!radio.getAttribute("src")) return;
-    if (radio.paused) void radio.play().catch(() => undefined);
-    else radio.pause();
+    if (radio.paused) {
+      // Tras una pausa larga se vuelve a conectar: así suena lo de ahora y no lo que quedó guardado.
+      const st = stationRef.current;
+      if (st && Date.now() - radioPausedAtRef.current > 10000) {
+        radio.src = st.url;
+        setRadioState("loading");
+      }
+      void radio.play().catch(() => undefined);
+    } else radio.pause();
   }, [radio]);
+
+  /** Pasa a la emisora vecina del dial (da la vuelta al llegar al final). */
+  const stepStation = useCallback(
+    (dir: 1 | -1) => {
+      const list = radioListRef.current;
+      const i = list.findIndex((s) => s.id === stationRef.current?.id);
+      if (i === -1 || list.length < 2) return;
+      playStation(list[(i + dir + list.length) % list.length]);
+    },
+    [playStation],
+  );
 
   const stopRadio = useCallback(() => {
     radio.pause();
@@ -1862,19 +1903,27 @@ export function usePlayer() {
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
-    ms.setActionHandler("play", playFromSession);
-    ms.setActionHandler("pause", pauseFromSession);
-    ms.setActionHandler("previoustrack", previous);
-    ms.setActionHandler("nexttrack", next);
+    // Con la radio encendida, los botones de la notificación son para la radio.
+    const onRadio = () => !!radio.getAttribute("src");
+    ms.setActionHandler("play", () => {
+      if (!onRadio()) playFromSession();
+      else if (radio.paused) toggleRadio();
+    });
+    ms.setActionHandler("pause", () => {
+      if (!onRadio()) pauseFromSession();
+      else if (!radio.paused) toggleRadio();
+    });
+    ms.setActionHandler("previoustrack", () => (onRadio() ? stepStation(-1) : previous()));
+    ms.setActionHandler("nexttrack", () => (onRadio() ? stepStation(1) : next()));
     ms.setActionHandler("seekto", (d) => {
-      if (d.seekTime != null) seek(d.seekTime);
+      if (d.seekTime != null && !onRadio()) seek(d.seekTime);
     });
     return () => {
       (
         ["play", "pause", "previoustrack", "nexttrack", "seekto"] as const
       ).forEach((a) => ms.setActionHandler(a, null));
     };
-  }, [playFromSession, pauseFromSession, previous, next, seek]);
+  }, [radio, playFromSession, pauseFromSession, previous, next, seek, toggleRadio, stepStation]);
 
   return {
     tracks,
@@ -1903,6 +1952,7 @@ export function usePlayer() {
     savedStations,
     playStation,
     toggleRadio,
+    stepStation,
     stopRadio,
     toggleSaveStation,
     crossfade,
