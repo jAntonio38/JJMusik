@@ -190,6 +190,181 @@ const Vinyl = (props: VinylProps) => {
   );
 };
 
+const HUB = 13;
+const PACK_MAX = 46;
+const REEL_L = { x: 132, y: 138 };
+const REEL_R = { x: 268, y: 138 };
+/** Velocidad de la cinta (unidades del dibujo por segundo): la bobina pequeña gira más rápido. */
+const TAPE_SPEED = 120;
+
+/** Casete JJMusik: la cinta pasa de la bobina izquierda a la derecha según avanza la canción. */
+const Cassette = ({ track, isPlaying, progress }: { track: Track | null; isPlaying: boolean; progress: number }) => {
+  const p = Math.min(1, Math.max(0, progress || 0));
+  // Radios con el área de cinta repartida (como en una cinta de verdad).
+  const area = PACK_MAX * PACK_MAX - HUB * HUB;
+  const rL = Math.sqrt(HUB * HUB + area * (1 - p));
+  const rR = Math.sqrt(HUB * HUB + area * p);
+  const radii = useRef({ rL, rR });
+  radii.current = { rL, rR };
+  const hubL = useRef<SVGGElement>(null);
+  const hubR = useRef<SVGGElement>(null);
+  const angle = useRef({ l: 0, r: 0 });
+
+  useEffect(() => {
+    if (!isPlaying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const { rL: a, rR: b } = radii.current;
+      angle.current.l = (angle.current.l + (dt * TAPE_SPEED * 180) / (Math.PI * a)) % 360;
+      angle.current.r = (angle.current.r + (dt * TAPE_SPEED * 180) / (Math.PI * b)) % 360;
+      hubL.current?.setAttribute("transform", `rotate(${angle.current.l} ${REEL_L.x} ${REEL_L.y})`);
+      hubR.current?.setAttribute("transform", `rotate(${angle.current.r} ${REEL_R.x} ${REEL_R.y})`);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlaying]);
+
+  const cover = track?.coverUrl;
+  const hub = (c: { x: number; y: number }, ref: React.RefObject<SVGGElement | null>) => (
+    <g ref={ref}>
+      <circle cx={c.x} cy={c.y} r={HUB} fill="url(#casHub)" stroke="#bdb9c4" strokeWidth="0.8" />
+      <circle cx={c.x} cy={c.y} r="7.2" fill="#17161c" />
+      {SPOKES.map((a) => (
+        <rect
+          key={a}
+          x={c.x - 1.5}
+          y={c.y - 7.4}
+          width="3"
+          height="3.4"
+          rx="0.6"
+          fill="#f1eff4"
+          transform={`rotate(${a} ${c.x} ${c.y})`}
+        />
+      ))}
+      <circle cx={c.x} cy={c.y} r="2" fill="#f1eff4" />
+    </g>
+  );
+  const pack = (c: { x: number; y: number }, r: number) => (
+    <g>
+      <circle cx={c.x} cy={c.y} r={r} fill="url(#casTape)" />
+      {r > HUB + 4 &&
+        [0.45, 0.7, 0.9].map((k) => (
+          <circle key={k} cx={c.x} cy={c.y} r={HUB + (r - HUB) * k} fill="none" stroke="rgba(255,220,190,0.07)" strokeWidth="0.8" />
+        ))}
+      <circle cx={c.x} cy={c.y} r={r} fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth="1" />
+    </g>
+  );
+
+  return (
+    <div className={`${styles.cassette} ${isPlaying ? styles.playing : ""}`} aria-label="Casete">
+      <svg viewBox="0 0 400 252" role="img" aria-label="Casete en reproducción">
+        <defs>
+          <linearGradient id="casBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" className={styles.cBodyTop} />
+            <stop offset="100%" className={styles.cBodyBottom} />
+          </linearGradient>
+          <linearGradient id="casLabel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fbf6ea" />
+            <stop offset="100%" stopColor="#efe6d2" />
+          </linearGradient>
+          <linearGradient id="casStripe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" className={styles.cStripeA} />
+            <stop offset="100%" className={styles.cStripeB} />
+          </linearGradient>
+          <radialGradient id="casTape" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#2a1a12" />
+            <stop offset="60%" stopColor="#4a2f20" />
+            <stop offset="100%" stopColor="#5c3b27" />
+          </radialGradient>
+          <radialGradient id="casHub" cx="40%" cy="35%" r="70%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#cfccd6" />
+          </radialGradient>
+          <linearGradient id="casGlare" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />
+            <stop offset="45%" stopColor="#fff" stopOpacity="0.03" />
+            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <clipPath id="casWindow">
+            <rect x="88" y="108" width="224" height="60" rx="30" />
+          </clipPath>
+          <clipPath id="casCover">
+            <rect x="40" y="48" width="50" height="50" rx="6" />
+          </clipPath>
+        </defs>
+
+        {/* cuerpo de plástico */}
+        <rect x="6" y="6" width="388" height="240" rx="16" fill="url(#casBody)" className={styles.cBody} />
+        <rect x="12" y="12" width="376" height="228" rx="12" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1.5" />
+        {[[22, 22], [378, 22], [22, 230], [378, 230], [200, 186]].map(([x, y]) => (
+          <g key={`${x}${y}`}>
+            <circle cx={x} cy={y} r="5" fill="#2e2c35" stroke="#5a5866" strokeWidth="1" />
+            <path d={`M${x - 3} ${y} H${x + 3} M${x} ${y - 3} V${y + 3}`} stroke="#14131a" strokeWidth="1.3" strokeLinecap="round" />
+          </g>
+        ))}
+
+        {/* etiqueta */}
+        <rect x="28" y="20" width="344" height="156" rx="10" fill="url(#casLabel)" />
+        <rect x="28" y="20" width="344" height="22" rx="10" fill="url(#casStripe)" />
+        <rect x="28" y="32" width="344" height="10" fill="url(#casStripe)" />
+        <rect x="28" y="42" width="344" height="2.5" fill="#1d1b22" opacity="0.18" />
+        <text x="40" y="36" className={styles.cBrand}>
+          <tspan className={styles.cBrandJJ}>JJ</tspan>Musik
+        </text>
+        <text x="360" y="36" textAnchor="end" className={styles.cSpec}>
+          {track?.meta.lossless ? "HI-FI · TYPE IV" : "TYPE II · C-60"}
+        </text>
+        {cover ? (
+          <image href={cover} x="40" y="48" width="50" height="50" preserveAspectRatio="xMidYMid slice" clipPath="url(#casCover)" />
+        ) : (
+          <rect x="40" y="48" width="50" height="50" rx="6" fill="#e2d8c3" />
+        )}
+        <foreignObject x="100" y="46" width="232" height="56">
+          <div className={styles.cLabel}>
+            <strong>{track?.meta.title ?? "Sin canción"}</strong>
+            <span>{track?.meta.artist ?? "Elige una de la lista"}</span>
+          </div>
+        </foreignObject>
+        <g>
+          <rect x="342" y="52" width="20" height="20" rx="4" fill="none" stroke="#2a2433" strokeWidth="1.5" />
+          <text x="352" y="67" textAnchor="middle" className={styles.cSide}>A</text>
+        </g>
+
+        {/* ventana con la cinta */}
+        <rect x="88" y="108" width="224" height="60" rx="30" fill="#0c0b10" />
+        <g clipPath="url(#casWindow)">
+          {pack(REEL_L, rL)}
+          {pack(REEL_R, rR)}
+          {hub(REEL_L, hubL)}
+          {hub(REEL_R, hubR)}
+          {/* marcas de cantidad de cinta */}
+          {[0, 1, 2, 3, 4].map((i) => (
+            <line key={i} x1={180 + i * 10} x2={180 + i * 10} y1="111" y2={i % 2 ? 116 : 119} stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
+          ))}
+          <rect x="88" y="108" width="224" height="60" rx="30" fill="url(#casGlare)" />
+        </g>
+        <rect x="88" y="108" width="224" height="60" rx="30" fill="none" stroke="#3a3844" strokeWidth="2" />
+
+        {/* parte de abajo: cabezal, rodillos y la cinta que pasa */}
+        <path d="M100 246 L116 200 H284 L300 246 Z" fill="#17161c" stroke="#3a3844" strokeWidth="1.5" />
+        <line x1="116" y1="204" x2="284" y2="204" stroke="#5c3b27" strokeWidth="2.2" />
+        <circle cx="132" cy="226" r="7" fill="#07070b" stroke="#3a3844" />
+        <circle cx="268" cy="226" r="7" fill="#07070b" stroke="#3a3844" />
+        <rect x="190" y="207" width="20" height="9" rx="2" fill="#6b5b4b" />
+        <rect x="156" y="236" width="10" height="7" rx="1.5" fill="#07070b" />
+        <rect x="234" y="236" width="10" height="7" rx="1.5" fill="#07070b" />
+
+        {/* brillo del plástico */}
+        <path d="M6 22 Q6 6 22 6 H190 L70 246 H22 Q6 246 6 230 Z" fill="url(#casGlare)" pointerEvents="none" />
+      </svg>
+    </div>
+  );
+};
+
 export const PlayerArt = ({ design, track, isPlaying, progress, currentTime, duration, onSeek }: Props) => {
   const cover = track?.coverUrl;
   const playing = isPlaying ? styles.playing : "";
@@ -207,58 +382,7 @@ export const PlayerArt = ({ design, track, isPlaying, progress, currentTime, dur
   }
 
   if (design === "cassette") {
-    const p = Math.min(1, Math.max(0, progress));
-    const leftR = 24 - 12 * p;
-    const rightR = 12 + 12 * p;
-    const reel = (cx: number, r: number, key: string) => (
-      <g key={key}>
-        <circle cx={cx} cy="182" r={r} fill="#3a2a22" />
-        <g className={styles.reel} style={{ transformOrigin: `${cx}px 182px` }}>
-          <circle cx={cx} cy="182" r="11" fill="#ecebf1" />
-          {SPOKES.map((a) => (
-            <rect
-              key={a}
-              x={cx - 1.6}
-              y="172"
-              width="3.2"
-              height="6"
-              rx="1"
-              fill="#22212b"
-              transform={`rotate(${a} ${cx} 182)`}
-            />
-          ))}
-          <circle cx={cx} cy="182" r="3" fill="#22212b" />
-        </g>
-      </g>
-    );
-    return (
-      <div className={`${styles.cassette} ${playing}`} aria-label="Casete">
-        <svg viewBox="0 0 400 260" role="img" aria-label="Casete en reproducción">
-          <rect x="10" y="10" width="380" height="240" rx="18" className={styles.cBody} />
-          {[[28, 28], [372, 28], [28, 232], [372, 232]].map(([x, y]) => (
-            <circle key={`${x}${y}`} cx={x} cy={y} r="4" className={styles.cScrew} />
-          ))}
-          <rect x="34" y="28" width="332" height="120" rx="8" fill="#f2ead8" />
-          <rect x="34" y="28" width="332" height="24" rx="8" className={styles.cStripe} />
-          <rect x="34" y="44" width="332" height="8" className={styles.cStripe} />
-          <foreignObject x="44" y="56" width="312" height="88">
-            <div className={styles.cLabel}>
-              {cover && <img src={cover} alt="" />}
-              <div className={styles.cText}>
-                <strong>{track?.meta.title ?? "Sin canción"}</strong>
-                <span>{track?.meta.artist ?? "Elige una de la lista"}</span>
-              </div>
-            </div>
-          </foreignObject>
-          <rect x="84" y="156" width="232" height="52" rx="26" fill="#0b0a10" stroke="#4a4958" strokeWidth="2" />
-          {reel(140, leftR, "l")}
-          {reel(260, rightR, "r")}
-          <path d="M110 250 L124 214 H276 L290 250 Z" className={styles.cBase} />
-          <circle cx="150" cy="236" r="4" fill="#07070b" />
-          <circle cx="250" cy="236" r="4" fill="#07070b" />
-        </svg>
-      </div>
-    );
+    return <Cassette track={track} isPlaying={isPlaying} progress={progress} />;
   }
 
   // classic and minimal share the cover; minimal is just smaller.

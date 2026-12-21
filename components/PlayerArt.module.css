@@ -108,22 +108,30 @@
 .statusActive { color: var(--primary); font-size: 0.9rem; font-weight: 700; }
 
 /* cassette */
-.cassette { width: min(100%, 460px, 60vh); flex: none; filter: drop-shadow(0 30px 40px color-mix(in srgb, var(--glow, var(--accent)) 35%, transparent)); }
+.cassette {
+  width: min(100%, 460px, 60vh);
+  flex: none;
+  filter: drop-shadow(0 26px 34px color-mix(in srgb, var(--glow, var(--accent)) 38%, transparent))
+    drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+  transition: transform 0.6s ease;
+}
+.cassette.playing { transform: translateY(-2px); }
 .cassette svg { display: block; width: 100%; height: auto; }
-.cBody { fill: color-mix(in srgb, var(--card) 55%, #000); stroke: var(--border); stroke-width: 2; }
-.cScrew { fill: #2c2b36; stroke: #4a4958; }
-.cStripe { fill: var(--primary); }
-.cBase { fill: #14131b; stroke: #3d3c4a; stroke-width: 2; }
-.cLabel { height: 100%; display: flex; align-items: center; gap: 12px; color: #2a2433; font-family: var(--font-family-display); text-align: left; }
-.cLabel img { flex: none; width: 64px; height: 64px; border-radius: 6px; object-fit: cover; }
-.cText { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cText strong { font-size: 20px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.cText span { font-size: 14px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reel { transform-box: view-box; animation: spin 2.6s linear infinite; animation-play-state: paused; }
-.playing .reel { animation-play-state: running; }
+.cBody { stroke: color-mix(in srgb, var(--glow, var(--accent)) 30%, #4a4858); stroke-width: 1.5; }
+.cBodyTop { stop-color: color-mix(in srgb, var(--glow, var(--accent)) 22%, #34323c); }
+.cBodyBottom { stop-color: color-mix(in srgb, var(--glow, var(--accent)) 10%, #121117); }
+.cStripeA { stop-color: var(--primary); }
+.cStripeB { stop-color: var(--accent, var(--primary)); }
+.cBrand { font-family: var(--font-family-display); font-size: 12px; font-weight: 800; fill: #fff; letter-spacing: -0.02em; }
+.cBrandJJ { font-weight: 900; }
+.cSpec { font-family: var(--font-family-monospace); font-size: 9px; font-weight: 700; fill: #fff; opacity: 0.9; letter-spacing: 0.06em; }
+.cSide { font-family: var(--font-family-display); font-size: 14px; font-weight: 900; fill: #2a2433; }
+.cLabel { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 3px; color: #2a2433; font-family: var(--font-family-display); text-align: left; }
+.cLabel strong { font-size: 18px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cLabel span { font-size: 12px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .record, .reel { animation: none; }
+  .record { animation: none; }
   .armG { transition: none; }
 }
 
