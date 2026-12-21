@@ -21,6 +21,7 @@ const HELP = [
 /** Ventana «Acerca de»: se abre al tocar el logo de JJMusik. */
 export const AboutSheet = ({ open, onOpenChange }: Props) => {
   const [section, setSection] = useState<"changes" | "help" | null>(null);
+  const [allChanges, setAllChanges] = useState(false);
   const toggle = (s: "changes" | "help") => setSection((cur) => (cur === s ? null : s));
   const version = APP_VERSION || "de desarrollo";
   const [upd, setUpd] = useState<
@@ -121,11 +122,12 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
           </button>
           {section === "changes" && (
             <div className={styles.panel}>
-              {CHANGELOG.map((r, i) => (
+              {(allChanges ? CHANGELOG : CHANGELOG.slice(0, 5)).map((r) => (
                 <div key={r.version} className={styles.release}>
                   <p className={styles.relHead}>
                     Versión {r.version}
-                    {i === 0 && r.version === APP_VERSION && <span className={styles.now}>Esta versión</span>}
+                    {r.date && <span className={styles.relDate}>{r.date}</span>}
+                    {r.version === APP_VERSION && <span className={styles.now}>Esta versión</span>}
                   </p>
                   <ul>
                     {r.notes.map((n) => (
@@ -134,6 +136,11 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
                   </ul>
                 </div>
               ))}
+              {!allChanges && CHANGELOG.length > 5 && (
+                <button type="button" className={styles.more} onClick={() => setAllChanges(true)}>
+                  Ver todo el historial ({CHANGELOG.length} versiones)
+                </button>
+              )}
             </div>
           )}
 

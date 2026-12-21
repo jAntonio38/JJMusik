@@ -149,6 +149,21 @@
 .panel { padding: var(--spacing-3) 4px var(--spacing-2); border-bottom: 1px solid var(--border); }
 .release + .release { margin-top: var(--spacing-3); }
 .relHead { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; color: var(--foreground); }
+.relDate { font-weight: 500; font-size: 0.72rem; color: var(--muted-foreground); }
+.more {
+  display: block;
+  width: 100%;
+  margin-top: var(--spacing-3);
+  padding: 10px;
+  border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 12px;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 .now { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); font-size: 0.68rem; }
 .panel ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; line-height: 1.4; color: var(--muted-foreground); }
 .help { gap: 8px !important; }

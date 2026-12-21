@@ -1,0 +1,127 @@
+# Historial de cambios de JJMusik
+
+Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
+https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
+
+## Versión 23 · 21 dic 2026
+
+- Desliza la portada a la izquierda para pasar a la siguiente canción y a la derecha para volver a la anterior (en Vinilo, desliza el título).
+- Ecualizador renovado: hoja desde abajo fácil de cerrar, barras verticales con curva, interruptor de encendido y predeterminados.
+- Nuevo tema claro «Bruma», con los colores de la portada difuminados.
+- Te pregunta tu nombre al empezar y cada mes te muestra tu resumen: canciones, artistas y géneros favoritos.
+- Casete renovado: más realista, con la cinta que pasa de un carrete al otro.
+- La app avisa cuando hay una versión nueva y la puedes descargar desde aquí («Buscar actualizaciones»).
+- Diseño Clásico sin la línea de arriba y con la portada más grande, de lado a lado.
+- El play responde al momento al volver a la app o desde la notificación.
+- Visualizador a pantalla completa: el botón «Salir» ahora está abajo y el botón Atrás también sale.
+
+## Versión 22 · 20 dic 2026
+
+- Misma app que la 21, preparada para compartirse: el proyecto ahora es público y la firma está protegida.
+
+## Versión 21 · 20 dic 2026
+
+- Al tocar el logo de JJMusik se abre esta ventana con la versión y las novedades.
+- Al abrir la app, la última canción vuelve a sonar al tocar reproducir (antes a veces no arrancaba hasta elegir otra).
+
+## Versión 20 · 20 dic 2026
+
+- Nuevo diseño Vinilo: disco grande, brazo que avanza con la canción y controles a la derecha.
+- Visualizadores al golpe del bajo, con ajuste de sincronía para Bluetooth.
+- Ya no aparece el aviso de cierre cuando la música estaba en pausa.
+
+## Versión 19 · 20 dic 2026
+
+- Las canciones que el teléfono tiene que convertir empiezan casi al instante.
+- Menos pausas y congelamientos durante la reproducción.
+
+## Versión 18 · 20 dic 2026
+
+- Logo JJMusik con brillo animado.
+- La lista en reproducción muestra el orden real, también en aleatorio.
+- Añadir carpeta y Añadir música pasan a la barra lateral.
+- Más protección para que Android no cierre la app en segundo plano.
+
+## Versión 17 · 20 dic 2026
+
+- Diseño Ambiente renovado con los colores de la portada.
+- Menú al mantener presionada una canción y cola «A continuación».
+- Visualizadores que siguen mejor el ritmo.
+- La canción se recupera sola si se corta a mitad.
+
+## Versión 16 · 20 dic 2026
+
+- Los archivos Dolby se reproducen aunque el teléfono no tenga decodificador Dolby.
+
+## Versión 15 · 20 dic 2026
+
+- Las canciones Dolby (AC-3, E-AC-3, Atmos) suenan: el teléfono las convierte en lugar de saltarlas.
+- Lupa en la cabecera para buscar en toda la biblioteca.
+- Ordenar por título, artista, álbum, fecha, año, duración o más escuchadas.
+- La lista en reproducción se abre con un icono junto a los controles.
+
+## Versión 14 · 20 dic 2026
+
+- Un solo aviso «Actualizando biblioteca…» al revisar las carpetas, sin parpadeos.
+
+## Versión 13 · 20 dic 2026
+
+- La primera vez que suena música, ofrece permitir el segundo plano con un toque.
+- Aviso más claro si el teléfono cierra la app al salir de ella.
+
+## Versión 12 · 20 dic 2026
+
+- Las versiones nuevas se instalan encima de la anterior, sin desinstalar.
+
+## Versión 11 · 20 dic 2026
+
+- Número de versión automático en cada compilación.
+
+## Versión 10 · 20 dic 2026
+
+- Diseño Carátula: fondo con los colores de la portada difuminados y en movimiento.
+- Salida de audio con los datos reales del teléfono (dispositivo, Bluetooth, volumen).
+- Al abrir, la app retoma la última canción donde se quedó.
+- Carpetas del teléfono que se recuerdan y se revisan solas al abrir la app.
+
+## Versión 9 · 20 dic 2026
+
+- Arreglada la pantalla negra al reproducir.
+- Si algo falla al dibujar la pantalla, aparece un aviso con «Reintentar».
+
+## Versión 8 · 20 dic 2026
+
+- Diagnóstico de cierres: al abrir la app se explica qué pasó la vez anterior.
+- Modo compatible que se activa solo si la app se cierra al reproducir.
+
+## Versión 7 · 20 dic 2026
+
+- La app ya no queda debajo de la hora y la batería.
+- Menú lateral que se cierra con la X, tocando fuera, deslizando o con Atrás.
+- Atrás en la pantalla principal deja la música sonando en segundo plano.
+
+## Versión 6 · 20 dic 2026
+
+- Llega el reproductor completo: biblioteca, temas, diseños, letras, visualizadores y ecualizador.
+- Ajustes para pantallas de 360 px.
+
+## Versión 5 · 19 dic 2026
+
+- Enlace fijo para descargar siempre la última versión en el teléfono.
+
+## Versión 4 · 19 dic 2026
+
+- Logo definitivo: JJ con ecualizador.
+
+## Versión 3 · 19 dic 2026
+
+- Nace el nombre JJMusik, con su logo e iconos de Android.
+- La música sigue con la pantalla apagada, con controles en la notificación y la pantalla de bloqueo.
+
+## Versión 2 · 19 dic 2026
+
+- Primer APK instalable compilado automáticamente.
+
+## Versión 1 · 19 dic 2026
+
+- Primeros pasos: estructura de la app para Android.

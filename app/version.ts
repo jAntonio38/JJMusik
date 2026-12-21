@@ -10,13 +10,36 @@ export const APP_BUILT = new Date(__JJ_BUILT__);
 
 export interface Release {
   version: string;
+  /** Fecha de la compilación (hora de México). */
+  date?: string;
   notes: string[];
 }
 
-/** Historial de cambios: lo más nuevo arriba. */
+/** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "23",
+    date: "21 dic 2026",
+    notes: [
+      "Desliza la portada a la izquierda para pasar a la siguiente canción y a la derecha para volver a la anterior (en Vinilo, desliza el título).",
+      "Ecualizador renovado: hoja desde abajo fácil de cerrar, barras verticales con curva, interruptor de encendido y predeterminados.",
+      "Nuevo tema claro «Bruma», con los colores de la portada difuminados.",
+      "Te pregunta tu nombre al empezar y cada mes te muestra tu resumen: canciones, artistas y géneros favoritos.",
+      "Casete renovado: más realista, con la cinta que pasa de un carrete al otro.",
+      "La app avisa cuando hay una versión nueva y la puedes descargar desde aquí («Buscar actualizaciones»).",
+      "Diseño Clásico sin la línea de arriba y con la portada más grande, de lado a lado.",
+      "El play responde al momento al volver a la app o desde la notificación.",
+      "Visualizador a pantalla completa: el botón «Salir» ahora está abajo y el botón Atrás también sale.",
+    ],
+  },
+  {
+    version: "22",
+    date: "20 dic 2026",
+    notes: ["Misma app que la 21, preparada para compartirse: el proyecto ahora es público y la firma está protegida."],
+  },
+  {
     version: "21",
+    date: "20 dic 2026",
     notes: [
       "Al tocar el logo de JJMusik se abre esta ventana con la versión y las novedades.",
       "Al abrir la app, la última canción vuelve a sonar al tocar reproducir (antes a veces no arrancaba hasta elegir otra).",
@@ -24,6 +47,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     version: "20",
+    date: "20 dic 2026",
     notes: [
       "Nuevo diseño Vinilo: disco grande, brazo que avanza con la canción y controles a la derecha.",
       "Visualizadores al golpe del bajo, con ajuste de sincronía para Bluetooth.",
@@ -32,6 +56,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     version: "19",
+    date: "20 dic 2026",
     notes: [
       "Las canciones que el teléfono tiene que convertir empiezan casi al instante.",
       "Menos pausas y congelamientos durante la reproducción.",
@@ -39,28 +64,131 @@ export const CHANGELOG: Release[] = [
   },
   {
     version: "18",
+    date: "20 dic 2026",
     notes: [
       "Logo JJMusik con brillo animado.",
       "La lista en reproducción muestra el orden real, también en aleatorio.",
       "Añadir carpeta y Añadir música pasan a la barra lateral.",
+      "Más protección para que Android no cierre la app en segundo plano.",
     ],
   },
   {
     version: "17",
+    date: "20 dic 2026",
     notes: [
       "Diseño Ambiente renovado con los colores de la portada.",
       "Menú al mantener presionada una canción y cola «A continuación».",
+      "Visualizadores que siguen mejor el ritmo.",
       "La canción se recupera sola si se corta a mitad.",
     ],
   },
   {
     version: "16",
+    date: "20 dic 2026",
     notes: ["Los archivos Dolby se reproducen aunque el teléfono no tenga decodificador Dolby."],
   },
   {
-    version: "1–15",
+    version: "15",
+    date: "20 dic 2026",
     notes: [
-      "Primeras pruebas: carpetas del teléfono, búsqueda, orden de canciones, temas, visualizadores, letras y ecualizador.",
+      "Las canciones Dolby (AC-3, E-AC-3, Atmos) suenan: el teléfono las convierte en lugar de saltarlas.",
+      "Lupa en la cabecera para buscar en toda la biblioteca.",
+      "Ordenar por título, artista, álbum, fecha, año, duración o más escuchadas.",
+      "La lista en reproducción se abre con un icono junto a los controles.",
     ],
+  },
+  {
+    version: "14",
+    date: "20 dic 2026",
+    notes: ["Un solo aviso «Actualizando biblioteca…» al revisar las carpetas, sin parpadeos."],
+  },
+  {
+    version: "13",
+    date: "20 dic 2026",
+    notes: [
+      "La primera vez que suena música, ofrece permitir el segundo plano con un toque.",
+      "Aviso más claro si el teléfono cierra la app al salir de ella.",
+    ],
+  },
+  {
+    version: "12",
+    date: "20 dic 2026",
+    notes: ["Las versiones nuevas se instalan encima de la anterior, sin desinstalar."],
+  },
+  {
+    version: "11",
+    date: "20 dic 2026",
+    notes: ["Número de versión automático en cada compilación."],
+  },
+  {
+    version: "10",
+    date: "20 dic 2026",
+    notes: [
+      "Diseño Carátula: fondo con los colores de la portada difuminados y en movimiento.",
+      "Salida de audio con los datos reales del teléfono (dispositivo, Bluetooth, volumen).",
+      "Al abrir, la app retoma la última canción donde se quedó.",
+      "Carpetas del teléfono que se recuerdan y se revisan solas al abrir la app.",
+    ],
+  },
+  {
+    version: "9",
+    date: "20 dic 2026",
+    notes: [
+      "Arreglada la pantalla negra al reproducir.",
+      "Si algo falla al dibujar la pantalla, aparece un aviso con «Reintentar».",
+    ],
+  },
+  {
+    version: "8",
+    date: "20 dic 2026",
+    notes: [
+      "Diagnóstico de cierres: al abrir la app se explica qué pasó la vez anterior.",
+      "Modo compatible que se activa solo si la app se cierra al reproducir.",
+    ],
+  },
+  {
+    version: "7",
+    date: "20 dic 2026",
+    notes: [
+      "La app ya no queda debajo de la hora y la batería.",
+      "Menú lateral que se cierra con la X, tocando fuera, deslizando o con Atrás.",
+      "Atrás en la pantalla principal deja la música sonando en segundo plano.",
+    ],
+  },
+  {
+    version: "6",
+    date: "20 dic 2026",
+    notes: [
+      "Llega el reproductor completo: biblioteca, temas, diseños, letras, visualizadores y ecualizador.",
+      "Ajustes para pantallas de 360 px.",
+    ],
+  },
+  {
+    version: "5",
+    date: "19 dic 2026",
+    notes: ["Enlace fijo para descargar siempre la última versión en el teléfono."],
+  },
+  {
+    version: "4",
+    date: "19 dic 2026",
+    notes: ["Logo definitivo: JJ con ecualizador."],
+  },
+  {
+    version: "3",
+    date: "19 dic 2026",
+    notes: [
+      "Nace el nombre JJMusik, con su logo e iconos de Android.",
+      "La música sigue con la pantalla apagada, con controles en la notificación y la pantalla de bloqueo.",
+    ],
+  },
+  {
+    version: "2",
+    date: "19 dic 2026",
+    notes: ["Primer APK instalable compilado automáticamente."],
+  },
+  {
+    version: "1",
+    date: "19 dic 2026",
+    notes: ["Primeros pasos: estructura de la app para Android."],
   },
 ];
