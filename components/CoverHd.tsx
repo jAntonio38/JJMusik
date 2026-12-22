@@ -75,6 +75,8 @@ export function CoverHdSheet({ player }: { player: Player }) {
   const key = track ? albumKey(track.meta) : "";
   const improved = !!track && !!hdCoverUrl(track.meta);
   const nowSize = useCoverSize(track?.coverUrl);
+  // Tamaño real de la portada elegida (se mide al elegirla).
+  const pickSize = useCoverSize(open ? pick?.url : undefined);
   const same = track ? player.tracks.filter((t) => albumKey(t.meta) === key).length : 0;
 
   const run = (t: Track) => {
@@ -108,7 +110,7 @@ export function CoverHdSheet({ player }: { player: Player }) {
     try {
       const blob = await enhanceLocally(track.coverUrl);
       const url = URL.createObjectURL(blob);
-      const c: CoverCandidate = { id: "local", url, thumb: url, title: track.meta.album || track.meta.title, artist: track.meta.artist, source: "Teléfono", size: 1200, blob };
+      const c: CoverCandidate = { id: "local", url, thumb: url, title: track.meta.album || track.meta.title, artist: track.meta.artist, source: "Teléfono", blob };
       setSearch((s) => ({ s: "done", list: [...(s.s === "done" ? s.list.filter((x) => x.id !== "local") : []), c] }));
       setPick(c);
     } catch {
@@ -199,7 +201,7 @@ export function CoverHdSheet({ player }: { player: Player }) {
                     />
                     {pick?.id === c.id && <span className={styles.check}><Check size={14} strokeWidth={3} /></span>}
                     <span className={styles.label}>
-                      {c.source === "Teléfono" ? <b>Mejorada aquí</b> : <><b>{c.size} px</b>{c.source}</>}
+                      <b>{c.source === "Teléfono" ? "Mejorada aquí" : c.source}</b>
                     </span>
                   </button>
                 ))}
@@ -213,13 +215,25 @@ export function CoverHdSheet({ player }: { player: Player }) {
               </button>
             )}
 
+            {pick && (
+              <p className={`${styles.pickInfo} ${pickSize !== null && nowSize !== null && pickSize > 0 && pickSize <= nowSize ? styles.warn : ""}`}>
+                {pickSize === null
+                  ? "Midiendo la portada elegida…"
+                  : pickSize === 0
+                    ? "No se pudo abrir esta portada. Prueba con otra."
+                    : pickSize <= (nowSize ?? 0)
+                      ? `Esta mide ${pickSize} × ${pickSize} px: no tiene más calidad que la tuya.`
+                      : `Esta mide ${pickSize} × ${pickSize} px${nowSize ? ` (la tuya, ${nowSize})` : ""}.`}
+              </p>
+            )}
+
             <div className={styles.actions}>
               {improved && (
                 <button type="button" className={styles.ghost} onClick={restore}>
                   <RotateCcw size={16} /> Volver a la original
                 </button>
               )}
-              <button type="button" className={styles.main} onClick={save} disabled={!pick || saving}>
+              <button type="button" className={styles.main} onClick={save} disabled={!pick || saving || pickSize === 0}>
                 {saving ? <Loader2 size={16} className={styles.spin} /> : <Check size={16} />}
                 {saving ? "Guardando…" : "Usar esta portada"}
               </button>

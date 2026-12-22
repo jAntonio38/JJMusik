@@ -83,6 +83,8 @@
 }
 .label b { font-size: 0.7rem; }
 
+.pickInfo { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted-foreground); text-align: center; }
+.pickInfo.warn { color: #f5a524; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .main, .ghost {
   flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 2.9rem;

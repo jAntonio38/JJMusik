@@ -128,8 +128,8 @@ export interface CoverCandidate {
   title: string;
   artist: string;
   source: "iTunes" | "MusicBrainz" | "Teléfono";
-  /** Lado aproximado en píxeles. */
-  size: number;
+  /** Lado en píxeles, si se sabe (iTunes da el original si es más chico que lo pedido). */
+  size?: number;
   /** Solo para la mejora hecha en el teléfono. */
   blob?: Blob;
 }
@@ -155,6 +155,7 @@ export function similar(a: string, b: string): number {
 
 interface ItunesItem {
   collectionId?: number;
+  trackName?: string;
   collectionName?: string;
   artistName?: string;
   artworkUrl100?: string;
@@ -168,16 +169,16 @@ async function fromItunes(m: TrackMeta, artist: string): Promise<CoverCandidate[
     for (const i of items) {
       if (!i.artworkUrl100 || !i.collectionName) continue;
       const sa = artist ? similar(i.artistName ?? "", artist) : 0.5;
-      const sb = wantAlbum ? similar(i.collectionName, m.album) : 0.6;
+      // Por álbum: el nombre del disco debe parecerse. Por canción: la canción debe ser esta.
+      const sb = wantAlbum ? similar(i.collectionName, m.album) : similar(i.trackName ?? "", m.title);
       if (sa < 0.5 || sb < 0.5) continue;
       out.push({
         id: `it-${i.collectionId ?? i.collectionName}`,
-        url: big(i.artworkUrl100, 1200),
+        url: big(i.artworkUrl100, 1500),
         thumb: big(i.artworkUrl100, 300),
         title: i.collectionName,
         artist: i.artistName ?? "",
         source: "iTunes",
-        size: 1200,
       });
     }
   };
@@ -187,7 +188,7 @@ async function fromItunes(m: TrackMeta, artist: string): Promise<CoverCandidate[
     ).then((r) => r.results ?? []);
 
   if (m.album) add(await search(`${artist} ${core(m.album)}`.trim(), "album"), true);
-  if (out.length < 2 && m.title) add(await search(`${artist} ${m.title}`.trim(), "song"), false);
+  if (out.length === 0 && m.title) add(await search(`${artist} ${m.title}`.trim(), "song"), false);
   return out;
 }
 
@@ -209,7 +210,6 @@ async function fromMusicBrainz(m: TrackMeta, artist: string): Promise<CoverCandi
       title: x.title,
       artist: x["artist-credit"]?.map((a) => a.name).join(", ") ?? "",
       source: "MusicBrainz" as const,
-      size: 1200,
     }));
 }
 
@@ -235,10 +235,10 @@ export function imageSize(src: string): Promise<{ w: number; h: number }> {
 }
 
 /** Deja la imagen cuadrada y de como mucho `max` px (JPEG). */
-export async function normalize(blob: Blob, max = 1400): Promise<Blob> {
+export async function normalize(blob: Blob, max = 1500): Promise<Blob> {
   const bmp = await createImageBitmap(blob);
   const side = Math.min(bmp.width, bmp.height);
-  if (side <= max && bmp.width === bmp.height) { bmp.close(); return blob; }
+  if (side <= max && bmp.width === bmp.height && blob.size < 700_000) { bmp.close(); return blob; }
   const out = Math.min(side, max);
   const c = document.createElement("canvas");
   c.width = c.height = out;
@@ -246,7 +246,7 @@ export async function normalize(blob: Blob, max = 1400): Promise<Blob> {
   g.imageSmoothingQuality = "high";
   g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
   bmp.close();
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("canvas"))), "image/jpeg", 0.92));
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("canvas"))), "image/jpeg", 0.9));
 }
 
 /**
@@ -275,7 +275,7 @@ export async function enhanceLocally(src: string, target = 1200): Promise<Blob> 
   g.drawImage(cur, sx, sy, size, size, 0, 0, size, size);
   bmp.close();
   sharpen(g, size, 0.55);
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("canvas"))), "image/jpeg", 0.92));
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("canvas"))), "image/jpeg", 0.9));
 }
 
 /** Máscara de enfoque sencilla (3×3). */
