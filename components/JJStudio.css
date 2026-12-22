@@ -1,0 +1,64 @@
+/* Sello «JJ Studio» (mismo archivo en todas las apps de JJ Studio). */
+.jjs-seal { display: block; overflow: visible; --jjs-d: 4.6s; }
+.jjs-seal * { transform-box: fill-box; transform-origin: center; }
+.jjs-seal text { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; }
+.jjs-j { font-size: 108px; }
+
+/* Final de la transición (modo quieto) */
+.jjs-still .jjs-fondo, .jjs-still .jjs-sonrisa, .jjs-still .jjs-brillo { opacity: 0; }
+.jjs-still .jjs-jI { transform: translate(-36px, 0) scale(.315); }
+.jjs-still .jjs-jD { transform: translate(42px, 0) scale(.315); }
+.jjs-still .jjs-chispa { animation: jjs-salto 3.2s ease-in-out infinite; }
+
+/* La transición (modo intro): todas las piezas usan la misma duración y se quedan en el último cuadro */
+.jjs-intro .jjs-fondo   { animation: jjs-fondo var(--jjs-d) cubic-bezier(.3,1.4,.5,1) both; }
+.jjs-intro .jjs-sonrisa { animation: jjs-sonrisa var(--jjs-d) ease-in-out both; }
+.jjs-intro .jjs-jI      { animation: jjs-jI var(--jjs-d) ease-in-out both; }
+.jjs-intro .jjs-jD      { animation: jjs-jD var(--jjs-d) ease-in-out both; }
+.jjs-intro .jjs-brillo  { animation: jjs-brillo var(--jjs-d) ease-in-out both; }
+.jjs-intro .jjs-chispa  { animation: jjs-chispa var(--jjs-d) ease-in-out both; }
+.jjs-intro .jjs-copa    { animation: jjs-copa var(--jjs-d) ease-in-out both; }
+.jjs-intro .jjs-cinta   { animation: jjs-cinta var(--jjs-d) ease-in-out both; }
+
+@keyframes jjs-fondo   { 0% { transform: scale(0) } 8% { transform: scale(1.06) } 11%, 30% { transform: scale(1); opacity: 1 } 38%, 100% { transform: scale(.15); opacity: 0 } }
+@keyframes jjs-sonrisa { 0% { transform: scale(0) } 8% { transform: scale(1.06) } 11%, 27% { transform: scale(1); opacity: 1 } 31%, 100% { opacity: 0; transform: scale(.4) } }
+@keyframes jjs-jI      { 0% { transform: scale(0) } 8% { transform: scale(1.06) } 11%, 30% { transform: translate(0, 0) scale(1) } 41%, 100% { transform: translate(-36px, 0) scale(.315) } }
+@keyframes jjs-jD      { 0% { transform: scale(0) } 8% { transform: scale(1.06) } 11%, 30% { transform: translate(0, 0) scale(1) } 41%, 100% { transform: translate(42px, 0) scale(.315) } }
+@keyframes jjs-brillo  { 0%, 11% { transform: scale(0); opacity: 1 } 15% { transform: scale(1.2) rotate(45deg) } 18% { transform: scale(1) rotate(90deg) }
+                         22% { transform: scale(1.25) rotate(135deg) } 26% { transform: scale(1) rotate(180deg); opacity: 1 }
+                         29% { transform: scale(1.6) rotate(240deg); opacity: 1 } 32%, 100% { transform: scale(2.2) rotate(300deg); opacity: 0 } }
+@keyframes jjs-chispa  { 0%, 27% { transform: translate(56px, -26px) scale(.12) rotate(-150deg); opacity: 0 } 30% { opacity: 1 }
+                         40% { transform: translate(0, 0) scale(1.08) rotate(0); opacity: 1 } 44%, 54% { transform: none; opacity: 1 }
+                         62% { transform: translateY(-8px) } 70%, 100% { transform: translateY(0); opacity: 1 } }
+@keyframes jjs-copa    { 0%, 37% { transform: scale(0) } 43% { transform: scale(1.15) } 47%, 100% { transform: scale(1) } }
+@keyframes jjs-cinta   { 0%, 46% { transform: scaleX(0); opacity: 0 } 47% { opacity: 1 } 53% { transform: scaleX(1.05) } 56%, 100% { transform: scaleX(1); opacity: 1 } }
+@keyframes jjs-salto   { 0%, 70%, 100% { transform: translateY(0) } 78% { transform: translateY(-7px) } 86% { transform: translateY(0) } 92% { transform: translateY(-3px) } }
+
+/* Cielo de noche */
+.jjs-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.jjs-sky circle { fill: #ffe9a8; animation: jjs-titila 2.6s ease-in-out infinite; }
+@keyframes jjs-titila { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+.jjs-glow { position: absolute; left: 50%; top: 50%; width: min(80vmin, 420px); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle, rgba(255, 194, 26, .32), rgba(255, 194, 26, 0) 65%); pointer-events: none; }
+
+/* Presentación a pantalla completa */
+.jjs-splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, #241a5c 0%, #0d1436 55%, #060a1f 100%);
+  transition: opacity .42s ease; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jjs-splash.jjs-leaving { opacity: 0; pointer-events: none; }
+.jjs-splash-seal { position: relative; width: min(58vmin, 280px); height: auto; }
+
+/* Tarjeta de «Acerca de» */
+.jjs-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%;
+  padding: 18px 16px 16px; border: 1px solid rgba(255, 194, 26, .35); border-radius: 20px; overflow: hidden;
+  background: radial-gradient(120% 100% at 50% 30%, #241a5c 0%, #0d1436 60%, #060a1f 100%);
+  color: #fff; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jjs-card .jjs-glow { width: 260px; top: 42%; }
+.jjs-card-seal { position: relative; width: 132px; height: auto; }
+.jjs-card-text { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.jjs-card-text strong { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 1.05rem; line-height: 1.2; color: #ffc21a; }
+.jjs-card-text span { font-size: .78rem; line-height: 1.35; color: #c9cdf0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jjs-still .jjs-chispa, .jjs-sky circle { animation: none; }
+}

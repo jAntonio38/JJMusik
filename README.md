@@ -43,6 +43,12 @@ Si cambias el logo, regenera los iconos y la pantalla de inicio de Android con:
 npx capacitor-assets generate --android --iconBackgroundColor '#0b0814' --splashBackgroundColor '#0b0814'
 ```
 
+## Sello de JJ Studio
+
+`components/JJStudio.tsx` y `components/JJStudio.css` tienen el sello de JJ Studio: la presentación al
+abrir la app (el monograma JJ se convierte en Chispa) y la tarjeta de «Acerca de». Son los mismos
+archivos en todas las apps de JJ Studio (también en Numilandia): para una app nueva, cópialos tal cual.
+
 ## Música con la pantalla apagada
 
 En Android, `app/nativeMediaSession.ts` conecta la Media Session del reproductor con

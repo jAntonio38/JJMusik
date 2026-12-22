@@ -3,6 +3,7 @@ import { ChevronDown, Download, FlaskConical, History, LifeBuoy, Loader2, Refres
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { APP_BUILT, APP_COMMIT, APP_VERSION, CHANGELOG } from "../app/version";
 import { checkForUpdate, downloadUpdate } from "../app/updates";
+import { JJStudioCard } from "./JJStudio";
 import styles from "./AboutSheet.module.css";
 
 interface Props {
@@ -167,6 +168,8 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
             </div>
           )}
         </div>
+
+        <JJStudioCard appName="JJMusik" />
 
         <p className={styles.foot}>
           {built && <>Compilada el {built}</>}

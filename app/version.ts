@@ -18,6 +18,13 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "26",
+    notes: [
+      "Nuevo sello de JJ Studio: al abrir la app, el monograma JJ se convierte en Chispa, la estrellita con audífonos (un toque lo salta).",
+      "En «Acerca de» (toca el logo) está la tarjeta «Hecho con cariño por JJ Studio»: tócala para ver la animación otra vez.",
+    ],
+  },
+  {
     version: "23",
     date: "21 dic 2026",
     notes: [

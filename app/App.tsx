@@ -1,11 +1,12 @@
 // Entry: global styles, the app's global providers and the player page
 // (pages/_index.tsx, the same code as the Floot project).
-import { Component, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { HashRouter } from "react-router";
 import "./reset.css";
 import "../base.css";
 import { GlobalContextProviders } from "../components/_globalContextProviders";
 import Page from "../pages/_index";
+import { JJStudioIntro } from "../components/JJStudio";
 import { crumb } from "./diagnostics";
 
 /**
@@ -68,6 +69,12 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
 }
 
+/** Presentación de JJ Studio cada vez que se abre la app (un toque la salta). */
+function StudioSplash() {
+  const [show, setShow] = useState(true);
+  return show ? <JJStudioIntro onDone={() => setShow(false)} /> : null;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -76,6 +83,7 @@ export default function App() {
           <Page />
         </GlobalContextProviders>
       </HashRouter>
+      <StudioSplash />
     </ErrorBoundary>
   );
 }
