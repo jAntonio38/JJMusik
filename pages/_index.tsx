@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlignLeft,
@@ -65,6 +65,9 @@ import { getCoverColors, getCoverPalette, type CoverPalette } from "../helpers/c
 import type { InfoKind } from "../helpers/trackInfo";
 import { addPhoneFolder, hasPhoneFolders, syncPhoneFolders } from "../app/phoneFolders";
 import styles from "./_index.module.css";
+
+// El mapa pesa: se carga solo al abrir la radio.
+const RadioScreen = lazy(() => import("../components/RadioScreen"));
 
 type SideTab = "lyrics" | "viz" | "stats" | "output" | "info";
 
@@ -173,6 +176,8 @@ export default function HomePage() {
     setSearchSignal((n) => n + 1);
   };
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [radioOpen, setRadioOpen] = useState(false);
+  const closeRadio = useCallback(() => setRadioOpen(false), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);
   const profile = useProfile();
@@ -493,6 +498,15 @@ export default function HomePage() {
               <Search size={18} />
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="icon-md"
+            className={player.radioState === "playing" ? styles.radioOn : undefined}
+            aria-label="Abrir radio"
+            onClick={() => setRadioOpen(true)}
+          >
+            <Radio size={19} />
+          </Button>
           <ThemePicker theme={theme} onTheme={setTheme} />
           <DesignPicker design={design} onDesign={setDesign} />
         </div>
@@ -884,6 +898,14 @@ export default function HomePage() {
                   colors={colors}
                   coverUrl={current?.coverUrl}
                   themeKey={resolvedTheme}
+                  pauseMusic={() => {
+                    if (!player.isPlaying) return false;
+                    player.togglePlay();
+                    return true;
+                  }}
+                  resumeMusic={() => {
+                    if (!player.isPlaying) player.togglePlay();
+                  }}
                 />
               )}
               {sideTab === "stats" && <StatsPanel player={player} />}
@@ -941,18 +963,28 @@ export default function HomePage() {
           setDrawerOpen(false);
           setSummary({ open: true, month: null });
         }}
+        onOpenRadio={() => {
+          setDrawerOpen(false);
+          setRadioOpen(true);
+        }}
         onEditName={() => {
           setDrawerOpen(false);
           setEditName(true);
         }}
       />
 
-      {player.station && (
+      {radioOpen && (
+        <Suspense fallback={null}>
+          <RadioScreen player={player} onClose={closeRadio} />
+        </Suspense>
+      )}
+
+      {player.station && !radioOpen && (
         <div className={styles.radioBar} role="region" aria-label="Radio">
           <span className={styles.radioIcon}>
             <Radio size={16} />
           </span>
-          <button type="button" className={styles.radioName} onClick={() => setDrawerOpen(true)}>
+          <button type="button" className={styles.radioName} onClick={() => setRadioOpen(true)}>
             <small>
               {player.radioState === "loading"
                 ? "Conectando…"

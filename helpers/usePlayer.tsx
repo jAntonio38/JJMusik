@@ -86,6 +86,19 @@ export interface Station {
   favicon?: string;
   tags?: string;
   country?: string;
+  /** Código de país ("MX"). */
+  cc?: string;
+  state?: string;
+  /** Lugar en el mapa. */
+  lat?: number;
+  lon?: number;
+  /** "92.5 FM", si el nombre la trae. */
+  freq?: string;
+  /** Ids de helpers/radioGenres. */
+  genres?: string[];
+  codec?: string;
+  bitrate?: number;
+  clicks?: number;
 }
 
 export type RadioState = "off" | "loading" | "playing" | "paused";
@@ -228,6 +241,11 @@ export function usePlayer() {
   const [radio] = useState(() => new Audio());
   const [station, setStation] = useState<Station | null>(null);
   const [radioState, setRadioState] = useState<RadioState>("off");
+  /** Emisoras vecinas en el dial: "siguiente" y "anterior" de la notificación pasan por ellas. */
+  const radioListRef = useRef<Station[]>([]);
+  const stationRef = useRef<Station | null>(null);
+  stationRef.current = station;
+  const radioPausedAtRef = useRef(0);
   const [crossfade, setCrossfade] = useState<number>(
     CROSSFADE_OPTIONS.includes(initial.crossfade ?? -1) ? (initial.crossfade as number) : 0,
   );
@@ -1091,7 +1109,10 @@ export function usePlayer() {
   useEffect(() => {
     const onPlaying = () => setRadioState("playing");
     const onWaiting = () => setRadioState((s) => (s === "off" ? s : "loading"));
-    const onPause = () => setRadioState((s) => (s === "off" ? s : "paused"));
+    const onPause = () => {
+      radioPausedAtRef.current = Date.now();
+      setRadioState((s) => (s === "off" ? s : "paused"));
+    };
     const onError = () => {
       if (!radio.getAttribute("src")) return;
       toast.error("No se pudo reproducir esta emisora", {
@@ -1115,17 +1136,19 @@ export function usePlayer() {
   }, [radio]);
 
   const playStation = useCallback(
-    (st: Station) => {
+    (st: Station, list?: Station[]) => {
+      if (list) radioListRef.current = list;
       audio.pause();
       stopTail();
       radio.src = st.url;
+      stationRef.current = st;
       setStation(st);
       setRadioState("loading");
       void radio.play().catch(() => undefined);
       if ("mediaSession" in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: st.name,
-          artist: "Radio en vivo",
+          artist: ["Radio en vivo", st.state || st.country].filter(Boolean).join(" · "),
           artwork: st.favicon ? [{ src: st.favicon }] : [],
         });
       }
@@ -1135,9 +1158,27 @@ export function usePlayer() {
 
   const toggleRadio = useCallback(() => {
     if (!radio.getAttribute("src")) return;
-    if (radio.paused) void radio.play().catch(() => undefined);
-    else radio.pause();
+    if (radio.paused) {
+      // Tras una pausa larga se vuelve a conectar: así suena lo de ahora y no lo que quedó guardado.
+      const st = stationRef.current;
+      if (st && Date.now() - radioPausedAtRef.current > 10000) {
+        radio.src = st.url;
+        setRadioState("loading");
+      }
+      void radio.play().catch(() => undefined);
+    } else radio.pause();
   }, [radio]);
+
+  /** Pasa a la emisora vecina del dial (da la vuelta al llegar al final). */
+  const stepStation = useCallback(
+    (dir: 1 | -1) => {
+      const list = radioListRef.current;
+      const i = list.findIndex((s) => s.id === stationRef.current?.id);
+      if (i === -1 || list.length < 2) return;
+      playStation(list[(i + dir + list.length) % list.length]);
+    },
+    [playStation],
+  );
 
   const stopRadio = useCallback(() => {
     radio.pause();
@@ -1789,22 +1830,116 @@ export function usePlayer() {
     };
   }, [audio]);
 
+  // Vigilante: a veces el motor web se queda «sonando» sin avanzar ni sonar y sin dar
+  // ningún error (pasa con algunos AAC/M4A, o si Android suspende la salida de audio).
+  // Si el tiempo no avanza: primero se despierta el audio; si sigue igual, se vuelve a
+  // abrir la canción en el mismo punto; a la tercera, la decodifica el teléfono.
+  useEffect(() => {
+    let lastT = -1;
+    let lastSrc = "";
+    let stuckSince = 0;
+    let woke = false;
+    const rescues = new Map<string, number>();
+    const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    const iv = window.setInterval(() => {
+      const id = currentIdRef.current;
+      const src = audio.getAttribute("src") ?? "";
+      if (!id || !src || audio.paused || audio.ended || fadingRef.current) {
+        lastT = -1;
+        stuckSince = 0;
+        return;
+      }
+      if (src !== lastSrc) {
+        lastSrc = src;
+        lastT = -1;
+        stuckSince = 0;
+      }
+      const t = audio.currentTime;
+      if (Math.abs(t - lastT) > 0.05) {
+        lastT = t;
+        stuckSince = 0;
+        woke = false;
+        return;
+      }
+      const now = performance.now();
+      if (!stuckSince) {
+        stuckSince = now;
+        return;
+      }
+      const ms = now - stuckSince;
+      const ctx = ctxRef.current;
+      if (ctx && ctx.state !== "running" && !woke) {
+        woke = true;
+        crumb(`audio dormido (${ctx.state}) en ${mmss(t)}: despertando`);
+        void ctx.resume().catch(() => undefined);
+        return;
+      }
+      // Cargando datos: se le da más tiempo antes de intervenir.
+      if (ms < (audio.readyState < 3 || audio.seeking ? 9000 : 3500)) return;
+      stuckSince = now;
+      const n = (rescues.get(id) ?? 0) + 1;
+      rescues.set(id, n);
+      crumb(`atorada en ${mmss(t)} (datos ${audio.readyState}, audio ${ctx?.state ?? "directo"}): rescate ${n}`);
+      const track = tracksRef.current.find((x) => x.id === id);
+      const seq = loadSeqRef.current;
+      const resume = (url: string) => {
+        if (seq !== loadSeqRef.current || currentIdRef.current !== id) return;
+        objectUrlRef.current = url;
+        if (audio.getAttribute("src") === url) audio.load();
+        else audio.src = url;
+        audio.addEventListener(
+          "loadedmetadata",
+          () => {
+            try {
+              audio.currentTime = t;
+            } catch {
+              // se queda al inicio
+            }
+          },
+          { once: true },
+        );
+        void audio.play().catch(() => undefined);
+      };
+      if (n >= 3 && track && canNativeDecode() && !nativeTriedRef.current.has(id) && !src.includes("?c=")) {
+        nativeTriedRef.current.add(id);
+        rememberNative(track);
+        forgetDecoded(track);
+        crumb(`se atora seguido: que la decodifique el teléfono`);
+        void nativePlayableUrl(track).then(resume, (e) => {
+          crumb(`no se pudo decodificar ${track.meta.codec}: ${(e as Error)?.message ?? e}`);
+          resume(src);
+        });
+        return;
+      }
+      resume(src);
+    }, 1000);
+    return () => window.clearInterval(iv);
+  }, [audio]);
+
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
-    ms.setActionHandler("play", playFromSession);
-    ms.setActionHandler("pause", pauseFromSession);
-    ms.setActionHandler("previoustrack", previous);
-    ms.setActionHandler("nexttrack", next);
+    // Con la radio encendida, los botones de la notificación son para la radio.
+    const onRadio = () => !!radio.getAttribute("src");
+    ms.setActionHandler("play", () => {
+      if (!onRadio()) playFromSession();
+      else if (radio.paused) toggleRadio();
+    });
+    ms.setActionHandler("pause", () => {
+      if (!onRadio()) pauseFromSession();
+      else if (!radio.paused) toggleRadio();
+    });
+    ms.setActionHandler("previoustrack", () => (onRadio() ? stepStation(-1) : previous()));
+    ms.setActionHandler("nexttrack", () => (onRadio() ? stepStation(1) : next()));
     ms.setActionHandler("seekto", (d) => {
-      if (d.seekTime != null) seek(d.seekTime);
+      if (d.seekTime != null && !onRadio()) seek(d.seekTime);
     });
     return () => {
       (
         ["play", "pause", "previoustrack", "nexttrack", "seekto"] as const
       ).forEach((a) => ms.setActionHandler(a, null));
     };
-  }, [playFromSession, pauseFromSession, previous, next, seek]);
+  }, [radio, playFromSession, pauseFromSession, previous, next, seek, toggleRadio, stepStation]);
 
   return {
     tracks,
@@ -1834,6 +1969,7 @@ export function usePlayer() {
     savedStations,
     playStation,
     toggleRadio,
+    stepStation,
     stopRadio,
     toggleSaveStation,
     crossfade,

@@ -1,0 +1,84 @@
+.dial {
+  --step: 84px;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, color-mix(in srgb, #000 8%, var(--card)), var(--card) 40%, color-mix(in srgb, #000 5%, var(--card)));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.14);
+}
+/* El vidrio se ilumina cuando hay señal. */
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 46% 120% at 50% 100%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 75%);
+  opacity: 0.25;
+  transition: opacity 600ms ease;
+  pointer-events: none;
+}
+.live::before { opacity: 1; }
+.track {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  outline: none;
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+.track::-webkit-scrollbar { display: none; }
+.dial:has(.track:focus-visible) { box-shadow: var(--shadow-focus); }
+.pad { flex: none; width: calc(50% - var(--step) / 2); }
+.stop {
+  flex: none;
+  width: var(--step);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 0 0;
+  border: none;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--animation-duration-fast) ease;
+}
+.freq { font-family: var(--font-family-monospace); font-size: 0.72rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.name {
+  width: calc(100% - 8px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+.mid { color: var(--foreground); }
+.mid .freq { color: var(--primary); }
+.ticks {
+  width: 100%;
+  height: 26px;
+  margin-top: 4px;
+  opacity: 0.75;
+  /* Raya larga en la emisora y cortas entre una y otra. */
+  background:
+    linear-gradient(currentColor, currentColor) 50% 100% / 2px 100% no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 14px) 6.5px 100% / 100% 42% repeat-x;
+}
+.needle {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent 50%, var(--primary) 62%);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--primary) 60%, transparent);
+  pointer-events: none;
+}

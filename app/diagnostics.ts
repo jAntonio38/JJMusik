@@ -46,9 +46,23 @@ let level = Number(localStorage.getItem(LEVEL_KEY) ?? "0") || 0;
 /** Nivel 2: no se usan los controles nativos (pantalla de bloqueo / notificación). */
 export const nativeMediaAllowed = () => level < 2;
 
+// Registro de esta sesión, para verlo dentro de la app («Registro de la app» en Acerca de).
+const LOG_MAX = 80;
+const sessionLog: string[] = [];
+let previousLog: string[] = [];
+
 /** Apunta un paso. En Android se guarda en un archivo al momento, por si la app se cierra justo después. */
 export function crumb(msg: string) {
+  const d = new Date();
+  const hh = (n: number) => String(n).padStart(2, "0");
+  sessionLog.push(`${hh(d.getHours())}:${hh(d.getMinutes())}:${hh(d.getSeconds())}  ${msg}`);
+  if (sessionLog.length > LOG_MAX) sessionLog.splice(0, sessionLog.length - LOG_MAX);
   if (native) void Diag.log({ msg }).catch(() => undefined);
+}
+
+/** Últimos pasos apuntados: los de esta vez y, aparte, los de la vez anterior. */
+export function appLog(): { now: string[]; before: string[] } {
+  return { now: [...sessionLog], before: [...previousLog] };
 }
 
 function disableWebAudio() {
@@ -141,9 +155,10 @@ async function checkLastRun() {
   } catch {
     return;
   }
+  const lines = (r.crumbs ?? "").trim().split("\n").filter(Boolean);
+  previousLog = lines.slice(-40);
   if (!r.crashed) return;
 
-  const lines = r.crumbs.trim().split("\n").filter(Boolean);
   const last = (a: string, b: string) => {
     for (let i = lines.length - 1; i >= 0; i--) {
       if (lines[i].includes(a)) return a;

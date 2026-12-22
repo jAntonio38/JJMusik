@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, Minus, Plus } from "lucide-react";
+import { AudioWaveform, Bluetooth, Headphones, Maximize2, Minimize2, Minus, Plus, Timer } from "lucide-react";
 import { onBackButton } from "../app/nativeShell";
 import { useNativeAudioInfo } from "../app/audioOut";
-import { getVizOffset, setVizOffset } from "../helpers/vizSync";
+import { autoLatencyMs, getVizOffset, setVizOffset } from "../helpers/vizSync";
+import { VizCalibrate } from "./VizCalibrate";
 import { Visualizer, type VisualizerMode } from "./Visualizer";
 import styles from "./VisualizerPanel.module.css";
 
@@ -30,9 +31,23 @@ interface Props {
   colors: [string, string] | null;
   coverUrl?: string;
   themeKey: string;
+  /** Pausa la música para calibrar; devuelve si estaba sonando. */
+  pauseMusic: () => boolean;
+  resumeMusic: () => void;
 }
 
-export const VisualizerPanel = ({ analyser, playing, mode, onMode, colors, coverUrl, themeKey }: Props) => {
+export const VisualizerPanel = ({
+  analyser,
+  playing,
+  mode,
+  onMode,
+  colors,
+  coverUrl,
+  themeKey,
+  pauseMusic,
+  resumeMusic,
+}: Props) => {
+  const [calibrate, setCalibrate] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [nat] = useNativeAudioInfo();
   const bluetooth =
@@ -43,6 +58,14 @@ export const VisualizerPanel = ({ analyser, playing, mode, onMode, colors, cover
     setVizOffset(bluetooth, d === 0 ? 0 : sync + d);
     bump((n) => n + 1);
   };
+  const total = Math.round(autoLatencyMs(analyser?.context, bluetooth) + sync);
+  const modeLabel = VIZ_MODES.find((m) => m.id === mode)?.label ?? "";
+  const chipsRef = useRef<HTMLDivElement>(null);
+  // El estilo elegido queda a la vista en la fila de estilos.
+  useEffect(() => {
+    const el = chipsRef.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+    el?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [mode]);
 
   // Pantalla completa del sistema si se puede; si no, la caja ocupa toda la pantalla con CSS.
   const [full, setFull] = useState<"none" | "native" | "css">("none");
@@ -102,6 +125,11 @@ export const VisualizerPanel = ({ analyser, playing, mode, onMode, colors, cover
           bluetooth={bluetooth}
           syncMs={sync}
         />
+        {full === "none" && (
+          <span className={styles.modePill}>
+            <AudioWaveform size={13} /> {modeLabel}
+          </span>
+        )}
         {full === "none" ? (
           <button
             type="button"
@@ -118,33 +146,12 @@ export const VisualizerPanel = ({ analyser, playing, mode, onMode, colors, cover
           </button>
         )}
       </div>
-      <div className={styles.sync}>
-        <div className={styles.syncText}>
-          <strong>Sincronía con el sonido{bluetooth ? " · Bluetooth" : ""}</strong>
-          <span>Si las figuras se adelantan al golpe, toca +. Si van tarde, toca −.</span>
-        </div>
-        <div className={styles.syncCtl}>
-          <button type="button" aria-label="Adelantar las figuras" onClick={() => nudge(-25)}>
-            <Minus size={15} />
-          </button>
-          <button
-            type="button"
-            className={styles.syncVal}
-            title="Volver al ajuste automático"
-            onClick={() => nudge(0)}
-          >
-            {sync === 0 ? "Auto" : `${sync > 0 ? "+" : ""}${sync} ms`}
-          </button>
-          <button type="button" aria-label="Retrasar las figuras" onClick={() => nudge(25)}>
-            <Plus size={15} />
-          </button>
-        </div>
-      </div>
-      <div className={styles.chips}>
+      <div className={styles.chips} ref={chipsRef} role="group" aria-label="Estilo del visualizador">
         {VIZ_MODES.map((m) => (
           <button
             key={m.id}
             type="button"
+            aria-pressed={mode === m.id}
             className={`${styles.chip} ${mode === m.id ? styles.chipOn : ""}`}
             onClick={() => onMode(m.id)}
           >
@@ -152,6 +159,52 @@ export const VisualizerPanel = ({ analyser, playing, mode, onMode, colors, cover
           </button>
         ))}
       </div>
+
+      <section className={styles.sync}>
+        <div className={styles.syncHead}>
+          <span className={styles.syncIcon}>{bluetooth ? <Bluetooth size={16} /> : <Timer size={16} />}</span>
+          <div className={styles.syncText}>
+            <strong>Sincronía{bluetooth ? " · Bluetooth" : ""}</strong>
+            <span>
+              {sync === 0 ? "Automática" : "Ajustada"} · retraso de {total} ms
+            </span>
+          </div>
+          <div className={styles.syncCtl}>
+            <button type="button" aria-label="Adelantar las figuras" onClick={() => nudge(-20)}>
+              <Minus size={15} />
+            </button>
+            <button
+              type="button"
+              className={styles.syncVal}
+              title="Volver al ajuste automático"
+              aria-label="Volver al ajuste automático"
+              onClick={() => nudge(0)}
+            >
+              {sync === 0 ? "Auto" : `${sync > 0 ? "+" : ""}${sync}`}
+            </button>
+            <button type="button" aria-label="Retrasar las figuras" onClick={() => nudge(20)}>
+              <Plus size={15} />
+            </button>
+          </div>
+        </div>
+        <button type="button" className={styles.calibrate} onClick={() => setCalibrate(true)} disabled={!analyser}>
+          <Headphones size={17} />
+          <span>
+            <b>Calibrar con un clic</b>
+            <small>Mide cuánto tardan tus audífonos o bocina</small>
+          </span>
+        </button>
+      </section>
+
+      <VizCalibrate
+        open={calibrate}
+        onOpenChange={setCalibrate}
+        ctx={analyser?.context ?? null}
+        bluetooth={bluetooth}
+        pauseMusic={pauseMusic}
+        resumeMusic={resumeMusic}
+        onSaved={() => bump((n) => n + 1)}
+      />
     </div>
   );
 };

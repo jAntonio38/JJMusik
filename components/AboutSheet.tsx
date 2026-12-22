@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, Download, FlaskConical, History, LifeBuoy, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, FileText, FlaskConical, History, LifeBuoy, Loader2, RefreshCw, X } from "lucide-react";
+import { appLog } from "../app/diagnostics";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { APP_BUILT, APP_COMMIT, APP_VERSION, CHANGELOG } from "../app/version";
 import { checkForUpdate, downloadUpdate } from "../app/updates";
@@ -14,20 +15,41 @@ interface Props {
 const HELP = [
   "Desliza la portada a la izquierda para la siguiente canción y a la derecha para la anterior (en Vinilo, desliza el título).",
   "El ecualizador se abre con el botón «EQ»; para cerrarlo, desliza la hoja hacia abajo. Toca dos veces una barra para dejarla en 0.",
+  "En la radio, toca una luz del planeta para escucharla o gira el dial. Usa internet: con datos móviles gasta más o menos lo mismo que escuchar música en línea.",
   "Abre el menú (☰) para ver tu resumen del mes o cambiar tu nombre. Todo eso se guarda solo en tu teléfono.",
   "Mantén presionada una canción para ver sus opciones: reproducir a continuación, añadir a la cola, ver información y más.",
   "En el diseño Vinilo puedes girar el disco con el dedo para avanzar o retroceder.",
-  "En la pestaña Visual puedes ajustar la sincronía si las figuras no van al golpe (útil con auriculares Bluetooth).",
+  "Si las figuras del visualizador no van al golpe (pasa con audífonos Bluetooth), en la pestaña Visual toca «Calibrar con un clic».",
+  "Si algo falla, en esta ventana abre «Registro de la app» y copia el detalle.",
   "Para que la música siga con la pantalla apagada, permite las notificaciones y la actividad en segundo plano de JJMusik.",
   "Si la app se cierra sola, al abrirla verás un informe: mándale una captura a quien te pasó la app.",
 ];
 
 /** Ventana «Acerca de»: se abre al tocar el logo de JJMusik. */
 export const AboutSheet = ({ open, onOpenChange }: Props) => {
-  const [section, setSection] = useState<"changes" | "help" | null>(null);
-  const [allChanges, setAllChanges] = useState(false);
-  const toggle = (s: "changes" | "help") => setSection((cur) => (cur === s ? null : s));
   const version = APP_VERSION || "de desarrollo";
+  const [section, setSection] = useState<"changes" | "help" | "log" | null>(null);
+  const [allChanges, setAllChanges] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const toggle = (s: "changes" | "help" | "log") => setSection((cur) => (cur === s ? null : s));
+  const log = section === "log" ? appLog() : null;
+  const logText = log
+    ? [
+        `JJMusik ${version}`,
+        "— Esta vez —",
+        ...(log.now.length ? log.now : ["(nada)"]),
+        ...(log.before.length ? ["", "— La vez anterior —", ...log.before] : []),
+      ].join("\n")
+    : "";
+  const copyLog = () => {
+    void navigator.clipboard?.writeText(logText).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
+      },
+      () => undefined,
+    );
+  };
   const [upd, setUpd] = useState<
     { s: "idle" } | { s: "busy" } | { s: "new"; v: number } | { s: "ok" } | { s: "error" }
   >({ s: "idle" });
@@ -165,6 +187,29 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
                   <li key={h}>{h}</li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={styles.row}
+            aria-expanded={section === "log"}
+            onClick={() => toggle("log")}
+          >
+            <FileText size={19} />
+            <span>Registro de la app</span>
+            <ChevronDown size={18} className={styles.chev} />
+          </button>
+          {section === "log" && (
+            <div className={styles.panel}>
+              <p className={styles.logHint}>
+                Lo que hizo la app (sin datos personales). Si algo falla, cópialo o mándale una captura a
+                quien te pasó la app.
+              </p>
+              <pre className={styles.log}>{logText}</pre>
+              <button type="button" className={styles.more} onClick={copyLog}>
+                {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copiado" : "Copiar registro"}
+              </button>
             </div>
           )}
         </div>

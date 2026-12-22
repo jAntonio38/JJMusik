@@ -26,6 +26,33 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    version: "25",
+    date: "21 dic 2026",
+    notes: [
+      "Nueva sección de Radio a pantalla completa, con su propio botón arriba junto al buscador.",
+      "Planeta-vinilo: el mundo en puntos en el centro de un disco. Gíralo con el dedo, acércalo con dos y toca una luz para escuchar esa emisora.",
+      "Dial como el de un radio de verdad: se gira con el dedo y, al soltarlo, encaja en la emisora.",
+      "Botón «Girar el mundo» (los dados): te lleva a una emisora al azar de cualquier país.",
+      "Búsqueda por nombre, país, estado, idioma y género, y filtros por género sobre el planeta.",
+      "Tus emisoras guardadas, las escuchadas hace poco y añadir por enlace están en «Guardadas».",
+      "Con la radio encendida, los botones de la notificación ya la pausan y pasan a la emisora siguiente o anterior.",
+      "Corregido: canciones que se quedaban mudas al seguir o adelantar más allá de la mitad.",
+    ],
+  },
+  {
+    version: "24",
+    date: "21 dic 2026",
+    notes: [
+      "Si una canción se queda trabada (suena el play pero el tiempo no avanza), la app la recupera sola en el mismo punto; si se repite, la convierte con el decodificador del teléfono.",
+      "Visualizador más elegante y con «Calibrar con un clic»: mide cuánto tardan tus audífonos Bluetooth para que las figuras vayan al golpe.",
+      "Corregido: en pantallas de 120 Hz el visualizador no alcanzaba a esperar el retraso del Bluetooth y se perdía el ritmo.",
+      "Biblioteca renovada: tarjeta con tu nombre y tu resumen del mes, y secciones en mosaico.",
+      "Tema Bruma: la portada ya no tiene marco y se funde con el fondo difuminado.",
+      "Nuevo «Registro de la app» en esta ventana: muestra el detalle de los errores para copiarlo y mandarlo.",
+      "Mensaje más claro cuando un archivo AAC, MP3 u otro no se puede leer.",
+    ],
+  },
+  {
     version: "23",
     date: "21 dic 2026",
     notes: [

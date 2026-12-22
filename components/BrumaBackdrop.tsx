@@ -30,10 +30,10 @@ async function paint(url: string | undefined, p: CoverPalette | null): Promise<s
     }
     // Manchas de color de la portada sobre el crema.
     const blobs: [number, number, number, string | undefined, number][] = [
-      [0.15, 0.55, 0.55, p?.accent, 0.55],
-      [0.9, 0.62, 0.5, p?.accent2, 0.45],
-      [0.5, 0.86, 0.6, p?.mid, 0.35],
-      [0.05, 0.95, 0.45, p?.accent2, 0.3],
+      [0.2, 0.5, 0.65, p?.accent, 0.75],
+      [0.85, 0.6, 0.6, p?.accent2, 0.6],
+      [0.5, 0.78, 0.7, p?.mid, 0.45],
+      [0.1, 0.95, 0.5, p?.accent2, 0.38],
     ];
     for (const [x, y, r, color, a] of blobs) {
       if (!color) continue;
@@ -52,7 +52,7 @@ async function paint(url: string | undefined, p: CoverPalette | null): Promise<s
     if (!o) return null;
     o.fillStyle = CREAM;
     o.fillRect(0, 0, W, H);
-    o.filter = "blur(7px) saturate(1.25)";
+    o.filter = "blur(9px) saturate(1.35)";
     o.drawImage(c, -10, -10, W + 20, H + 20);
     return out.toDataURL("image/png");
   } catch {

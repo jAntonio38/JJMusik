@@ -150,6 +150,10 @@ export function decodeErrorText(e: unknown, t: Track): string {
   const code = (e as { code?: string })?.code;
   const detail = (e as Error)?.message ? ` (${(e as Error).message.slice(0, 140)})` : "";
   if (code === "NO_DECODER") return `No hay decodificador para ${t.meta.codec}${detail}.`;
+  if (!WEB_UNSUPPORTED.test(t.meta.codec) && !t.meta.dolby) {
+    // AAC, MP3, FLAC…: si ni la app ni el teléfono lo leen, casi siempre es el archivo.
+    return `Ni la app ni el teléfono pudieron leer este ${t.meta.codec}: puede estar dañado, incompleto o protegido. El detalle está en Acerca de › Registro de la app.`;
+  }
   return `No se pudo decodificar ${t.meta.codec}${detail}.`;
 }
 

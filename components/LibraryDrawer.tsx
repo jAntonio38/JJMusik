@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useProfile } from "../helpers/profile";
+import { getMonth, monthKey, monthName } from "../helpers/listenHistory";
 import {
   ArrowUpDown,
   CalendarDays,
@@ -34,7 +35,6 @@ import {
 } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from "./Sheet";
 import { onBackButton } from "../app/nativeShell";
-import { RadioPanel } from "./RadioPanel";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { SORT_OPTIONS, sortTracks } from "../helpers/sortTracks";
 import { PhoneFolderList } from "./PhoneFolderList";
@@ -82,7 +82,7 @@ const CATS: { id: Cat; label: string; icon: React.ReactNode; color: string }[] =
   { id: "years", label: "Años", icon: <CalendarDays size={22} />, color: "#4a9fb5" },
   { id: "composers", label: "Compositores", icon: <PenLine size={22} />, color: "#2f7a52" },
   { id: "playlists", label: "Listas de reproducción", icon: <ListMusic size={22} />, color: "#8c4f4a" },
-  { id: "radio", label: "Transmisiones", icon: <Radio size={22} />, color: "#5fae7a" },
+  { id: "radio", label: "Radio del mundo", icon: <Radio size={22} />, color: "#5fae7a" },
   { id: "queue", label: "Cola", icon: <ListOrdered size={22} />, color: "#8a8440" },
   { id: "mostPlayed", label: "Lo más reproducido", icon: <Trophy size={22} />, color: "#a27fc9" },
   { id: "best", label: "Mejor puntuado", icon: <ThumbsUp size={22} />, color: "#4f6d80" },
@@ -90,6 +90,15 @@ const CATS: { id: Cat; label: string; icon: React.ReactNode; color: string }[] =
   { id: "recent", label: "Agregado recientemente", icon: <PlusCircle size={22} />, color: "#4d6b47" },
   { id: "long", label: "Pistas largas", icon: <Clock3 size={22} />, color: "#5a46b0" },
 ];
+
+/** La pantalla de inicio de la biblioteca, por secciones. */
+const CAT_GROUPS: { title: string; ids: Cat[] }[] = [
+  { title: "Tu música", ids: ["all", "folders", "albums", "artists", "albumArtists", "genres", "years", "composers", "tree"] },
+  { title: "Listas y radio", ids: ["playlists", "queue", "radio"] },
+  { title: "Para ti", ids: ["mostPlayed", "recent", "best", "worst", "long"] },
+];
+
+const fmtMinutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim());
 
 const LONG_TRACK_SECONDS = 8 * 60;
 
@@ -169,6 +178,7 @@ interface Props {
   onOpenSummary: () => void;
   /** Cambiar el nombre del perfil. */
   onEditName: () => void;
+  onOpenRadio: () => void;
 }
 
 export const LibraryDrawer = ({
@@ -181,8 +191,15 @@ export const LibraryDrawer = ({
   onAddFiles,
   onOpenSummary,
   onEditName,
+  onOpenRadio,
 }: Props) => {
   const profile = useProfile();
+  // statsTick: se actualiza mientras escuchas.
+  const monthMinutes = useMemo(
+    () => Math.round((getMonth(monthKey())?.seconds ?? 0) / 60),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, player.statsTick],
+  );
   const { tracks, playlists, favorites, ratings, stats, statsTick, queue, current } = player;
   const [stack, setStack] = useState<View[]>([{ kind: "home" }]);
   const openMenu = useSongMenu();
@@ -515,52 +532,76 @@ export const LibraryDrawer = ({
   if (view.kind === "home") {
     body = (
       <>
-      <div className={styles.hello}>
-        <button type="button" className={styles.helloName} onClick={onEditName} aria-label="Cambiar tu nombre">
-          <span className={styles.helloAvatar} aria-hidden="true">
-            {(profile?.name ?? "?").slice(0, 1).toUpperCase()}
+      <section className={styles.profile}>
+        <div className={styles.profileTop}>
+          <span className={styles.avatar} aria-hidden="true">
+            {(profile?.name ?? "?").trim().slice(0, 1).toUpperCase()}
           </span>
-          <span className={styles.helloText}>
-            <span className={styles.helloHi}>{profile ? `Hola, ${profile.name}` : "Hola"}</span>
-            <span className={styles.helloSub}>
-              <Pencil size={11} /> Cambiar nombre
+          <div className={styles.profileText}>
+            <span className={styles.helloSmall}>Hola,</span>
+            <span className={styles.helloName}>{profile?.name ?? "¡bienvenido!"}</span>
+          </div>
+          <button type="button" className={styles.editName} onClick={onEditName} aria-label="Cambiar tu nombre">
+            <Pencil size={16} />
+          </button>
+        </div>
+        <p className={styles.libStats}>
+          {tracks.length.toLocaleString("es-MX")} {tracks.length === 1 ? "canción" : "canciones"}
+          {groupCounts.artists ? ` · ${groupCounts.artists.toLocaleString("es-MX")} artistas` : ""}
+          {groupCounts.albums ? ` · ${groupCounts.albums.toLocaleString("es-MX")} álbumes` : ""}
+        </p>
+        <button type="button" className={styles.summary} onClick={onOpenSummary}>
+          <span className={styles.summaryIcon}>
+            <Sparkles size={18} />
+          </span>
+          <span className={styles.summaryText}>
+            <span className={styles.summaryTitle}>Tu resumen de {monthName(monthKey())}</span>
+            <span className={styles.summarySub}>
+              {monthMinutes > 0 ? `${fmtMinutes(monthMinutes)} escuchados este mes` : "Tus canciones, artistas y géneros del mes"}
             </span>
           </span>
+          <ChevronRight size={18} className={styles.summaryChev} />
         </button>
-        <button type="button" className={styles.summaryBtn} onClick={onOpenSummary}>
-          <Sparkles size={17} />
-          <span>
-            Tu resumen
-            <br />
-            del mes
-          </span>
-        </button>
-      </div>
+      </section>
+
       <div className={styles.addRow}>
-        <button type="button" className={styles.addBtn} onClick={onAddFolder}>
-          <FolderPlus size={18} /> Añadir carpeta
-        </button>
         <button type="button" className={`${styles.addBtn} ${styles.addBtnMain}`} onClick={onAddFiles}>
           <Plus size={18} /> Añadir música
         </button>
+        <button type="button" className={styles.addBtn} onClick={onAddFolder} aria-label="Añadir carpeta">
+          <FolderPlus size={18} /> Carpeta
+        </button>
       </div>
-      <ul className={styles.cats}>
-        {CATS.map((c) => {
-          const n = countFor(c.id);
-          return (
-            <li key={c.id}>
-              <button type="button" className={styles.cat} onClick={() => openCat(c.id)}>
-                <span className={styles.catIcon} style={{ background: c.color }}>
-                  {c.icon}
-                </span>
-                <span className={styles.catLabel}>{c.label}</span>
-                {n && <span className={styles.catCount}>{n}</span>}
-                {c.id === "radio" && player.radioState !== "off" && <span className={styles.live}>EN VIVO</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+
+      {CAT_GROUPS.map((g) => (
+        <section key={g.title} className={styles.catSection}>
+          <h3 className={styles.catHead}>{g.title}</h3>
+          <ul className={styles.tiles}>
+            {g.ids.map((id) => {
+              const c = CATS.find((x) => x.id === id);
+              if (!c) return null;
+              const n = countFor(c.id);
+              return (
+                <li key={c.id} className={id === "all" ? styles.tileWide : undefined}>
+                  <button
+                    type="button"
+                    className={styles.tile}
+                    style={{ "--cat": c.color } as React.CSSProperties}
+                    onClick={() => (c.id === "radio" ? onOpenRadio() : openCat(c.id))}
+                  >
+                    <span className={styles.tileIcon}>{c.icon}</span>
+                    <span className={styles.tileText}>
+                      <span className={styles.tileLabel}>{c.label}</span>
+                      {n && <span className={styles.tileCount}>{n}</span>}
+                    </span>
+                    {c.id === "radio" && player.radioState !== "off" && <span className={styles.live}>EN VIVO</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
       </>
     );
   } else if (view.kind === "cat") {
@@ -632,9 +673,6 @@ export const LibraryDrawer = ({
         break;
       case "playlists":
         body = renderPlaylists();
-        break;
-      case "radio":
-        body = <RadioPanel player={player} />;
         break;
       case "folders":
       case "albums":

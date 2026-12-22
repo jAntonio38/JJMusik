@@ -142,3 +142,21 @@
   .vinyl { width: min(100%, 340px); }
   .cassette { width: min(100%, 360px); }
 }
+/* Tema Bruma: la portada no tiene marco; sus bordes se funden con el fondo difuminado. */
+:root[data-theme="bruma"] .cover:not(.mini) {
+  width: min(100%, 470px, 52svh);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, #000 9%, #000 50%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, #000 9%, #000 50%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+  mask-composite: intersect;
+}
+:root[data-theme="bruma"] .cover:not(.mini).playing { transform: none; }
+:root[data-theme="bruma"] .cover:not(.mini) img { filter: saturate(1.08); }
