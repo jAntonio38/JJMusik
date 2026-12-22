@@ -24,13 +24,11 @@ import {
   SlidersHorizontal,
   Square,
   Timer,
-  Volume1,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
-import { Slider } from "../components/Slider";
+import { WaveProgress } from "../components/WaveProgress";
+import { VolumeButton } from "../components/VolumeButton";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/Popover";
 import { Visualizer, type VisualizerMode } from "../components/Visualizer";
 import { VisualizerPanel, VIZ_MODES } from "../components/VisualizerPanel";
@@ -410,7 +408,6 @@ export default function HomePage() {
     if (ok) setShowTranslation(true);
   };
 
-  const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   const shownTime = scrub ?? currentTime;
   const empty = ready && tracks.length === 0 && loading === 0;
   const stageStyle = colors ? ({ "--glow": colors[0] } as React.CSSProperties) : undefined;
@@ -647,20 +644,19 @@ export default function HomePage() {
             </div>
 
             <div className={styles.progress}>
-              <span className={styles.time}>{fmtTime(shownTime)}</span>
-              <Slider
-                value={[Math.min(shownTime, duration || 0)]}
-                max={duration || 1}
-                step={0.1}
+              <WaveProgress
+                value={shownTime}
+                duration={duration}
+                playing={isPlaying}
                 disabled={!current}
-                onValueChange={([v]) => setScrub(v)}
-                onValueCommit={([v]) => {
-                  seek(v);
-                  setScrub(null);
-                }}
-                aria-label="Progreso"
+                analyser={player.analyser}
+                onScrub={setScrub}
+                onSeek={seek}
               />
-              <span className={styles.time}>{fmtTime(duration)}</span>
+              <div className={styles.times}>
+                <span>{fmtTime(shownTime)}</span>
+                <span>{fmtTime(duration)}</span>
+              </div>
             </div>
 
             <div className={styles.controls}>
@@ -705,31 +701,10 @@ export default function HomePage() {
             )}
 
             <div className={`${styles.extras} ${ambient ? styles.extrasAmbient : ""}`}>
-              {!ambient && (
-              <div className={styles.volume}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  shape="pill"
-                  aria-label="Silenciar"
-                  onClick={() => setMuted(!muted)}
-                >
-                  <VolumeIcon size={18} />
-                </Button>
-                <Slider
-                  value={[muted ? 0 : volume]}
-                  max={1}
-                  step={0.01}
-                  onValueChange={([v]) => {
-                    setMuted(false);
-                    setVolume(v);
-                  }}
-                  aria-label="Volumen"
-                />
-              </div>
-              )}
               <div className={styles.extraBtns}>
-
+                {!ambient && (
+                  <VolumeButton volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
+                )}
                 {!ambient && (
                   <Button
                     variant="ghost"
@@ -851,7 +826,7 @@ export default function HomePage() {
             </div>
           </section>
 
-          <aside className={styles.side} ref={sideRef}>
+          <aside className={`${styles.side} ${sideTab === "lyrics" ? styles.sideLyrics : ""}`} ref={sideRef}>
             <div className={styles.sideTabs} role="tablist">
               {SIDE_TABS.map((t) => (
                 <button
@@ -859,10 +834,12 @@ export default function HomePage() {
                   type="button"
                   role="tab"
                   aria-selected={sideTab === t.id}
+                  aria-label={t.label}
+                  title={t.label}
                   className={`${styles.sideTab} ${sideTab === t.id ? styles.sideTabOn : ""}`}
                   onClick={() => setSideTab(t.id)}
                 >
-                  {t.icon} {t.label}
+                  {t.icon} <span className={styles.sideLabel}>{t.label}</span>
                   {t.id === "lyrics" && current?.meta.lyrics?.lines && (
                     <span className={styles.dot} aria-label="Sincronizada" />
                   )}
@@ -872,6 +849,16 @@ export default function HomePage() {
             <div className={styles.sideBody}>
               {sideTab === "lyrics" && (
                 <LyricsPanel
+                  palette={palette}
+                  title={current?.meta.title}
+                  artist={current?.meta.artist}
+                  coverUrl={current?.coverUrl}
+                  duration={duration}
+                  playing={isPlaying}
+                  analyser={player.analyser}
+                  onToggle={togglePlay}
+                  onNext={next}
+                  onPrevious={previous}
                   lyrics={current?.meta.lyrics}
                   hasTrack={!!current}
                   currentTime={currentTime}

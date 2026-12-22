@@ -185,13 +185,8 @@
 .badges { display: flex; align-items: center; justify-content: center; gap: var(--spacing-2); flex-wrap: wrap; margin-top: var(--spacing-1); }
 .spec { font-family: var(--font-family-monospace); font-size: 0.75rem; color: var(--muted-foreground); }
 
-.progress {
-  width: min(100%, 520px);
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--spacing-3);
-}
+.progress { width: min(100%, 520px); display: flex; flex-direction: column; }
+.times { display: flex; justify-content: space-between; margin-top: -8px; padding: 0 4px; font-family: var(--font-family-monospace); font-size: 0.75rem; color: var(--muted-foreground); }
 .time { font-family: var(--font-family-monospace); font-size: 0.75rem; color: var(--muted-foreground); min-width: 2.5rem; text-align: center; }
 
 .controls { display: flex; align-items: center; justify-content: center; gap: var(--spacing-3); }
@@ -264,10 +259,9 @@
   width: min(100%, 520px);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--spacing-4);
 }
-.volume { display: flex; align-items: center; gap: var(--spacing-2); width: 200px; }
 .extraBtns { display: flex; align-items: center; gap: var(--spacing-1); }
 
 /* ---------- popovers (sleep timer, EQ) */
@@ -311,8 +305,12 @@
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
+/* Con la letra abierta no hay marco: la tarjeta trae sus propios colores. */
+.side.sideLyrics, .appAmbient .side.sideLyrics { border-color: transparent; border-radius: 0; background: none; }
+.sideLyrics .sideTabs { padding: 0 0 var(--spacing-3); border-bottom: none; }
 .sideTabs {
   display: flex;
+  flex: none;
   gap: var(--spacing-1);
   padding: var(--spacing-3);
   border-bottom: 1px solid var(--border);
@@ -411,7 +409,11 @@
   .headerActions { gap: var(--spacing-1); }
   .header { padding-left: var(--spacing-3); padding-right: var(--spacing-3); }
   .extras { flex-wrap: wrap; justify-content: center; gap: var(--spacing-2); }
-  .volume { width: 100%; flex: 1 1 100%; }
+  /* Solo la pestaña abierta muestra su nombre: así caben las cinco sin deslizar. */
+  .sideTabs { justify-content: space-between; }
+  .sideTab { min-width: 44px; min-height: 40px; justify-content: center; }
+  .sideTab:not(.sideTabOn) .sideLabel { display: none; }
+  .extraBtns { gap: 0; }
 }
 
 /* ---------- library drawer button, stars and the radio mini bar */

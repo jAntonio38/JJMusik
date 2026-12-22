@@ -15,6 +15,7 @@ interface Props {
 const HELP = [
   "Desliza la portada a la izquierda para la siguiente canción y a la derecha para la anterior (en Vinilo, desliza el título).",
   "El ecualizador se abre con el botón «EQ»; para cerrarlo, desliza la hoja hacia abajo. Toca dos veces una barra para dejarla en 0.",
+  "En la letra, toca una línea para saltar a esa parte, o ábrela a pantalla completa con el botón de las flechas.",
   "En la radio, toca una luz del planeta para escucharla o gira el dial. Usa internet: con datos móviles gasta más o menos lo mismo que escuchar música en línea.",
   "Abre el menú (☰) para ver tu resumen del mes o cambiar tu nombre. Todo eso se guarda solo en tu teléfono.",
   "Mantén presionada una canción para ver sus opciones: reproducir a continuación, añadir a la cola, ver información y más.",

@@ -14,11 +14,9 @@ import {
   Repeat1,
   Rewind,
   Shuffle,
-  Volume1,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
-import { Slider } from "./Slider";
+import { WaveProgress } from "./WaveProgress";
+import { VolumeButton } from "./VolumeButton";
 import { SongMenuButton } from "./SongMenu";
 import { fmtScratch, useTurntable } from "./PlayerArt";
 import { ambientVars, fmt, OutputName, qualityLabel, type AmbientTab } from "./AmbientStage";
@@ -51,7 +49,6 @@ const INNER = 41;
 export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
   const { current, isPlaying, currentTime, duration, volume, muted, queue, shuffle, repeat } = player;
   const fav = !!current && player.favorites.includes(current.id);
-  const VolIcon = muted || volume === 0 ? VolumeX : Volume1;
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? currentTime;
 
@@ -266,17 +263,14 @@ export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
             <Shuffle size={16} />
           </button>
           <div className={styles.bar}>
-            <Slider
-              value={[Math.min(shown, duration || 0)]}
-              max={duration || 1}
-              step={0.1}
+            <WaveProgress
+              value={shown}
+              duration={duration}
+              playing={isPlaying}
               disabled={!current}
-              onValueChange={([v]) => setScrub(v)}
-              onValueCommit={([v]) => {
-                player.seek(v);
-                setScrub(null);
-              }}
-              aria-label="Progreso"
+              analyser={player.analyser}
+              onScrub={setScrub}
+              onSeek={player.seek}
             />
             <div className={styles.times}>
               <span>{fmt(shown)}</span>
@@ -294,29 +288,14 @@ export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
           </button>
         </div>
 
-        <div className={styles.vol}>
-          <button
-            type="button"
-            className={styles.volBtn}
-            aria-label={muted ? "Activar sonido" : "Silenciar"}
-            onClick={() => player.setMuted(!muted)}
-          >
-            <VolIcon size={18} fill="currentColor" />
-          </button>
-          <Slider
-            value={[muted ? 0 : volume]}
-            max={1}
-            step={0.01}
-            onValueChange={([v]) => {
-              player.setMuted(false);
-              player.setVolume(v);
-            }}
-            aria-label="Volumen"
-          />
-          <Volume2 size={19} fill="currentColor" className={styles.volMax} />
-        </div>
-
         <div className={styles.bottom}>
+          <VolumeButton
+            size={22}
+            volume={volume}
+            muted={muted}
+            onVolume={player.setVolume}
+            onMuted={player.setMuted}
+          />
           <button type="button" aria-label="Letra" onClick={() => onTab("lyrics")}>
             <AlignLeft size={22} />
           </button>

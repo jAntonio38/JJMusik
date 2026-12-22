@@ -17,11 +17,9 @@ import {
   Rewind,
   Shuffle,
   Smartphone,
-  Volume1,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
-import { Slider } from "./Slider";
+import { WaveProgress } from "./WaveProgress";
+import { VolumeButton } from "./VolumeButton";
 import { SongMenuButton } from "./SongMenu";
 import { CoverHdButton } from "./CoverHd";
 import type { Player, Track } from "../helpers/usePlayer";
@@ -125,7 +123,6 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? currentTime;
   const fav = !!current && player.favorites.includes(current.id);
-  const VolIcon = muted || volume === 0 ? VolumeX : Volume1;
 
   // En el teléfono la portada sube hasta arriba de la pantalla, por detrás de la cabecera.
   const root = useRef<HTMLDivElement>(null);
@@ -164,7 +161,6 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
   const swipe = useCoverSwipe({ onNext: player.next, onPrev: player.previous, enabled: !!current && queue.length > 1 });
 
   const quality = current ? qualityLabel(current) : null;
-  const pct = duration ? Math.min(100, (Math.min(shown, duration) / duration) * 100) : 0;
 
   return (
     <div
@@ -245,18 +241,15 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
           </button>
         )}
 
-        <div className={styles.bar} style={{ ["--pct" as string]: `${pct}%` }}>
-          <Slider
-            value={[Math.min(shown, duration || 0)]}
-            max={duration || 1}
-            step={0.1}
+        <div className={styles.bar}>
+          <WaveProgress
+            value={shown}
+            duration={duration}
+            playing={isPlaying}
             disabled={!current}
-            onValueChange={([v]) => setScrub(v)}
-            onValueCommit={([v]) => {
-              player.seek(v);
-              setScrub(null);
-            }}
-            aria-label="Progreso"
+            analyser={player.analyser}
+            onScrub={setScrub}
+            onSeek={player.seek}
           />
           <div className={styles.times}>
             <span>{fmt(shown)}</span>
@@ -311,29 +304,14 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
           </button>
         </div>
 
-        <div className={styles.vol}>
-          <button
-            type="button"
-            className={styles.volBtn}
-            aria-label={muted ? "Activar sonido" : "Silenciar"}
-            onClick={() => player.setMuted(!muted)}
-          >
-            <VolIcon size={17} fill="currentColor" />
-          </button>
-          <Slider
-            value={[muted ? 0 : volume]}
-            max={1}
-            step={0.01}
-            onValueChange={([v]) => {
-              player.setMuted(false);
-              player.setVolume(v);
-            }}
-            aria-label="Volumen"
-          />
-          <Volume2 size={18} fill="currentColor" className={styles.volMax} />
-        </div>
-
         <div className={styles.bottom}>
+          <VolumeButton
+            size={22}
+            volume={volume}
+            muted={muted}
+            onVolume={player.setVolume}
+            onMuted={player.setMuted}
+          />
           <button type="button" aria-label="Letra" onClick={() => onTab("lyrics")}>
             <AlignLeft size={22} />
           </button>

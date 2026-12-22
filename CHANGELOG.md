@@ -3,6 +3,15 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 27 · 22 dic 2026
+
+- La barra de progreso ahora es una ola: crece con la fuerza de la música y se queda en calma al pausar. Al arrastrarla se ve el minuto.
+- Letras con nuevo estilo: tarjeta con los colores de la portada, texto grande y la línea que suena se va iluminando.
+- Letra a pantalla completa, con sus propios controles (botón de las flechas, abajo a la derecha de la letra).
+- El volumen se guarda en un botón: tócalo para abrir la barra y se esconde sola.
+- Las pestañas de Letra, Visual, Estadísticas, Salida e Info ya caben todas sin deslizar.
+- Corregido: el sello de JJ Studio salía cortado en esta ventana.
+
 ## Versión 26 · 22 dic 2026
 
 - Nuevo sello de JJ Studio: al abrir la app, el monograma JJ se convierte en Chispa, la estrellita con audífonos (un toque lo salta).

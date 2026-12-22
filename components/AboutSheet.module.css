@@ -7,6 +7,8 @@
   border-top-right-radius: 24px !important;
   gap: var(--spacing-4);
 }
+/* Si no cabe todo, se desliza: nada se aplasta (el sello de JJ Studio salía cortado). */
+.sheet > * { flex-shrink: 0; }
 @media (min-width: 700px) {
   .sheet { width: 520px; margin: 0 auto; }
 }

@@ -1,0 +1,27 @@
+.trigger {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.trigger:hover, .trigger[data-state="open"] { background: color-mix(in srgb, currentColor 12%, transparent); }
+.trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pop {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  width: min(300px, calc(100vw - 24px));
+  padding: 6px 16px 6px 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border);
+}
+.mute { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--muted); color: var(--foreground); cursor: pointer; }
+.mute[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.slider { flex: 1; min-width: 0 !important; height: 40px !important; }
+.num { flex: none; min-width: 1.9rem; text-align: right; font-family: var(--font-family-monospace); font-size: 0.8rem; color: var(--muted-foreground); }

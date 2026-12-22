@@ -18,6 +18,18 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "27",
+    date: "22 dic 2026",
+    notes: [
+      "La barra de progreso ahora es una ola: crece con la fuerza de la música y se queda en calma al pausar. Al arrastrarla se ve el minuto.",
+      "Letras con nuevo estilo: tarjeta con los colores de la portada, texto grande y la línea que suena se va iluminando.",
+      "Letra a pantalla completa, con sus propios controles (botón de las flechas, abajo a la derecha de la letra).",
+      "El volumen se guarda en un botón: tócalo para abrir la barra y se esconde sola.",
+      "Las pestañas de Letra, Visual, Estadísticas, Salida e Info ya caben todas sin deslizar.",
+      "Corregido: el sello de JJ Studio salía cortado en esta ventana.",
+    ],
+  },
+  {
     version: "26",
     date: "22 dic 2026",
     notes: [
