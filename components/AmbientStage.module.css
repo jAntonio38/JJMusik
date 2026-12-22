@@ -57,6 +57,17 @@
   z-index: 1;
   touch-action: pan-y;
 }
+/* Botón «HD» para mejorar la portada: en la esquina de abajo de la zona de la portada. */
+.hdSpot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 120px;
+  height: max(0px, calc(var(--hero-h) * 0.8 - var(--lift, 0px)));
+  z-index: 2;
+  pointer-events: none;
+}
+.hdSpot > button { pointer-events: auto; right: 14px; bottom: 12px; }
 .lower {
   position: relative;
   z-index: 1;

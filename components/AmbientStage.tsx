@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Slider } from "./Slider";
 import { SongMenuButton } from "./SongMenu";
+import { CoverHdButton } from "./CoverHd";
 import type { Player, Track } from "../helpers/usePlayer";
 import type { CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
@@ -188,6 +189,9 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
       </div>
 
       <div className={styles.swipeZone} aria-hidden="true" {...swipe.bind} />
+      <div className={styles.hdSpot}>
+        <CoverHdButton track={current} />
+      </div>
 
       <div className={styles.lower}>
         {current && (

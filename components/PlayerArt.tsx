@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FastForward, Music, Rewind } from "lucide-react";
 import type { Track } from "../helpers/usePlayer";
+import { CoverHdButton } from "./CoverHd";
 import styles from "./PlayerArt.module.css";
 
 export type PlayerDesign = "classic" | "ambient" | "vinyl" | "cassette" | "minimal";
@@ -391,6 +392,7 @@ export const PlayerArt = ({ design, track, isPlaying, progress, currentTime, dur
       className={`${styles.cover} ${design === "minimal" ? styles.mini : ""} ${playing}`}
     >
       {cover ? <img src={cover} alt="Carátula" /> : <Music size={design === "minimal" ? 32 : 72} />}
+      {design === "classic" && <CoverHdButton track={track} />}
     </div>
   );
 };

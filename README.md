@@ -43,6 +43,14 @@ Si cambias el logo, regenera los iconos y la pantalla de inicio de Android con:
 npx capacitor-assets generate --android --iconBackgroundColor '#0b0814' --splashBackgroundColor '#0b0814'
 ```
 
+## Portadas en alta calidad
+
+`helpers/coverHd.ts` y `components/CoverHd.tsx`: si la portada mide menos de 1000 px sale un botoncito
+«HD» en su esquina (diseños Clásico y Ambiente; en todos, «Mejorar portada» en el menú de la canción).
+Busca la portada en iTunes y en MusicBrainz / Cover Art Archive, sin claves, y la guarda en el teléfono
+(IndexedDB `jjmusik-portadas`) para todo el álbum. Los archivos de música no se modifican. En Android
+las descargas van por `CapacitorHttp`, así que no dependen de CORS.
+
 ## Sello de JJ Studio
 
 `components/JJStudio.tsx` y `components/JJStudio.css` tienen el sello de JJ Studio: la presentación al

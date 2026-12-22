@@ -22,6 +22,7 @@ export const CHANGELOG: Release[] = [
     notes: [
       "Nuevo sello de JJ Studio: al abrir la app, el monograma JJ se convierte en Chispa, la estrellita con audífonos (un toque lo salta).",
       "En «Acerca de» (toca el logo) está la tarjeta «Hecho con cariño por JJ Studio»: tócala para ver la animación otra vez.",
+      "Portadas en alta calidad: si una portada se ve borrosa, toca el botoncito «HD» de su esquina (o «Mejorar portada» en el menú de la canción). Busca la portada en iTunes y MusicBrainz y la usa en todo el álbum; si no aparece, la puede mejorar en el teléfono.",
     ],
   },
   {

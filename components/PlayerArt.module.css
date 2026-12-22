@@ -2,6 +2,7 @@
 
 /* classic + minimal */
 .cover {
+  position: relative;
   width: min(100%, 400px, 44vh);
   aspect-ratio: 1;
   flex: none;

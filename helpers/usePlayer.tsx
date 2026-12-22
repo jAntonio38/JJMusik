@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isSortMode, sortTracks, type SortMode } from "./sortTracks";
 import { readTrackMeta, META_VERSION, type TrackMeta } from "./readTrackMeta";
 import { trackStore } from "./trackStore";
+import { albumKey, hdCoverUrl, loadHdCovers, removeHdCover, saveHdCover } from "./coverHd";
 import { toast } from "./toast";
 import { canNativeDecode, decodeErrorText, forgetDecoded, nativePlayableUrl, needsNativeDecode, rememberNative } from "../app/nativeDecode";
 import { fetchLyrics } from "./fetchLyrics";
@@ -192,7 +193,7 @@ const makeTrack = (file: File, meta: TrackMeta, id?: string, src?: string): Trac
   id: id ?? `${file.name}-${file.size}-${file.lastModified}`,
   file,
   meta,
-  coverUrl: meta.cover ? URL.createObjectURL(meta.cover) : undefined,
+  coverUrl: hdCoverUrl(meta) ?? (meta.cover ? URL.createObjectURL(meta.cover) : undefined),
   ...(src ? { src } : {}),
 });
 
@@ -1242,8 +1243,10 @@ export function usePlayer() {
   // ---- Restore the saved library
   useEffect(() => {
     let cancelled = false;
-    trackStore
-      .loadAll()
+    // Primero las portadas mejoradas (si falla, se usan las de los archivos).
+    loadHdCovers()
+      .catch(() => undefined)
+      .then(() => trackStore.loadAll())
       .then((stored) => {
         if (cancelled) return;
         orderRef.current = stored.length
@@ -1290,6 +1293,19 @@ export function usePlayer() {
       cancelled = true;
     };
   }, [ready]);
+
+  // ---- Portadas mejoradas: se guardan por álbum y se ven en todas sus canciones
+  const setAlbumCover = useCallback(async (key: string, blob: Blob | null, source = "") => {
+    if (blob) await saveHdCover(key, blob, source);
+    else await removeHdCover(key);
+    setTracks((prev) =>
+      prev.map((t) =>
+        albumKey(t.meta) === key
+          ? { ...t, coverUrl: hdCoverUrl(t.meta) ?? (t.meta.cover ? URL.createObjectURL(t.meta.cover) : undefined) }
+          : t,
+      ),
+    );
+  }, []);
 
   // ---- Lyrics
   const setTrackLyrics = useCallback((id: string, lyrics: Lyrics) => {
@@ -1792,6 +1808,7 @@ export function usePlayer() {
 
   return {
     tracks,
+    setAlbumCover,
     queue,
     playOrder,
     playlists,

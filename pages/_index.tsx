@@ -45,6 +45,7 @@ import { StarRating } from "../components/StarRating";
 import { AmbientStage, ambientVars, type AmbientTab } from "../components/AmbientStage";
 import { VinylStage } from "../components/VinylStage";
 import { AboutSheet } from "../components/AboutSheet";
+import { CoverHdSheet } from "../components/CoverHd";
 import { CoverBackdrop } from "../components/CoverBackdrop";
 import { BrumaBackdrop } from "../components/BrumaBackdrop";
 import { HiResBadge } from "../components/HiResBadge";
@@ -910,6 +911,7 @@ export default function HomePage() {
       )}
 
       <AboutSheet open={aboutOpen} onOpenChange={setAboutOpen} />
+      <CoverHdSheet player={player} />
       <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />
       <MonthlySummary
         open={summary.open}

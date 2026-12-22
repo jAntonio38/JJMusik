@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   Disc3,
   Heart,
+  ImageUpscale,
   Info,
   ListEnd,
   ListPlus,
@@ -21,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "../helpers/toast";
+import { requestCoverHd } from "../helpers/coverHd";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { StarRating } from "./StarRating";
 import type { Player, Track } from "../helpers/usePlayer";
@@ -264,6 +266,18 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
                         </button>
                       </li>
                     )}
+                    <li>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        onClick={() => {
+                          close();
+                          requestCoverHd(track.id);
+                        }}
+                      >
+                        <ImageUpscale size={18} /> Mejorar portada
+                      </button>
+                    </li>
                     <li>
                       <button type="button" className={styles.item} onClick={() => setView("info")}>
                         <Info size={18} /> Información de la canción
