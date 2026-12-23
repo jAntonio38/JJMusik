@@ -80,7 +80,7 @@ function guessOutput(
 const channelsLabel = (n: number) =>
   n === 1 ? "mono" : n === 2 ? "estéreo" : n === 6 ? "5.1" : n === 8 ? "7.1" : `${n} canales`;
 
-const khz = (hz: number) => `${(hz / 1000).toFixed(hz % 1000 ? 1 : 0)} kHz`;
+const khz = (hz: number) => `${(hz / 1000).toFixed(hz % 1000 ? 1 : 0)} kHz`;
 
 export const SignalPath = (props: Props) => {
   const [nat, refresh] = useNativeAudioInfo();

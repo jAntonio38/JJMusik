@@ -61,7 +61,7 @@ function lossyPoints(kbps: number) {
   return CURVE[CURVE.length - 1][1];
 }
 
-const khz = (hz: number) => `${(hz / 1000).toFixed(hz % 1000 ? 1 : 0)} kHz`;
+const khz = (hz: number) => `${(hz / 1000).toFixed(hz % 1000 ? 1 : 0)} kHz`;
 
 export const wordFor = (score: number): Quality["word"] => (score >= 95 ? "Excelente" : score >= 85 ? "Muy buena" : score >= 70 ? "Buena" : "Básica");
 
