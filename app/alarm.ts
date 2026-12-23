@@ -20,6 +20,8 @@ export interface SavedAlarm extends Alarm {
 }
 export interface AlarmState {
   alarms: SavedAlarm[];
+  /** Por qué no conectó la emisora la última vez ("" = conectó). */
+  note?: string;
   notifications: boolean;
   fullScreen: boolean;
   exact: boolean;

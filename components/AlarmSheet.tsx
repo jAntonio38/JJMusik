@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlarmClock as AlarmIcon, Bell, BellRing, Check, ChevronLeft, Loader2, Play, Plus, Radio, Trash2, TriangleAlert, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { AlarmClock, hasAlarms, type Alarm, type AlarmSetting, type AlarmState } from "../app/alarm";
+import { crumb } from "../app/diagnostics";
 import { onBackButton } from "../app/nativeShell";
 import { clockText, DAY_LETTERS, DAY_NAMES, daysText, untilText } from "../helpers/alarmText";
 import { readRecent } from "../helpers/radioRecent";
@@ -26,7 +27,10 @@ export const AlarmSheet = ({ player, open, onOpenChange }: { player: Player; ope
   const load = useCallback(() => {
     if (!hasAlarms) return;
     setNow(Date.now());
-    AlarmClock.list().then(setState, () => toast.error("No se pudieron leer las alarmas"));
+    AlarmClock.list().then((s) => {
+      setState(s);
+      if (s.note) crumb(`alarma, último fallo: ${s.note}`);
+    }, () => toast.error("No se pudieron leer las alarmas"));
   }, []);
   useEffect(() => {
     if (!open) {
@@ -188,6 +192,12 @@ export const AlarmSheet = ({ player, open, onOpenChange }: { player: Player; ope
               </label>
             </>
           ) : state?.alarms.length ? (
+            <>
+            {state.note && (
+              <p className={styles.note}>
+                La última vez no conectó con la emisora y sonó el tono. Detalle: {state.note}
+              </p>
+            )}
             <ul className={styles.list}>
               {[...state.alarms]
                 .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute))
@@ -215,6 +225,7 @@ export const AlarmSheet = ({ player, open, onOpenChange }: { player: Player; ope
                   </li>
                 ))}
             </ul>
+            </>
           ) : (
             hasAlarms && (
               <div className={styles.empty}>

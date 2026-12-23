@@ -123,6 +123,24 @@ final class AlarmStore {
         prefs(context).edit().putString(KEY, a.toString()).commit();
     }
 
+    /** Nombre con el que la radio de la app se presenta a las emisoras. */
+    static void agent(Context context, String agent) {
+        prefs(context).edit().putString("agente", agent).apply();
+    }
+
+    static String agent(Context context) {
+        return prefs(context).getString("agente", "");
+    }
+
+    /** Por qué no conectó la última vez ("" = conectó). */
+    static void note(Context context, String text) {
+        prefs(context).edit().putString("nota", text).apply();
+    }
+
+    static String note(Context context) {
+        return prefs(context).getString("nota", "");
+    }
+
     static synchronized Alarm find(Context context, int id) {
         for (Alarm a : load(context)) if (a.id == id) return a;
         return null;

@@ -104,6 +104,7 @@ public class WidgetPlugin extends Plugin {
             e.putInt("c1", color(call.getString("c1"), 0xFFFF2E93));
             e.putInt("c2", color(call.getString("c2"), 0xFF8B3DFF));
         }
+        if (d.has("fav")) e.putBoolean("fav", Boolean.TRUE.equals(call.getBoolean("fav", false)));
         if (d.has("playing")) e.putBoolean("playing", Boolean.TRUE.equals(call.getBoolean("playing", false)));
         if (d.has("position")) {
             e.putLong("position", Math.round(call.getDouble("position", 0.0) * 1000));
@@ -112,7 +113,7 @@ public class WidgetPlugin extends Plugin {
             e.putLong("at", SystemClock.elapsedRealtime());
         }
         e.apply();
-        boolean onlyTime = !d.has("title") && !d.has("cover") && !d.has("c1") && !d.has("playing");
+        boolean onlyTime = !d.has("title") && !d.has("cover") && !d.has("c1") && !d.has("fav") && !d.has("playing");
         // Para mover solo la barra de progreso basta de vez en cuando, y nunca con la pantalla apagada
         // (el tiempo avanza solo).
         if (!onlyTime || (screenOn() && SystemClock.elapsedRealtime() - drawnAt >= 9000)) {

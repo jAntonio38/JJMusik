@@ -65,9 +65,13 @@ dependencies {
     // FFmpeg ya compilado para Android (Jellyfin): decodifica Dolby AC-3 / E-AC-3 / Atmos,
     // TrueHD y DTS por software cuando el teléfono no trae decodificador.
     implementation "org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1"
+    // El mismo reproductor que ya trae el decodificador de arriba: aquí hace sonar la emisora de la alarma.
+    implementation "androidx.media3:media3-exoplayer:1.9.0"
+    implementation "androidx.media3:media3-exoplayer-hls:1.9.0"
     testImplementation "junit:junit:$junitVersion"
     testImplementation "org.robolectric:robolectric:4.18.1"
     testImplementation "androidx.test:core:1.7.0"
+    testImplementation "androidx.media3:media3-test-utils-robolectric:1.9.0"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }

@@ -29,6 +29,12 @@ import org.json.JSONObject;
 public class AlarmPlugin extends Plugin {
 
     @Override
+    public void load() {
+        super.load();
+        AlarmStore.agent(getContext(), getBridge().getWebView().getSettings().getUserAgentString());
+    }
+
+    @Override
     protected void handleOnResume() {
         super.handleOnResume();
         // Se abrió la app con la alarma sonando: se enseña cómo pararla.
@@ -49,6 +55,7 @@ public class AlarmPlugin extends Plugin {
         }
         JSObject ret = new JSObject();
         ret.put("alarms", list);
+        ret.put("note", AlarmStore.note(c));
         ret.put("notifications", NotificationManagerCompat.from(c).areNotificationsEnabled());
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         ret.put("fullScreen", Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || nm.canUseFullScreenIntent());

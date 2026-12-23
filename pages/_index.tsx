@@ -45,7 +45,7 @@ import { CoverHdSheet } from "../components/CoverHd";
 import { TagSheets } from "../components/TagSheets";
 import { BackupSheet } from "../components/BackupSheet";
 import { AlarmSheet } from "../components/AlarmSheet";
-import { widgetReady } from "../app/widget";
+import { setWidgetFavorite, widgetFavorite, widgetReady } from "../app/widget";
 import { CoverBackdrop } from "../components/CoverBackdrop";
 import { BrumaBackdrop } from "../components/BrumaBackdrop";
 import { HiResBadge } from "../components/HiResBadge";
@@ -182,6 +182,11 @@ export default function HomePage() {
   useEffect(() => {
     if (player.ready) widgetReady();
   }, [player.ready]);
+  const isFavorite = !!player.current && player.favorites.includes(player.current.id);
+  useEffect(() => widgetFavorite(isFavorite), [isFavorite]);
+  useEffect(() => {
+    setWidgetFavorite(() => player.current && !player.station && player.toggleFavorite(player.current.id));
+  });
   const closeRadio = useCallback(() => setRadioOpen(false), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);

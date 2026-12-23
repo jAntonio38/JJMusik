@@ -3,7 +3,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor
 import { getCoverColors } from "../helpers/coverColors";
 import { crumb } from "./diagnostics";
 
-export type WidgetAction = "play" | "pause" | "previoustrack" | "nexttrack";
+export type WidgetAction = "play" | "pause" | "previoustrack" | "nexttrack" | "favorite";
 
 interface Patch {
   title?: string;
@@ -15,6 +15,8 @@ interface Patch {
   c1?: string;
   c2?: string;
   playing?: boolean;
+  /** La canción es favorita. */
+  fav?: boolean;
   position?: number;
   duration?: number;
   rate?: number;
@@ -73,6 +75,7 @@ export async function widgetSong(m: { title: string; artist: string } | null, co
   push({ cover: img, c1: toHex(colors?.[0] ?? "#ff2e93"), c2: toHex(colors?.[1] ?? "#8b3dff") });
 }
 
+export const widgetFavorite = (fav: boolean) => push({ fav });
 export const widgetPlaying = (playing: boolean) => push({ playing });
 
 let last = { position: 0, at: 0, rate: 1 };
@@ -88,10 +91,16 @@ export function widgetPosition(position: number, duration: number, rate: number)
 // ---- Sus botones
 type Handlers = Map<string, (d: { action: MediaSessionAction }) => void>;
 let handlers: Handlers = new Map();
+let onFavorite = () => {};
+/** Qué hace el corazón del widget. */
+export const setWidgetFavorite = (fn: () => void) => {
+  onFavorite = fn;
+};
 const run = (action: WidgetAction | undefined) => {
   if (!action) return;
   crumb(`widget: ${action}`);
-  handlers.get(action)?.({ action });
+  if (action === "favorite") onFavorite();
+  else handlers.get(action)?.({ action });
 };
 
 export function installWidget(h: Handlers) {

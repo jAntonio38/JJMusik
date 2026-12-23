@@ -13,10 +13,15 @@ import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SweepGradient;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -97,8 +102,11 @@ public class PlayerWidget extends AppWidgetProvider {
                 Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
                 sizes.put(new SizeF(100, 38), views(context, s, R.layout.widget_mini));
                 sizes.put(new SizeF(240, 64), views(context, s, R.layout.widget_row));
-                sizes.put(new SizeF(100, 104), views(context, s, R.layout.widget_square));
-                sizes.put(new SizeF(240, 148), views(context, s, R.layout.widget_big));
+                sizes.put(new SizeF(100, 118), views(context, s, R.layout.widget_square));
+                // En 3×2 también luce más el disco que la fila.
+                sizes.put(new SizeF(190, 140), views(context, s, R.layout.widget_square));
+                sizes.put(new SizeF(330, 150), views(context, s, R.layout.widget_big));
+                sizes.put(new SizeF(230, 250), views(context, s, R.layout.widget_poster));
                 manager.updateAppWidget(ids, new RemoteViews(sizes));
             } else {
                 for (int id : ids) manager.updateAppWidget(id, views(context, s, pick(manager.getAppWidgetOptions(id))));
@@ -112,41 +120,55 @@ public class PlayerWidget extends AppWidgetProvider {
     private static int pick(Bundle o) {
         int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
         int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 60);
-        if (w >= 240 && h >= 64) return h >= 148 ? R.layout.widget_big : R.layout.widget_row;
-        return h >= 104 ? R.layout.widget_square : R.layout.widget_mini;
+        if (w >= 230 && h >= 250) return R.layout.widget_poster;
+        if (w >= 330 && h >= 150) return R.layout.widget_big;
+        if (w >= 100 && h >= (w >= 240 ? 140 : 118)) return R.layout.widget_square;
+        return w >= 240 && h >= 64 ? R.layout.widget_row : R.layout.widget_mini;
     }
 
     static RemoteViews views(Context context, State s, int layout) {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
-        v.setTextViewText(R.id.title, s.title.isEmpty() ? "JJMusik" : s.title);
-        if (layout != R.layout.widget_mini) v.setTextViewText(R.id.artist, s.title.isEmpty() ? "Toca para escuchar" : s.artist);
+        boolean empty = s.title.isEmpty();
+        boolean full = layout == R.layout.widget_big || layout == R.layout.widget_poster;
+        boolean withDisc = full || layout == R.layout.widget_square;
+        v.setTextViewText(R.id.title, empty ? "JJMusik" : s.title);
+        if (layout != R.layout.widget_mini) v.setTextViewText(R.id.artist, empty ? "Toca para escuchar" : s.artist);
+        v.setImageViewBitmap(R.id.back, s.back());
 
-        // Fondo con los colores de la portada (en el cuadrado, la propia portada).
-        boolean square = layout == R.layout.widget_square;
-        if (square && s.cover != null) v.setImageViewBitmap(R.id.back, s.cover);
-        else v.setImageViewBitmap(R.id.back, s.background());
-        if (layout == R.layout.widget_row || layout == R.layout.widget_big) {
-            if (s.cover != null) v.setImageViewBitmap(R.id.cover, s.rounded());
-            else v.setImageViewResource(R.id.cover, R.mipmap.ic_launcher);
-        }
-
-        int[] tint = { s.c1, mix(s.c1, s.c2, 0.5f), s.c2 };
-        for (int i = 0; i < 3; i++) {
-            v.setViewVisibility(BARS[i], s.playing ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(STILL[i], s.playing ? View.GONE : View.VISIBLE);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                ColorStateList c = ColorStateList.valueOf(tint[i]);
-                v.setColorStateList(BARS[i], "setIndeterminateTintList", c);
-                v.setColorStateList(STILL[i], "setImageTintList", c);
+        int accent = mix(s.c1, 0xFFFFFFFF, 0.22f);
+        if (withDisc) {
+            v.setImageViewBitmap(R.id.disc, s.disc(context));
+            v.setViewVisibility(R.id.ring, s.playing ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.ring_still, s.playing ? View.GONE : View.VISIBLE);
+            tint(v, R.id.ring, "setIndeterminateTintList", accent);
+            tint(v, R.id.ring_still, "setImageTintList", accent);
+        } else {
+            int[] colors = { accent, mix(accent, mix(s.c2, 0xFFFFFFFF, 0.22f), 0.5f), mix(s.c2, 0xFFFFFFFF, 0.22f) };
+            for (int i = 0; i < 3; i++) {
+                v.setViewVisibility(BARS[i], s.playing ? View.VISIBLE : View.GONE);
+                v.setViewVisibility(STILL[i], s.playing ? View.GONE : View.VISIBLE);
+                tint(v, BARS[i], "setIndeterminateTintList", colors[i]);
+                tint(v, STILL[i], "setImageTintList", colors[i]);
             }
+            if (layout == R.layout.widget_row) v.setImageViewBitmap(R.id.cover, s.smallDisc(context));
         }
 
         v.setImageViewResource(R.id.play, s.playing ? R.drawable.widget_pause : R.drawable.widget_play);
         v.setContentDescription(R.id.play, s.playing ? "Pausar" : "Reproducir");
+        tint(v, R.id.play, "setBackgroundTintList", mix(s.c1, 0xFFFFFFFF, 0.45f));
         v.setOnClickPendingIntent(R.id.play, tap(context, s, s.playing ? "pause" : "play", 1));
-        if (layout == R.layout.widget_row || layout == R.layout.widget_big) {
+        if (full || layout == R.layout.widget_row) {
             v.setOnClickPendingIntent(R.id.prev, tap(context, s, "previoustrack", 2));
             v.setOnClickPendingIntent(R.id.next, tap(context, s, "nexttrack", 3));
+        }
+        if (full) {
+            // Las emisoras se guardan aparte: el corazón es solo para canciones.
+            boolean canLike = !s.live && !empty;
+            v.setViewVisibility(R.id.fav, canLike ? View.VISIBLE : View.GONE);
+            v.setImageViewResource(R.id.fav, s.fav ? R.drawable.widget_heart_on : R.drawable.widget_heart);
+            v.setContentDescription(R.id.fav, s.fav ? "Quitar de favoritas" : "Añadir a favoritas");
+            if (canLike) v.setOnClickPendingIntent(R.id.fav, tap(context, s, "favorite", 4));
+            time(v, s, accent);
         }
         v.setOnClickPendingIntent(
             android.R.id.background,
@@ -157,21 +179,25 @@ public class PlayerWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
             )
         );
-        if (layout == R.layout.widget_big) time(v, s);
         return v;
     }
 
-    private static void time(RemoteViews v, State s) {
+    private static void tint(RemoteViews v, int id, String method, int color) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) v.setColorStateList(id, method, ColorStateList.valueOf(color));
+    }
+
+    private static void time(RemoteViews v, State s, int accent) {
         boolean timed = !s.live && s.duration > 0;
         long now = s.positionNow();
-        v.setViewVisibility(R.id.elapsed, timed ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.live, s.live ? View.VISIBLE : View.GONE);
-        v.setTextColor(R.id.live, s.c1);
+        v.setTextViewText(R.id.brand, s.live ? "● EN VIVO" : "JJMUSIK");
+        v.setTextColor(R.id.brand, s.live ? accent : 0xB8FFFFFF);
+        v.setViewVisibility(R.id.times, timed ? View.VISIBLE : View.GONE);
         // En reproducción el cronómetro avanza solo, sin que la app haga nada.
         v.setChronometer(R.id.elapsed, SystemClock.elapsedRealtime() - now, null, s.playing && timed && s.rate == 1f);
-        v.setTextViewText(R.id.total, timed ? clock(s.duration) : "");
+        v.setTextViewText(R.id.total, timed ? " / " + clock(s.duration) : "");
         v.setProgressBar(R.id.progress, 1000, timed ? (int) Math.min(1000, (now * 1000) / s.duration) : 0, false);
         v.setViewVisibility(R.id.progress, timed ? View.VISIBLE : View.INVISIBLE);
+        tint(v, R.id.progress, "setProgressTintList", accent);
     }
 
     static String clock(long ms) {
@@ -214,6 +240,7 @@ public class PlayerWidget extends AppWidgetProvider {
         String artist = "";
         boolean playing;
         boolean live;
+        boolean fav;
         long duration;
         long position;
         long at;
@@ -230,6 +257,7 @@ public class PlayerWidget extends AppWidgetProvider {
             // Si la app no está viva, no puede estar sonando.
             s.playing = alive && p.getBoolean("playing", false);
             s.live = p.getBoolean("live", false);
+            s.fav = p.getBoolean("fav", false);
             s.duration = p.getLong("duration", 0);
             s.position = p.getLong("position", 0);
             s.at = p.getLong("at", 0);
@@ -246,28 +274,156 @@ public class PlayerWidget extends AppWidgetProvider {
             return Math.max(0, Math.min(duration, position + run));
         }
 
-        Bitmap background() {
-            Bitmap b = Bitmap.createBitmap(120, 60, Bitmap.Config.ARGB_8888);
-            Paint paint = new Paint();
-            paint.setDither(true);
-            paint.setShader(
-                new LinearGradient(0, 0, 120, 60, mix(c1, 0xFF120B18, 0.58f), mix(c2, 0xFF0C0911, 0.72f), Shader.TileMode.CLAMP)
-            );
-            new Canvas(b).drawRect(0, 0, 120, 60, paint);
+        /** Fondo: la portada muy difuminada y oscurecida, o un degradado con sus colores si no hay. */
+        Bitmap back() {
+            synchronized (PlayerWidget.class) {
+                if (cover != null && cover == artOf && artBack != null) return artBack;
+            }
+            int n = 48;
+            Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+            Canvas g = new Canvas(b);
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+            if (cover != null) {
+                ColorMatrix m = new ColorMatrix();
+                m.setSaturation(1.35f);
+                paint.setColorFilter(new ColorMatrixColorFilter(m));
+                Bitmap tiny = Bitmap.createScaledBitmap(cover, 12, 12, true);
+                g.drawBitmap(tiny, null, new RectF(0, 0, n, n), paint);
+                paint.setColorFilter(null);
+                blur(b, 5);
+                g = new Canvas(b);
+                paint.setShader(new LinearGradient(0, 0, n, n, 0x8C0D0913, 0xC20A0710, Shader.TileMode.CLAMP));
+            } else {
+                paint.setShader(new LinearGradient(0, 0, n, n, mix(c1, 0xFF120B18, 0.5f), mix(c2, 0xFF0C0911, 0.68f), Shader.TileMode.CLAMP));
+            }
+            g.drawRect(0, 0, n, n, paint);
+            synchronized (PlayerWidget.class) {
+                keep(cover);
+                artBack = b;
+            }
             return b;
         }
 
-        Bitmap rounded() {
-            int size = Math.min(cover.getWidth(), cover.getHeight());
-            Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-            BitmapShader shader = new BitmapShader(cover, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setTranslate((size - cover.getWidth()) / 2f, (size - cover.getHeight()) / 2f);
-            shader.setLocalMatrix(m);
-            paint.setShader(shader);
-            new Canvas(b).drawRoundRect(new RectF(0, 0, size, size), size * 0.17f, size * 0.17f, paint);
+        /** El vinilo con la portada, con margen para las barras de alrededor. */
+        Bitmap disc(Context context) {
+            synchronized (PlayerWidget.class) {
+                if (cover != null && cover == artOf && artDisc != null) return artDisc;
+            }
+            Bitmap b = vinyl(context, 440, 0.68f);
+            synchronized (PlayerWidget.class) {
+                keep(cover);
+                artDisc = b;
+            }
             return b;
         }
+
+        Bitmap smallDisc(Context context) {
+            synchronized (PlayerWidget.class) {
+                if (cover != null && cover == artOf && artSmall != null) return artSmall;
+            }
+            Bitmap b = vinyl(context, 180, 0.98f);
+            synchronized (PlayerWidget.class) {
+                keep(cover);
+                artSmall = b;
+            }
+            return b;
+        }
+
+        private Bitmap vinyl(Context context, int size, float fill) {
+            Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas g = new Canvas(b);
+            float c = size / 2f;
+            float rim = c * fill;
+            float art = rim * 0.84f;
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            p.setColor(0xFF0C0A10);
+            g.drawCircle(c, c, rim, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, size / 440f));
+            p.setColor(0x26FFFFFF);
+            for (int k = 1; k < 4; k++) g.drawCircle(c, c, art + ((rim - art) * k) / 4f, p);
+            p.setStyle(Paint.Style.FILL);
+            // Opaco otra vez: la transparencia del trazo también apagaría la portada.
+            p.setColor(0xFFFFFFFF);
+            if (cover != null) {
+                BitmapShader shader = new BitmapShader(cover, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                float k = (art * 2) / Math.min(cover.getWidth(), cover.getHeight());
+                Matrix m = new Matrix();
+                m.setScale(k, k);
+                m.postTranslate(c - (cover.getWidth() * k) / 2f, c - (cover.getHeight() * k) / 2f);
+                shader.setLocalMatrix(m);
+                p.setShader(shader);
+            } else {
+                p.setShader(new LinearGradient(c - art, c - art, c + art, c + art, c1, c2, Shader.TileMode.CLAMP));
+            }
+            g.drawCircle(c, c, art, p);
+            if (cover == null) {
+                // Sin portada: el logo sobre los colores de la app.
+                android.graphics.drawable.Drawable logo = context.getDrawable(R.mipmap.ic_launcher_foreground);
+                if (logo != null) {
+                    int half = Math.round(art * 1.35f);
+                    logo.setBounds(Math.round(c) - half, Math.round(c) - half, Math.round(c) + half, Math.round(c) + half);
+                    g.save();
+                    Path round = new Path();
+                    round.addCircle(c, c, art, Path.Direction.CW);
+                    g.clipPath(round);
+                    g.drawColor(0xB3120A1C);
+                    logo.draw(g);
+                    g.restore();
+                }
+            }
+            // Brillo del vinilo y el eje.
+            p.setShader(new SweepGradient(c, c, new int[] { 0, 0x2EFFFFFF, 0, 0, 0x24FFFFFF, 0, 0 }, new float[] { 0.08f, 0.16f, 0.24f, 0.58f, 0.66f, 0.74f, 1f }));
+            g.drawCircle(c, c, rim, p);
+            p.setShader(null);
+            if (cover != null) {
+                p.setColor(0xFFFFFFFF);
+                g.drawCircle(c, c, rim * 0.075f, p);
+                p.setColor(0xFF0C0A10);
+                g.drawCircle(c, c, rim * 0.055f, p);
+            }
+            return b;
+        }
+    }
+
+    // ---- Dibujos de la portada actual, para no repetirlos en cada cambio.
+    private static Bitmap artOf;
+    private static Bitmap artBack;
+    private static Bitmap artDisc;
+    private static Bitmap artSmall;
+
+    private static synchronized void keep(Bitmap cover) {
+        if (artOf == cover && cover != null) return;
+        artOf = cover;
+        artBack = artDisc = artSmall = null;
+    }
+
+    /** Difuminado sencillo: dos pasadas de promedio en cada sentido. */
+    private static void blur(Bitmap b, int r) {
+        int n = b.getWidth();
+        int[] a = new int[n * n];
+        int[] o = new int[n * n];
+        b.getPixels(a, 0, n, 0, 0, n, n);
+        for (int pass = 0; pass < 4; pass++) {
+            for (int y = 0; y < n; y++) {
+                for (int x = 0; x < n; x++) {
+                    int red = 0, green = 0, blue = 0;
+                    for (int d = -r; d <= r; d++) {
+                        int q = Math.max(0, Math.min(n - 1, x + d));
+                        // Leer por filas y escribir por columnas alterna el sentido en cada pasada.
+                        int px = a[y * n + q];
+                        red += (px >> 16) & 255;
+                        green += (px >> 8) & 255;
+                        blue += px & 255;
+                    }
+                    int w = 2 * r + 1;
+                    o[x * n + y] = 0xFF000000 | ((red / w) << 16) | ((green / w) << 8) | (blue / w);
+                }
+            }
+            int[] t = a;
+            a = o;
+            o = t;
+        }
+        b.setPixels(a, 0, n, 0, 0, n, n);
     }
 }

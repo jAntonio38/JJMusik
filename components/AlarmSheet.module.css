@@ -65,3 +65,4 @@
 .main:disabled, .round:disabled { opacity: 0.6; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.note { margin: 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--foreground) 6%, transparent); font-size: 0.8rem; line-height: 1.45; color: var(--muted-foreground); overflow-wrap: anywhere; }

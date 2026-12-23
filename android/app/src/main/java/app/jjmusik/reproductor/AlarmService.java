@@ -12,7 +12,6 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
-import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
@@ -47,6 +46,7 @@ public class AlarmService extends Service {
     /** Lo que se espera a la emisora antes de pasar al tono. */
     static final long PATIENCE_MS = 12_000;
     private static final long FADE_MS = 40_000;
+    private static final float QUIET = 0.14f;
     private static final long MAX_MS = 30 * 60_000L;
 
     /** Lo que ve la pantalla de la alarma. */
@@ -55,7 +55,9 @@ public class AlarmService extends Service {
     static volatile Runnable onChange;
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    /** El tono. */
     private MediaPlayer player;
+    private AlarmRadio radio;
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
     private AudioFocusRequest focus;
@@ -75,12 +77,12 @@ public class AlarmService extends Service {
     private final Runnable fade = new Runnable() {
         @Override
         public void run() {
-            if (player == null) return;
             float t = Math.min(1f, (System.currentTimeMillis() - fadeFrom) / (float) (state == TONE ? FADE_MS / 3 : FADE_MS));
             // Al cuadrado: el oído lo nota como una subida pareja.
-            float v = 0.12f + 0.88f * t * t;
+            float v = QUIET + (1 - QUIET) * t * t;
             try {
-                player.setVolume(v, v);
+                if (state == RADIO && radio != null) radio.setVolume(v);
+                if (state == TONE && player != null) player.setVolume(v, v);
             } catch (IllegalStateException ignored) {
                 return;
             }
@@ -155,68 +157,69 @@ public class AlarmService extends Service {
 
     private void radio(String url) {
         main.postDelayed(giveUp, PATIENCE_MS);
-        final MediaPlayer p = new MediaPlayer();
-        player = p;
-        p.setAudioAttributes(attrs());
-        p.setOnPreparedListener((mp) -> {
-            if (player != p) return;
-            main.removeCallbacks(giveUp);
-            startFade(p);
-            p.start();
-            changed(RADIO);
-            // Ya se oye la emisora: la vibración sobra a los pocos segundos.
-            main.postDelayed(calm, 15_000);
+        final AlarmStore.Alarm alarm = ringing;
+        radio = new AlarmRadio(this, url, AlarmStore.agent(this), new AlarmRadio.Listener() {
+            @Override
+            public void onLive() {
+                // Si ya sonaba el tono, la emisora lo releva.
+                main.removeCallbacks(giveUp);
+                stopTone();
+                AlarmStore.note(AlarmService.this, "");
+                changed(RADIO);
+                startFade();
+                main.removeCallbacks(calm);
+                main.postDelayed(calm, 15_000);
+            }
+
+            @Override
+            public void onLost() {
+                tone();
+            }
+
+            @Override
+            public void onFailed(String why) {
+                AlarmStore.note(AlarmService.this, alarm.name + ": " + why);
+            }
         });
-        p.setOnInfoListener((mp, what, extra) -> {
-            if (player != p) return false;
-            // Se cortó la señal: se le da otra oportunidad y, si no vuelve, el tono.
-            if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) main.postDelayed(giveUp, PATIENCE_MS);
-            if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) main.removeCallbacks(giveUp);
-            return false;
-        });
-        p.setOnErrorListener((mp, what, extra) -> {
-            if (player == p) tone();
-            return true;
-        });
-        // Una emisora no termina: si lo hace, se cayó.
-        p.setOnCompletionListener((mp) -> {
-            if (player == p) tone();
-        });
-        try {
-            p.setDataSource(this, Uri.parse(url));
-            p.prepareAsync();
-        } catch (Exception e) {
-            tone();
-        }
+        radio.connect();
     }
 
+    /** El tono de la app. La emisora sigue intentando conectar por detrás. */
     private void tone() {
-        silence();
+        main.removeCallbacks(giveUp);
         main.removeCallbacks(calm);
+        stopTone();
         vibrate();
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             player = MediaPlayer.create(this, R.raw.alarma, attrs(), am.generateAudioSessionId());
             if (player != null) {
                 player.setLooping(true);
-                startFade(player);
+                player.setVolume(QUIET, QUIET);
                 player.start();
             }
         } catch (RuntimeException ignored) {
             // Queda la vibración.
         }
         changed(TONE);
-        if (player != null) {
-            main.removeCallbacks(fade);
-            main.post(fade);
+        startFade();
+    }
+
+    private void stopTone() {
+        MediaPlayer p = player;
+        player = null;
+        if (p == null) return;
+        try {
+            p.release();
+        } catch (RuntimeException ignored) {
+            // Ya estaba cerrado.
         }
     }
 
-    private void startFade(MediaPlayer p) {
+    private void startFade() {
         fadeFrom = System.currentTimeMillis();
-        p.setVolume(0.12f, 0.12f);
         main.removeCallbacks(fade);
-        main.postDelayed(fade, 400);
+        main.post(fade);
     }
 
     private void vibrate() {
@@ -250,15 +253,9 @@ public class AlarmService extends Service {
     private void silence() {
         main.removeCallbacks(giveUp);
         main.removeCallbacks(fade);
-        MediaPlayer p = player;
-        player = null;
-        if (p != null) {
-            try {
-                p.release();
-            } catch (RuntimeException ignored) {
-                // Ya estaba cerrado.
-            }
-        }
+        if (radio != null) radio.close();
+        radio = null;
+        stopTone();
     }
 
     private void changed(int s) {
@@ -300,7 +297,7 @@ public class AlarmService extends Service {
     }
 
     static String describe(AlarmStore.Alarm a) {
-        if (state == TONE) return a.url.isEmpty() ? "Tono de JJMusik" : "Sin señal de " + a.name + ": suena el tono";
+        if (state == TONE) return a.url.isEmpty() ? "Tono de JJMusik" : "Buscando " + a.name + "… Mientras, el tono";
         if (state == RADIO) return "En vivo · " + a.name;
         return a.name.isEmpty() ? "Buenos días" : "Sintonizando " + a.name + "…";
     }
