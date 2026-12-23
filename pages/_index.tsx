@@ -44,6 +44,8 @@ import { AmbientStage, ambientVars, type AmbientTab } from "../components/Ambien
 import { VinylStage } from "../components/VinylStage";
 import { AboutSheet } from "../components/AboutSheet";
 import { CoverHdSheet } from "../components/CoverHd";
+import { TagSheets } from "../components/TagSheets";
+import { BackupSheet } from "../components/BackupSheet";
 import { CoverBackdrop } from "../components/CoverBackdrop";
 import { BrumaBackdrop } from "../components/BrumaBackdrop";
 import { HiResBadge } from "../components/HiResBadge";
@@ -175,6 +177,7 @@ export default function HomePage() {
   };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [radioOpen, setRadioOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const closeRadio = useCallback(() => setRadioOpen(false), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);
@@ -921,6 +924,8 @@ export default function HomePage() {
 
       <AboutSheet open={aboutOpen} onOpenChange={setAboutOpen} />
       <CoverHdSheet player={player} />
+      <TagSheets player={player} />
+      <BackupSheet player={player} open={backupOpen} onOpenChange={setBackupOpen} />
       <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />
       <MonthlySummary
         open={summary.open}
@@ -949,6 +954,10 @@ export default function HomePage() {
         onOpenSummary={() => {
           setDrawerOpen(false);
           setSummary({ open: true, month: null });
+        }}
+        onOpenBackup={() => {
+          setDrawerOpen(false);
+          setBackupOpen(true);
         }}
         onOpenRadio={() => {
           setDrawerOpen(false);

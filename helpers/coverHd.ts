@@ -69,6 +69,13 @@ export async function saveHdCover(key: string, blob: Blob, source: string): Prom
   if (old) URL.revokeObjectURL(old);
 }
 
+/** Al cambiar el álbum de una canción, su portada mejorada la acompaña. */
+export async function carryHdCover(from: string, to: string): Promise<void> {
+  const url = urls.get(from);
+  if (!url || from === to || urls.has(to)) return;
+  await saveHdCover(to, await (await fetch(url)).blob(), "copia");
+}
+
 export async function removeHdCover(key: string): Promise<void> {
   await tx("readwrite", (s) => { s.delete(key); });
   const old = urls.get(key);
@@ -90,7 +97,7 @@ export const requestCoverHd = (trackId: string) => requestListeners.forEach((f) 
 const native = Capacitor.isNativePlatform();
 const UA = "JJMusik/1.0 (reproductor de musica)";
 
-async function getJson<T>(url: string): Promise<T> {
+export async function getJson<T>(url: string): Promise<T> {
   if (native) {
     const r = await CapacitorHttp.get({ url, headers: { Accept: "application/json", "User-Agent": UA }, connectTimeout: 12000, readTimeout: 12000 });
     if (r.status < 200 || r.status >= 300) throw new Error(`http ${r.status}`);
@@ -224,6 +231,52 @@ export async function searchCovers(m: TrackMeta): Promise<CoverCandidate[]> {
 }
 
 /* ---------- Tamaño y mejora en el teléfono ---------- */
+
+/**
+ * Recorta las franjas negras de las miniaturas de YouTube (arriba y abajo) y deja la imagen
+ * cuadrada. Devuelve null si no tiene franjas claras: una portada oscura no se toca.
+ */
+export async function trimBars(blob: Blob): Promise<Blob | null> {
+  const bmp = await createImageBitmap(blob);
+  const { width: w, height: h } = bmp;
+  const probe = document.createElement("canvas");
+  const pw = Math.min(160, w);
+  const ph = Math.min(320, h);
+  probe.width = pw;
+  probe.height = ph;
+  const g = probe.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0, pw, ph);
+  const px = g.getImageData(0, 0, pw, ph).data;
+  /** Parte de la fila que no es negra. */
+  const lit = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < pw; x++) {
+      const i = (y * pw + x) * 4;
+      if (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11 > 11) n++;
+    }
+    return n / pw;
+  };
+  let top = 0;
+  while (top < ph / 2 && lit(top) < 0.03) top++;
+  let bottom = 0;
+  while (bottom < ph / 2 && lit(ph - 1 - bottom) < 0.03) bottom++;
+  const inside = Math.min(ph - 1, top + 3);
+  const insideB = Math.max(0, ph - 1 - bottom - 3);
+  const ok =
+    top > ph * 0.05 && bottom > ph * 0.05 && Math.abs(top - bottom) < ph * 0.05 && top + bottom < ph * 0.7 && lit(inside) > 0.6 && lit(insideB) > 0.6;
+  if (!ok) {
+    bmp.close();
+    return null;
+  }
+  const y0 = Math.ceil(((top + 1) / ph) * h);
+  const y1 = Math.floor(((ph - bottom - 1) / ph) * h);
+  const side = Math.min(w, y1 - y0);
+  const c = document.createElement("canvas");
+  c.width = c.height = side;
+  c.getContext("2d")!.drawImage(bmp, (w - side) / 2, y0 + (y1 - y0 - side) / 2, side, side, 0, 0, side, side);
+  bmp.close();
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("canvas"))), "image/jpeg", 0.92));
+}
 
 export function imageSize(src: string): Promise<{ w: number; h: number }> {
   return new Promise((resolve, reject) => {

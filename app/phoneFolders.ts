@@ -53,6 +53,7 @@ interface FoldersPlugin {
   scan(o: { uri: string }): Promise<{ name: string; files: ScanFile[] }>;
   meta(o: { uri: string; art?: string }): Promise<NativeMeta>;
   readText(o: { uri: string }): Promise<{ text: string }>;
+  saveText(o: { name: string; mime: string; text: string }): Promise<{ saved: boolean; name?: string }>;
 }
 
 const Folders = registerPlugin<FoldersPlugin>("Folders");
@@ -62,6 +63,21 @@ export interface FolderPlayerApi {
   tracks: Track[];
   addExternalTracks: (items: ExternalTrack[]) => number;
   removeTracks: (ids: string[]) => void;
+}
+
+/**
+ * Guarda un texto como archivo: en Android pregunta dónde (Descargas, Drive…); en el navegador
+ * lo descarga. Devuelve false si se canceló.
+ */
+export async function saveTextFile(name: string, text: string, mime = "application/json"): Promise<boolean> {
+  if (hasPhoneFolders()) return (await Folders.saveText({ name, mime, text })).saved;
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return true;
 }
 
 export const hasPhoneFolders = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";

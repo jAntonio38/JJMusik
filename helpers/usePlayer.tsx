@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isSortMode, sortTracks, type SortMode } from "./sortTracks";
 import { readTrackMeta, META_VERSION, type TrackMeta } from "./readTrackMeta";
 import { trackStore } from "./trackStore";
-import { albumKey, hdCoverUrl, loadHdCovers, removeHdCover, saveHdCover } from "./coverHd";
+import { albumKey, carryHdCover, hdCoverUrl, loadHdCovers, removeHdCover, saveHdCover } from "./coverHd";
+import { putEdits, tagsOf, sameTags, withEdit, type Tags } from "./tagEdits";
+import { place, readPending, restoreHistory, savePending, toPending, matchSongs, type Backup, type Placed } from "./backup";
+import { mergeRecent } from "./radioRecent";
 import { toast } from "./toast";
 import { canNativeDecode, decodeErrorText, forgetDecoded, nativePlayableUrl, needsNativeDecode, rememberNative } from "../app/nativeDecode";
 import { fetchLyrics } from "./fetchLyrics";
@@ -11,7 +14,7 @@ import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps } from "./vizSync";
 import { crumb } from "../app/diagnostics";
-import { addListenPlay, addListenSeconds, clearHistory, saveHistory } from "./listenHistory";
+import { addListenPlay, addListenSeconds, clearHistory, renameInHistory, saveHistory } from "./listenHistory";
 
 export interface Track {
   id: string;
@@ -23,6 +26,8 @@ export interface Track {
    * (entonces `file` es un archivo vacío que solo guarda el nombre).
    */
   src?: string;
+  /** Etiquetas del archivo, si el usuario las cambió en JJMusik (`meta` lleva las nuevas). */
+  original?: Tags;
 }
 
 /** Lo que llega de fuera ya leído (p. ej. una carpeta del teléfono). */
@@ -202,13 +207,22 @@ function loadPlaylists(): Playlist[] {
   }
 }
 
-const makeTrack = (file: File, meta: TrackMeta, id?: string, src?: string): Track => ({
-  id: id ?? `${file.name}-${file.size}-${file.lastModified}`,
-  file,
-  meta,
-  coverUrl: hdCoverUrl(meta) ?? (meta.cover ? URL.createObjectURL(meta.cover) : undefined),
-  ...(src ? { src } : {}),
-});
+/** `raw` son las etiquetas del archivo; aquí se les ponen encima las que cambió el usuario. */
+const makeTrack = (file: File, raw: TrackMeta, given?: string, src?: string): Track => {
+  const id = given ?? `${file.name}-${file.size}-${file.lastModified}`;
+  const { meta, original } = withEdit(id, raw);
+  return {
+    id,
+    file,
+    meta,
+    coverUrl: hdCoverUrl(meta) ?? (meta.cover ? URL.createObjectURL(meta.cover) : undefined),
+    ...(src ? { src } : {}),
+    ...(original ? { original } : {}),
+  };
+};
+
+/** Lo que se guarda en la biblioteca: siempre con las etiquetas del archivo, no las editadas. */
+const rawMeta = (t: Track, meta = t.meta): TrackMeta => (t.original ? { ...meta, ...t.original } : meta);
 
 /** Dirección para reproducir una canción: la de su carpeta o una temporal del archivo. */
 const playUrl = (track: Track) => track.src ?? URL.createObjectURL(track.file);
@@ -1326,7 +1340,7 @@ export function usePlayer() {
           folder: old.meta.folder,
           addedAt: old.meta.addedAt ?? Date.now() - (all.length - idx) * 60_000,
         };
-        setTracks((prev) => prev.map((t) => (t.id === s.id ? { ...t, meta } : t)));
+        setTracks((prev) => prev.map((t) => (t.id === s.id ? { ...t, ...withEdit(s.id, meta) } : t)));
         trackStore.updateMeta(s.id, meta).catch(() => undefined);
       }
     })();
@@ -1354,8 +1368,109 @@ export function usePlayer() {
     if (!track) return;
     const meta = { ...track.meta, lyrics };
     setTracks((prev) => prev.map((t) => (t.id === id ? { ...t, meta } : t)));
-    trackStore.updateMeta(id, meta).catch(() => undefined);
+    trackStore.updateMeta(id, rawMeta(track, meta)).catch(() => undefined);
   }, []);
+
+  // ---- Editar etiquetas (solo en JJMusik; `null` = volver a las del archivo)
+  const editTags = useCallback(
+    async (changes: { id: string; tags: Tags | null; cover?: Blob; coverSource?: string }[]): Promise<boolean> => {
+      const next = new Map<string, Track>();
+      const store: [string, Tags | null][] = [];
+      for (const c of changes) {
+        const t = tracksRef.current.find((x) => x.id === c.id);
+        if (!t) continue;
+        const file = t.original ?? tagsOf(t.meta);
+        const tags = c.tags && !sameTags(c.tags, file) ? c.tags : null;
+        store.push([t.id, tags]);
+        const meta: TrackMeta = { ...t.meta, ...file, ...(tags ?? {}) };
+        const from = albumKey(t.meta);
+        const to = albumKey(meta);
+        try {
+          if (c.cover) await saveHdCover(to, c.cover, c.coverSource ?? "");
+          else await carryHdCover(from, to);
+        } catch {
+          // La portada no se pudo guardar; las etiquetas sí.
+        }
+        const { original: _, ...rest } = t;
+        next.set(t.id, { ...rest, meta, ...(tags ? { original: file } : {}) });
+        const s = statsRef.current.tracks[t.id];
+        if (s) Object.assign(s, { title: meta.title, artist: meta.artist, album: meta.album });
+        renameInHistory(t.id, meta);
+      }
+      if (!next.size) return true;
+      const ok = putEdits(store);
+      const keys = new Set([...next.values()].map((t) => albumKey(t.meta)));
+      const apply = (t: Track): Track => {
+        const n = next.get(t.id) ?? t;
+        // Una portada nueva se ve en todas las canciones de ese álbum.
+        if (n === t && !keys.has(albumKey(t.meta))) return t;
+        const hd = hdCoverUrl(n.meta);
+        if (hd) return hd === n.coverUrl ? n : { ...n, coverUrl: hd };
+        return hdCoverUrl(t.meta) === t.coverUrl && t.coverUrl
+          ? { ...n, coverUrl: n.meta.cover ? URL.createObjectURL(n.meta.cover) : undefined }
+          : n;
+      };
+      tracksRef.current = tracksRef.current.map(apply);
+      setTracks((prev) => prev.map(apply));
+      flushStats();
+      return ok;
+    },
+    [flushStats],
+  );
+
+  // ---- Copia de seguridad
+  const applyPlaced = useCallback(
+    (r: Placed) => {
+      setFavorites(r.favorites);
+      setPlaylists(r.playlists);
+      setRatings(r.ratings);
+      for (const [id, t] of r.plays) {
+        const s = statsRef.current.tracks;
+        const mine = s[id];
+        s[id] = mine ? { ...mine, plays: Math.max(mine.plays, t.plays), seconds: Math.max(mine.seconds, t.seconds), last: Math.max(mine.last, t.last) } : t;
+      }
+      savePending(r.pending);
+      // Lo que el usuario ya editó aquí manda sobre la copia.
+      const tags = r.tags.filter(([id]) => !tracksRef.current.find((x) => x.id === id)?.original);
+      if (tags.length) void editTags(tags.map(([id, t]) => ({ id, tags: t })));
+      else flushStats();
+    },
+    [editTags, flushStats],
+  );
+  const favoritesRef = useRef(favorites);
+  favoritesRef.current = favorites;
+  const ratingsRef = useRef(ratings);
+  ratingsRef.current = ratings;
+
+  /** Suma una copia de seguridad a lo que ya hay. */
+  const importBackup = useCallback(
+    (b: Backup) => {
+      const now = { favorites: favoritesRef.current, playlists: playlistsRef.current, ratings: ratingsRef.current };
+      const r = place(toPending(b), tracksRef.current, now);
+      const st = statsRef.current;
+      st.since = Math.min(st.since, b.stats.since || st.since);
+      for (const [k, n] of Object.entries(b.stats.days)) st.days[k] = Math.max(st.days[k] ?? 0, n);
+      restoreHistory(b, matchSongs(b.songs, Object.keys(b.songs), tracksRef.current));
+      setSavedStations((prev) => [...prev, ...b.stations.filter((s) => !prev.some((x) => x.id === s.id))]);
+      mergeRecent(b.recentStations);
+      applyPlaced(r);
+      return { found: r.found, missing: r.missing };
+    },
+    [applyPlaced],
+  );
+
+  // En un teléfono nuevo la copia puede llegar antes que la música: lo que falte se coloca
+  // solo cuando aparezcan sus canciones.
+  useEffect(() => {
+    if (!ready || tracks.length === 0) return;
+    const timer = window.setTimeout(() => {
+      const p = readPending();
+      if (!p) return;
+      const r = place(p, tracksRef.current, { favorites: favoritesRef.current, playlists: playlistsRef.current, ratings: ratingsRef.current });
+      if (r.fresh) applyPlaced(r);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [ready, tracks.length, applyPlaced]);
 
   const loadLrcFile = useCallback(
     async (id: string, file: File) => {
@@ -1629,7 +1744,7 @@ export function usePlayer() {
     setTracks((prev) => [...prev, ...fresh]);
     for (const t of fresh) {
       const order = orderRef.current++;
-      trackStore.put({ id: t.id, order, file: t.file, meta: t.meta, src: t.src }).catch(() => undefined);
+      trackStore.put({ id: t.id, order, file: t.file, meta: rawMeta(t), src: t.src }).catch(() => undefined);
     }
     return fresh.length;
   }, []);
@@ -1755,15 +1870,19 @@ export function usePlayer() {
     const tick = () => {
       const left = (sleepEnd - Date.now()) / 1000;
       if (left <= 0) {
+        const onRadio = !!radio.getAttribute("src") && !radio.paused;
         audio.pause();
+        if (onRadio) radio.pause();
         audio.volume = volumeRef.current;
+        radio.volume = volumeRef.current;
         setSleepEnd(null);
-        toast("Temporizador terminado: música en pausa");
+        toast(onRadio ? "Temporizador terminado: radio en pausa" : "Temporizador terminado: música en pausa");
         return;
       }
       setSleepLeft(Math.ceil(left));
       if (left <= FADE_SECONDS) {
         audio.volume = volumeRef.current * (left / FADE_SECONDS);
+        radio.volume = audio.volume;
       }
     };
     tick();
@@ -1771,8 +1890,9 @@ export function usePlayer() {
     return () => {
       window.clearInterval(timer);
       audio.volume = volumeRef.current;
+      radio.volume = volumeRef.current;
     };
-  }, [sleepEnd, audio]);
+  }, [sleepEnd, audio, radio]);
 
   // ---- Media Session (lock screen / headset controls)
   const current = tracks.find((t) => t.id === currentId) ?? null;
@@ -1944,6 +2064,8 @@ export function usePlayer() {
   return {
     tracks,
     setAlbumCover,
+    editTags,
+    importBackup,
     queue,
     playOrder,
     playlists,

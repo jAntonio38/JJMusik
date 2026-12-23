@@ -152,6 +152,59 @@ export function getMonth(key: string): MonthData | null {
   return load().months[key] ?? null;
 }
 
+/** Al editar las etiquetas, el resumen del mes también usa el nombre nuevo. */
+export function renameInHistory(id: string, info: ListenInfo) {
+  for (const m of Object.values(load().months)) {
+    const e = m.tracks[id];
+    if (!e) continue;
+    e.title = info.title;
+    e.artist = info.artist;
+    e.album = info.album ?? "";
+    if (info.genre) e.genre = info.genre;
+    dirty = true;
+  }
+}
+
+/** Historial completo, para la copia de seguridad. */
+export const exportHistory = (): Record<string, MonthData> => structuredClone(load().months);
+
+/**
+ * Suma un historial guardado sin contar dos veces lo que ya está: por canción se queda el
+ * número mayor. `idOf` traduce los ids de la copia a los de este teléfono.
+ */
+export function mergeHistory(months: Record<string, MonthData>, idOf: (id: string) => string) {
+  const h = load();
+  for (const [k, from] of Object.entries(months)) {
+    if (!/^\d{4}-\d{2}$/.test(k) || !from || typeof from !== "object" || !from.tracks) continue;
+    const to = h.months[k] ?? (h.months[k] = emptyMonth());
+    for (const [id, t] of Object.entries(from.tracks)) {
+      const key = idOf(id);
+      const cur = to.tracks[key];
+      if (cur) {
+        cur.plays = Math.max(cur.plays, Number(t.plays) || 0);
+        cur.seconds = Math.max(cur.seconds, Number(t.seconds) || 0);
+      } else {
+        to.tracks[key] = {
+          plays: Number(t.plays) || 0,
+          seconds: Number(t.seconds) || 0,
+          title: String(t.title ?? ""),
+          artist: String(t.artist ?? ""),
+          album: String(t.album ?? ""),
+          ...(t.genre ? { genre: String(t.genre) } : {}),
+        };
+      }
+    }
+    to.seconds = Math.max(to.seconds, Number(from.seconds) || 0);
+    to.plays = Math.max(to.plays, Number(from.plays) || 0);
+    const top = (a: number[], b: unknown, n: number) =>
+      Array.from({ length: n }, (_, i) => Math.max(Number(a?.[i]) || 0, Number((b as number[] | undefined)?.[i]) || 0));
+    to.hours = top(to.hours, from.hours, 24);
+    to.weekdays = top(to.weekdays, from.weekdays, 7);
+  }
+  dirty = true;
+  saveHistory();
+}
+
 export function clearHistory() {
   data = { v: 1, months: {} };
   dirty = true;

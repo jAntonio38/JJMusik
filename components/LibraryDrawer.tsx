@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useProfile } from "../helpers/profile";
 import { getMonth, monthKey, monthName } from "../helpers/listenHistory";
 import {
+  ArchiveRestore,
   ArrowUpDown,
   CalendarDays,
   Check,
@@ -31,6 +32,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trophy,
+  WandSparkles,
   X,
 } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from "./Sheet";
@@ -42,6 +44,8 @@ import { hasPhoneFolders } from "../app/phoneFolders";
 import type { Player, Track } from "../helpers/usePlayer";
 import { useSongMenu, type GoTo, type SongMenuExtra } from "./SongMenu";
 import { useLongPress } from "../helpers/useLongPress";
+import { AlphaIndex, firstOfLetter } from "./AlphaIndex";
+import { findSuspects, requestNameFix } from "../helpers/tagRequests";
 import styles from "./LibraryDrawer.module.css";
 
 type Cat =
@@ -101,6 +105,8 @@ const CAT_GROUPS: { title: string; ids: Cat[] }[] = [
 const fmtMinutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim());
 
 const LONG_TRACK_SECONDS = 8 * 60;
+/** Con menos canciones el índice A–Z no ayuda. */
+const INDEX_FROM = 25;
 
 const GROUP_INFO: Record<GroupCat, { none: string; of: (t: Track) => string | undefined }> = {
   folders: { none: "Sin carpeta", of: (t) => t.meta.folder },
@@ -179,6 +185,8 @@ interface Props {
   /** Cambiar el nombre del perfil. */
   onEditName: () => void;
   onOpenRadio: () => void;
+  /** Copia de seguridad. */
+  onOpenBackup: () => void;
 }
 
 export const LibraryDrawer = ({
@@ -192,6 +200,7 @@ export const LibraryDrawer = ({
   onOpenSummary,
   onEditName,
   onOpenRadio,
+  onOpenBackup,
 }: Props) => {
   const profile = useProfile();
   // statsTick: se actualiza mientras escuchas.
@@ -212,8 +221,22 @@ export const LibraryDrawer = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump?.n]);
   const view = stack[stack.length - 1];
-  const push = (v: View) => setStack((s) => [...s, v]);
+  // Cada sección recuerda por dónde iba al volver a ella.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const spots = useRef<number[]>([]);
+  const push = (v: View) => {
+    spots.current[stack.length - 1] = bodyRef.current?.scrollTop ?? 0;
+    setStack((s) => [...s, v]);
+  };
   const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  const seen = useRef(1);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (el) el.scrollTop = stack.length < seen.current ? (spots.current[stack.length - 1] ?? 0) : 0;
+    seen.current = stack.length;
+  }, [stack.length]);
+  // Letras del índice de la lista que se ve (vacío: sin índice).
+  let letters: Set<string> = new Set();
 
   // Botón "atrás" de Android: primero vuelve a la sección anterior; en el inicio, cierra el menú.
   const depth = stack.length;
@@ -274,6 +297,8 @@ export const LibraryDrawer = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracks, ratings, stats, statsTick]);
 
+  const suspects = useMemo(() => (open ? findSuspects(tracks) : []), [open, tracks]);
+
   const queuePos = current ? queue.findIndex((t) => t.id === current.id) + 1 : 0;
 
   const countFor = (cat: Cat): string | null => {
@@ -320,10 +345,14 @@ export const LibraryDrawer = ({
     name: string,
     extra?: (t: Track) => React.ReactNode,
     menuExtra?: (t: Track) => SongMenuExtra | undefined,
+    /** Texto por el que está ordenada, para el índice A–Z. */
+    alpha?: (t: Track) => string,
   ) => {
     const ids = list.map((t) => t.id);
     if (list.length === 0) return <p className={styles.empty}>No hay canciones aquí todavía.</p>;
     const total = list.reduce((a, t) => a + (t.meta.duration || 0), 0);
+    const marks = alpha && list.length >= INDEX_FROM ? firstOfLetter(list, alpha) : null;
+    if (marks) letters = new Set(marks.values());
     return (
       <>
         <div className={styles.playRow}>
@@ -339,7 +368,7 @@ export const LibraryDrawer = ({
         </div>
         <ul className={styles.songs}>
           {list.map((t) => (
-            <li key={t.id}>
+            <li key={t.id} data-letra={marks?.get(t)}>
               <button
                 type="button"
                 className={`${styles.song} ${current?.id === t.id ? styles.songOn : ""}`}
@@ -347,7 +376,7 @@ export const LibraryDrawer = ({
                 onClick={() => play(ids, t.id, name)}
               >
                 <span className={styles.thumb}>
-                  {t.coverUrl ? <img src={t.coverUrl} alt="" /> : <Music size={16} />}
+                  {t.coverUrl ? <img src={t.coverUrl} alt="" loading="lazy" decoding="async" /> : <Music size={16} />}
                 </span>
                 <span className={styles.songText}>
                   <span className={styles.songTitle}>{t.meta.title}</span>
@@ -373,6 +402,8 @@ export const LibraryDrawer = ({
       return <p className={styles.empty}>Tu biblioteca está vacía.</p>;
     }
     const albumLike = cat === "albums";
+    const marks = cat !== "folders" && cat !== "years" && groups.length >= INDEX_FROM ? firstOfLetter(groups, (g) => g.name) : null;
+    if (marks) letters = new Set(marks.values());
     return (
       <>
         {cat === "folders" && phone && <PhoneFolderList api={() => player} />}
@@ -384,7 +415,7 @@ export const LibraryDrawer = ({
         )}
         <ul className={albumLike ? styles.albumGrid : styles.groups}>
           {groups.map((g) => (
-            <li key={g.key}>
+            <li key={g.key} data-letra={marks?.get(g)}>
               <button
                 type="button"
                 className={albumLike ? styles.album : styles.group}
@@ -602,6 +633,28 @@ export const LibraryDrawer = ({
           </ul>
         </section>
       ))}
+      <section className={styles.catSection}>
+        <h3 className={styles.catHead}>Herramientas</h3>
+        <ul className={styles.tiles}>
+          <li>
+            <button type="button" className={styles.tile} style={{ "--cat": "#a06bd6" } as React.CSSProperties} onClick={() => requestNameFix(null)}>
+              <span className={styles.tileIcon}><WandSparkles size={20} /></span>
+              <span className={styles.tileText}>
+                <span className={styles.tileLabel}>Arreglar nombres</span>
+                {suspects.length > 0 && <span className={styles.tileCount}>{suspects.length}</span>}
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className={styles.tile} style={{ "--cat": "#4c8fd6" } as React.CSSProperties} onClick={onOpenBackup}>
+              <span className={styles.tileIcon}><ArchiveRestore size={20} /></span>
+              <span className={styles.tileText}>
+                <span className={styles.tileLabel}>Copia de seguridad</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </section>
       </>
     );
   } else if (view.kind === "cat") {
@@ -631,7 +684,28 @@ export const LibraryDrawer = ({
                 </PopoverContent>
               </Popover>
             </div>
-            {renderSongList(sortedAll, "Todas las canciones")}
+            {suspects.length > 0 && (
+              <button type="button" className={styles.fixRow} onClick={() => requestNameFix(null)}>
+                <WandSparkles size={18} />
+                <span>
+                  {suspects.length} {suspects.length === 1 ? "canción con nombre" : "canciones con nombres"} de YouTube
+                </span>
+                <b>Revisar</b>
+              </button>
+            )}
+            {renderSongList(
+              sortedAll,
+              "Todas las canciones",
+              undefined,
+              undefined,
+              player.sortMode === "title"
+                ? (t) => t.meta.title
+                : player.sortMode === "artist"
+                  ? (t) => t.meta.artist
+                  : player.sortMode === "album"
+                    ? (t) => t.meta.album
+                    : undefined,
+            )}
           </>
         );
         break;
@@ -724,13 +798,18 @@ export const LibraryDrawer = ({
               <ChevronLeft size={22} />
             </button>
           )}
-          <SheetTitle className={styles.title}>{title}</SheetTitle>
+          <SheetTitle className={`${styles.title} ${stack.length > 1 ? styles.titleSmall : ""}`}>{title}</SheetTitle>
           <SheetDescription className={styles.srOnly}>Explora tu música por secciones</SheetDescription>
           <SheetClose className={styles.close} aria-label="Cerrar menú">
             <X size={20} />
           </SheetClose>
         </div>
-        <div className={styles.body}>{body}</div>
+        <div className={styles.area}>
+          <div ref={bodyRef} className={`${styles.body} ${letters.size ? styles.withIndex : ""}`}>
+            {body}
+          </div>
+          {letters.size > 0 && <AlphaIndex has={letters} box={bodyRef} />}
+        </div>
       </SheetContent>
     </Sheet>
   );

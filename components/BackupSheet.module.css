@@ -1,0 +1,30 @@
+.sheet {
+  height: auto !important;
+  max-height: min(88dvh, 720px) !important;
+  gap: var(--spacing-3);
+  padding: 8px var(--spacing-4) calc(var(--safe-bottom, 0px) + var(--spacing-6)) !important;
+  border-top-left-radius: 22px !important;
+  border-top-right-radius: 22px !important;
+}
+.sheet > * { flex-shrink: 0; }
+@media (min-width: 700px) {
+  .sheet { width: 520px; margin: 0 auto; }
+}
+.grab { width: 40px; height: 4px; margin: 0 auto 4px; border-radius: 999px; background: var(--muted-foreground); opacity: 0.35; }
+.close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: none; border-radius: 50%; background: var(--muted); color: var(--foreground); cursor: pointer; }
+.title { margin: 0; padding-right: 3rem; font-family: var(--font-family-display); font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+.text { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--muted-foreground); }
+.main, .second { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 3.1rem; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; }
+.main { border: none; background: var(--signal-gradient); color: var(--on-signal); }
+.second { border: 1px solid var(--border); background: none; color: var(--foreground); }
+.main:disabled { opacity: 0.6; }
+.note { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--muted-foreground); }
+.list { list-style: none; margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; border-radius: 18px; background: color-mix(in srgb, var(--foreground) 6%, transparent); font-weight: 600; }
+.list li { display: flex; align-items: center; gap: 9px; }
+.list svg { flex: none; color: var(--primary); }
+.opt { display: flex; align-items: flex-start; gap: 12px; padding: 4px 2px; cursor: pointer; }
+.opt input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--primary); }
+.opt span { display: flex; flex-direction: column; font-weight: 600; }
+.opt small { font-weight: 400; color: var(--muted-foreground); }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

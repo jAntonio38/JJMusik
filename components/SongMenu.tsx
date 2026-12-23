@@ -14,15 +14,18 @@ import {
   MoreHorizontal,
   Mic,
   Music,
+  Pencil,
   Play,
   Plus,
   Check,
   Shuffle,
   Trash2,
+  WandSparkles,
   X,
 } from "lucide-react";
 import { toast } from "../helpers/toast";
 import { requestCoverHd } from "../helpers/coverHd";
+import { requestNameFix, requestTagEdit } from "../helpers/tagRequests";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { StarRating } from "./StarRating";
 import type { Player, Track } from "../helpers/usePlayer";
@@ -266,6 +269,30 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
                         </button>
                       </li>
                     )}
+                    <li>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        onClick={() => {
+                          close();
+                          requestTagEdit(track.id);
+                        }}
+                      >
+                        <Pencil size={18} /> Editar etiquetas
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        onClick={() => {
+                          close();
+                          requestNameFix([track.id]);
+                        }}
+                      >
+                        <WandSparkles size={18} /> Arreglar nombre (YouTube)
+                      </button>
+                    </li>
                     <li>
                       <button
                         type="button"

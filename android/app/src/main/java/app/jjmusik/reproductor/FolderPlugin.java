@@ -26,6 +26,7 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.regex.Pattern;
@@ -131,6 +132,52 @@ public class FolderPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("uri", tree.toString());
         ret.put("name", name);
+        call.resolve(ret);
+    }
+
+    // ---------- guardar un archivo de texto (copia de seguridad) donde el usuario elija
+
+    @PluginMethod
+    public void saveText(PluginCall call) {
+        if (call.getString("text") == null) {
+            call.reject("Falta el contenido");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(call.getString("mime", "application/json"));
+        intent.putExtra(Intent.EXTRA_TITLE, call.getString("name", "JJMusik.json"));
+        try {
+            startActivityForResult(call, intent, "textSaved");
+        } catch (android.content.ActivityNotFoundException e) {
+            call.reject("Este teléfono no tiene un selector de archivos");
+        }
+    }
+
+    @ActivityCallback
+    private void textSaved(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject ret = new JSObject();
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            ret.put("saved", false);
+            call.resolve(ret);
+            return;
+        }
+        Uri uri = data.getData();
+        byte[] bytes = call.getString("text", "").getBytes(StandardCharsets.UTF_8);
+        // "wt": si se eligió un archivo que ya existía, se vacía antes (si no, quedarían restos).
+        try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) throw new java.io.IOException("sin acceso");
+            out.write(bytes);
+            out.flush();
+        } catch (Exception e) {
+            call.reject("No se pudo guardar el archivo");
+            return;
+        }
+        String name = displayName(uri);
+        ret.put("saved", true);
+        ret.put("name", name == null ? "" : name);
         call.resolve(ret);
     }
 

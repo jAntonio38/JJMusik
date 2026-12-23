@@ -1,11 +1,22 @@
 /* En el móvil no ocupa toda la pantalla: queda una franja a la derecha para tocar y cerrar. */
-.sheet { padding: 0; gap: 0; width: 86vw; max-width: 420px; background: var(--sidebar); color: var(--sidebar-foreground); overscroll-behavior: contain; }
-.head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--spacing-2); min-height: 4.5rem; padding: calc(var(--safe-top) + var(--spacing-4)) var(--spacing-3) var(--spacing-3) var(--spacing-4); background: color-mix(in srgb, var(--sidebar) 88%, transparent); backdrop-filter: blur(14px); }
+.sheet { padding: 0; gap: 0; width: 86vw; max-width: 420px; background: var(--sidebar); color: var(--sidebar-foreground); overscroll-behavior: contain; overflow: hidden; }
+.head { flex: none; position: relative; z-index: 2; display: flex; align-items: center; gap: var(--spacing-2); min-height: 4.5rem; padding: calc(var(--safe-top) + var(--spacing-4)) var(--spacing-3) var(--spacing-3) var(--spacing-4); background: var(--sidebar); }
 .title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-family-display); font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--foreground); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Dentro de una sección el nombre se lee entero, en dos renglones si hace falta. */
+.titleSmall { font-size: 1.32rem; letter-spacing: -0.02em; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .back { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: none; border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); cursor: pointer; }
 .back:hover { background: color-mix(in srgb, var(--primary) 18%, var(--muted)); }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.body { flex: 1; display: flex; flex-direction: column; gap: var(--spacing-3); padding: 0 var(--spacing-3) calc(var(--safe-bottom) + var(--spacing-8)); }
+.area { position: relative; flex: 1; min-height: 0; display: flex; }
+.body { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--spacing-3); padding: 2px var(--spacing-3) calc(var(--safe-bottom) + var(--spacing-8)); }
+.body > * { flex-shrink: 0; }
+/* Espacio para la columna de letras. */
+.withIndex { padding-right: 34px; scrollbar-width: none; }
+.withIndex::-webkit-scrollbar { display: none; }
+.songs > li { content-visibility: auto; contain-intrinsic-size: auto 60px; }
+.fixRow { display: flex; align-items: center; gap: 10px; margin: 0 var(--spacing-2); padding: 11px 14px; border: none; border-radius: 14px; background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--foreground); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.fixRow svg, .fixRow b { flex: none; color: var(--primary); }
+.fixRow span { flex: 1; min-width: 0; }
 .close { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: none; border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); cursor: pointer; }
 .close:hover { background: color-mix(in srgb, var(--primary) 18%, var(--muted)); }
 
