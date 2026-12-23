@@ -28,8 +28,6 @@ import {
 import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
 import { WaveProgress } from "../components/WaveProgress";
-import { VolumeButton } from "../components/VolumeButton";
-import { Popover, PopoverContent, PopoverTrigger } from "../components/Popover";
 import { Visualizer, type VisualizerMode } from "../components/Visualizer";
 import { VisualizerPanel, VIZ_MODES } from "../components/VisualizerPanel";
 import { LyricsPanel } from "../components/LyricsPanel";
@@ -58,12 +56,15 @@ import { WelcomeScreen } from "../components/WelcomeScreen";
 import { MonthlySummary } from "../components/MonthlySummary";
 import { useProfile } from "../helpers/profile";
 import { summaryToAnnounce } from "../helpers/listenHistory";
-import { usePlayer, CROSSFADE_OPTIONS, type Track } from "../helpers/usePlayer";
+import { usePlayer, type Track } from "../helpers/usePlayer";
 import { useCoverSwipe } from "../helpers/useCoverSwipe";
 import { collectDroppedFiles } from "../helpers/collectDroppedFiles";
 import { getCoverColors, getCoverPalette, type CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
 import { addPhoneFolder, hasPhoneFolders, syncPhoneFolders } from "../app/phoneFolders";
+import { ControlDock } from "../components/ControlDock";
+import { cardVars } from "../helpers/coverCard";
+import card from "../components/CoverCard.module.css";
 import styles from "./_index.module.css";
 
 // El mapa pesa: se carga solo al abrir la radio.
@@ -81,16 +82,12 @@ const SIDE_TABS: { id: SideTab; label: string; icon: React.ReactNode }[] = [
 
 const DESIGN_IDS: PlayerDesign[] = ["classic", "ambient", "vinyl", "cassette", "minimal"];
 
-const RATES = [0.75, 1, 1.25, 1.5, 2];
-
-
-const SLEEP_OPTIONS: { label: string; value: number | "track" }[] = [
-  { label: "15 minutos", value: 15 },
-  { label: "30 minutos", value: 30 },
-  { label: "45 minutos", value: 45 },
-  { label: "1 hora", value: 60 },
-  { label: "Al terminar la canción", value: "track" },
-];
+/** El logo y la lupa brillan a la vez, aunque aparezcan en momentos distintos. */
+const glowInStep = (el: HTMLElement | null) => {
+  requestAnimationFrame(() => {
+    for (const a of el?.getAnimations?.() ?? []) a.startTime = 0;
+  });
+};
 
 const fmtTime = (s: number) => {
   if (!Number.isFinite(s) || s < 0) return "0:00";
@@ -487,15 +484,29 @@ export default function HomePage() {
               aria-label="JJMusik: versión e información de la app"
               onClick={() => setAboutOpen(true)}
             >
-              <span className={styles.jj} aria-hidden="true">JJ</span>
+              <span className={styles.jj} ref={glowInStep} aria-hidden="true">JJ</span>
               <span className={styles.musik} aria-hidden="true">Musik</span>
             </button>
           </h1>
         </div>
         <div className={styles.headerActions}>
           {!empty && (
-            <Button variant="ghost" size="icon-md" aria-label="Buscar canciones" onClick={openSearch}>
-              <Search size={18} />
+            <Button
+              variant="ghost"
+              size="icon-md"
+              className={styles.searchBtn}
+              aria-label="Buscar canciones"
+              onClick={openSearch}
+            >
+              <svg width="0" height="0" aria-hidden="true" className={styles.defs}>
+                <linearGradient id="jj-lupa" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="color-mix(in srgb, var(--primary) 62%, var(--foreground))" />
+                  <stop offset="1" stopColor="color-mix(in srgb, var(--accent) 48%, var(--foreground))" />
+                </linearGradient>
+              </svg>
+              <span className={styles.lens} ref={glowInStep}>
+                <Search size={23} stroke="url(#jj-lupa)" strokeWidth={2.8} />
+              </span>
             </Button>
           )}
           <Button
@@ -505,7 +516,7 @@ export default function HomePage() {
             aria-label="Abrir radio"
             onClick={() => setRadioOpen(true)}
           >
-            <Radio size={19} />
+            <Radio size={21} />
           </Button>
           <ThemePicker theme={theme} onTheme={setTheme} />
           <DesignPicker design={design} onDesign={setDesign} />
@@ -550,9 +561,10 @@ export default function HomePage() {
             style={ambient ? { ...stageStyle, ...ambientVars(palette) } : stageStyle}
           >
             {design === "vinyl" ? (
-              <VinylStage player={player} palette={palette} onInfo={openInfo} onTab={openTab} />
+              <VinylStage onEq={() => setEqOpen(true)} player={player} palette={palette} onInfo={openInfo} onTab={openTab} />
             ) : ambient ? (
               <AmbientStage
+                onEq={() => setEqOpen(true)}
                 player={player}
                 palette={palette}
                 onInfo={openInfo}
@@ -703,133 +715,14 @@ export default function HomePage() {
             </>
             )}
 
-            <div className={`${styles.extras} ${ambient ? styles.extrasAmbient : ""}`}>
-              <div className={styles.extraBtns}>
-                {!ambient && (
-                  <VolumeButton volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
-                )}
-                {!ambient && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    shape="pill"
-                    aria-label="Lista en reproducción"
-                    onClick={() => setQueueOpen(true)}
-                  >
-                    <ListMusic size={16} />
-                  </Button>
-                )}
-                {!ambient && current && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    shape="pill"
-                    aria-label={isFav ? "Quitar de favoritas" : "Añadir a favoritas"}
-                    aria-pressed={isFav}
-                    className={isFav ? styles.fav : ""}
-                    onClick={() => player.toggleFavorite(current.id)}
-                  >
-                    <Heart size={16} fill={isFav ? "currentColor" : "none"} />
-                  </Button>
-                )}
-                {!ambient && current && <SongMenuButton track={current} size={16} />}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={styles.mono}
-                  onClick={() =>
-                    player.setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])
-                  }
-                  aria-label="Velocidad"
-                >
-                  {rate}×
-                </Button>
-
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label="Temporizador para dormir"
-                      className={sleepActive ? styles.active : ""}
-                    >
-                      <Timer size={16} />
-                      {sleepActive && (
-                        <span className={styles.mono}>
-                          {sleepAtTrackEnd ? "fin" : fmtTime(sleepLeft)}
-                        </span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className={styles.pop}>
-                    <strong>Apagar la música en…</strong>
-                    {SLEEP_OPTIONS.map((o) => (
-                      <button
-                        key={o.label}
-                        type="button"
-                        className={styles.popItem}
-                        onClick={() => player.setSleep(o.value)}
-                      >
-                        {o.label}
-                      </button>
-                    ))}
-                    {sleepActive && (
-                      <Button variant="outline" size="sm" onClick={() => player.setSleep(null)}>
-                        Cancelar temporizador
-                      </Button>
-                    )}
-                    <small className={styles.muted}>
-                      El volumen baja poco a poco los últimos segundos.
-                    </small>
-                  </PopoverContent>
-                </Popover>
-
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label="Transición entre canciones"
-                      className={crossfade > 0 ? styles.active : ""}
-                    >
-                      <Blend size={16} />
-                      {crossfade > 0 && <span className={styles.mono}>{crossfade}s</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className={styles.pop}>
-                    <strong>Transición entre canciones</strong>
-                    <small className={styles.muted}>
-                      El final de una canción se funde con el inicio de la siguiente.
-                    </small>
-                    <div className={styles.presets}>
-                      {CROSSFADE_OPTIONS.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          className={`${styles.chip} ${crossfade === s ? styles.chipOn : ""}`}
-                          onClick={() => player.setCrossfade(s)}
-                        >
-                          {s === 0 ? "Apagada" : `${s} s`}
-                        </button>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Ecualizador"
-                  className={eq.some((g) => g !== 0) || tone.bass || tone.mid || tone.treble ? styles.active : ""}
-                  onClick={() => setEqOpen(true)}
-                >
-                  <SlidersHorizontal size={16} /> EQ
-                </Button>
+            {!ambient && (
+              <div className={styles.extras}>
+                <ControlDock player={player} onQueue={() => setQueueOpen(true)} onEq={() => setEqOpen(true)} />
               </div>
-            </div>
+            )}
           </section>
 
-          <aside className={`${styles.side} ${sideTab === "lyrics" ? styles.sideLyrics : ""}`} ref={sideRef}>
+          <aside className={`${styles.side} ${card.frame}`} ref={sideRef}>
             <div className={styles.sideTabs} role="tablist">
               {SIDE_TABS.map((t) => (
                 <button
@@ -849,7 +742,10 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-            <div className={styles.sideBody}>
+            <div
+              className={`${styles.sideBody} ${sideTab === "lyrics" ? "" : `${card.surface} ${card.tokens}`}`}
+              style={sideTab === "lyrics" ? undefined : cardVars(palette)}
+            >
               {sideTab === "lyrics" && (
                 <LyricsPanel
                   palette={palette}

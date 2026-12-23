@@ -20,6 +20,8 @@ import { Input } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { WaveProgress } from "./WaveProgress";
 import { onBackButton } from "../app/nativeShell";
+import { cardVars } from "../helpers/coverCard";
+import card from "./CoverCard.module.css";
 import type { CoverPalette } from "../helpers/coverColors";
 import type { Lyrics } from "../helpers/parseLrc";
 import { TARGET_LANGS } from "../helpers/translateLyrics";
@@ -52,12 +54,6 @@ interface Props {
   onNext: () => void;
   onPrevious: () => void;
 }
-
-/** La tarjeta toma los colores de la portada; sin portada, los del tema. */
-const cardVars = (p: CoverPalette | null) =>
-  (p
-    ? { "--ly-1": p.base, "--ly-2": p.accent2, "--ly-3": p.deep, "--ly-hi": p.accent }
-    : {}) as React.CSSProperties;
 
 /**
  * Cuánto de la línea se ha cantado (0 a 1). Las letras solo traen el inicio de cada línea,
@@ -364,7 +360,8 @@ export const LyricsPanel = ({
 
   if (full) {
     return createPortal(
-      <div className={`${styles.card} ${styles.full}`} style={cardVars(palette)} role="dialog" aria-modal="true" aria-label="Letra">
+      <div className={`${card.frame} ${styles.outer}`}>
+        <div className={`${card.surface} ${styles.card} ${styles.full}`} style={cardVars(palette)} role="dialog" aria-modal="true" aria-label="Letra">
         <header className={styles.fullHead}>
           {coverUrl ? <img src={coverUrl} alt="" /> : <span className={styles.noCover}><Music size={18} /></span>}
           <div>
@@ -399,13 +396,14 @@ export const LyricsPanel = ({
           </div>
         </footer>
         {fileInput}
+        </div>
       </div>,
       document.body,
     );
   }
 
   return (
-    <div className={styles.card} style={cardVars(palette)}>
+    <div className={`${card.surface} ${styles.card}`} style={cardVars(palette)}>
       {body}
       {lyrics && <div className={styles.footer}>{actions}</div>}
       {fileInput}

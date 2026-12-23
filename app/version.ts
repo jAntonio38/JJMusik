@@ -18,6 +18,23 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "28",
+    date: "23 dic 2026",
+    notes: [
+      "Índice A–Z a la derecha en «Todas las canciones», artistas y álbumes: toca o desliza el dedo para saltar a una letra (con las canciones ordenadas por título, artista o álbum).",
+      "«Editar etiquetas» al mantener presionada una canción: título, artista, álbum, género y año. Puedes volver al original.",
+      "«Arreglar nombres» para canciones de YouTube: limpia el título, separa al artista y, si quieres, busca el álbum y la portada en internet. Te enseña cómo quedaría antes de aceptar.",
+      "Copia de seguridad: guarda en un archivo tus listas, favoritas, puntuaciones, emisoras, etiquetas editadas, historial y ajustes, y recupéralos en otro teléfono.",
+      "Velocímetro de calidad en «Salida», de 0 a 100, con lo que le resta calidad y cómo mejorarlo.",
+      "Visual, Estadísticas, Salida e Info ahora son tarjetas con los colores de la portada, como la letra.",
+      "Visualizadores «Círculo» y «Carátula» nuevos: anillos de luz con ondas en cada golpe y la portada girando como disco.",
+      "Botones más grandes bajo el play. La velocidad, el temporizador y la transición están en «···», y se ve un aviso cuando están activos.",
+      "Iconos de arriba más visibles, y la lupa brilla al ritmo del logo.",
+      "El temporizador de dormir también apaga la radio, y se puede poner desde ella.",
+      "En la biblioteca, el nombre de cada sección se lee completo y la cabecera ya no tapa los botones.",
+    ],
+  },
+  {
     version: "27",
     date: "22 dic 2026",
     notes: [

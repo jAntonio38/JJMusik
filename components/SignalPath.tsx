@@ -19,6 +19,8 @@ import {
   type NativeAudioInfo,
 } from "../app/audioOut";
 import { decodedInfo } from "../app/nativeDecode";
+import { audioQuality, type Quality } from "../helpers/audioQuality";
+import { QualityGauge } from "./QualityGauge";
 import styles from "./SignalPath.module.css";
 
 type Tone = "ok" | "warn" | "info" | "muted";
@@ -257,28 +259,33 @@ const WebSignalPath = ({ track, ctx, isPlaying, eq, rate, volume, muted }: Props
   if (!track || !meta) {
     summary = { tone: "muted", text: "Reproduce una canción para ver cómo viaja el sonido hasta tu salida." };
   } else {
-    const issues: string[] = [];
-    if (!lossless) issues.push(`Fuente con pérdida (${meta.codec})`);
-    if (resampled && fileRate && ctxRate) {
-      issues.push(`El navegador baja de ${khz(fileRate)} a ${khz(ctxRate)}`);
-    }
-    if (processed) issues.push("Hay procesado activo");
-    if (downmix) issues.push("Se mezcla a estéreo");
-    if (out.kind === "bluetooth") issues.push("Bluetooth limita la calidad final");
-    summary = issues.length
-      ? { tone: "warn", text: issues.join(" · ") }
-      : {
-          tone: "ok",
-          text: hiRes
-            ? "Hi-Res intacto hasta el mezclador del navegador."
-            : lossless
-              ? "Calidad sin pérdida intacta hasta el mezclador del navegador."
-              : "La señal llega sin cambios adicionales al mezclador del navegador.",
-        };
+    summary = {
+      tone: "ok",
+      text: [`${meta.codec}${meta.bitDepth ? ` ${meta.bitDepth}-bit` : ""}${fileRate ? ` ${khz(fileRate)}` : ""}`, ctxRate ? `Navegador ${khz(ctxRate)}` : null, out.name]
+        .filter(Boolean)
+        .join(" → "),
+    };
   }
 
+  const quality = meta
+    ? audioQuality({
+        codec: meta.codec,
+        lossless,
+        bitrate: meta.bitrate,
+        sampleRate: fileRate,
+        channels,
+        mixerRate: ctxRate,
+        eq: eqActive,
+        speed: rateActive,
+        volume: muted ? 1 : volume,
+        bluetooth: out.kind === "bluetooth",
+        link: null,
+      })
+    : null;
   return (
     <PathView
+      quality={quality}
+      hasTrack={!!meta}
       summary={summary}
       nodes={nodes}
       isPlaying={isPlaying}
@@ -287,13 +294,46 @@ const WebSignalPath = ({ track, ctx, isPlaying, eq, rate, volume, muted }: Props
   );
 };
 
+/** Velocímetro y, debajo, qué le resta calidad y cómo recuperarla. */
+const QualityCard = ({ quality, hasTrack, chain }: { quality: Quality | null; hasTrack: boolean; chain: string }) => (
+  <section className={styles.quality} aria-label="Calidad del sonido">
+    <QualityGauge quality={quality} />
+    <p className={styles.chain}>{chain}</p>
+    {!hasTrack ? null : !quality ? (
+      <p className={styles.why}>Este archivo no dice a cuántos kbps está, así que no se puede calcular su calidad.</p>
+    ) : quality.losses.length === 0 ? (
+      <p className={styles.why}>Nada le resta calidad: suena tal como está en el archivo.</p>
+    ) : (
+      <ul className={styles.losses}>
+        {quality.losses.map((l) => (
+          <li key={l.text}>
+            <b>−{l.points}</b>
+            <span>
+              {l.text}
+              {l.tip && <small>{l.tip}</small>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+    <p className={styles.calc}>
+      {quality?.estimated ? "Valor aproximado. " : ""}
+      Es un cálculo a partir del archivo y del camino que sigue el sonido. No mide cómo suena tu bocina ni tus audífonos.
+    </p>
+  </section>
+);
+
 const PathView = ({
+  quality,
+  hasTrack,
   summary,
   nodes,
   isPlaying,
   note,
   footer,
 }: {
+  quality: Quality | null;
+  hasTrack: boolean;
   summary: { tone: Tone; text: string };
   nodes: PathNode[];
   isPlaying: boolean;
@@ -302,10 +342,11 @@ const PathView = ({
 }) => {
   return (
     <div className={styles.wrap}>
-      <div className={`${styles.summary} ${styles[summary.tone]}`}>
-        <span className={`${styles.live} ${isPlaying ? styles.liveOn : ""}`} />
-        <p>{summary.text}</p>
-      </div>
+      <QualityCard quality={quality} hasTrack={hasTrack} chain={summary.text} />
+      {footer}
+      <h4 className={styles.head}>
+        <span className={`${styles.live} ${isPlaying ? styles.liveOn : ""}`} /> El camino del sonido
+      </h4>
       <ol className={styles.path}>
         {nodes.map((n, i) => (
           <li key={n.key} className={styles.node}>
@@ -334,7 +375,6 @@ const PathView = ({
           </li>
         ))}
       </ol>
-      {footer}
       <p className={styles.note}>
         <Info size={13} />
         <span>{note}</span>
@@ -519,14 +559,8 @@ const NativeSignalPath = ({
       mixerRate ? `Android ${khz(mixerRate)}` : null,
       codec ? `${outName} (${codec.name})` : outName,
     ].filter(Boolean);
-    const issues: string[] = [];
-    if (!lossless) issues.push("fuente con pérdida");
-    if (appVolLow) issues.push("volumen de JJMusik por debajo del 100%");
-    if (codec?.tier === "basic") issues.push("Bluetooth en SBC");
-    summary = {
-      tone: issues.length ? "warn" : "ok",
-      text: chain.join(" → ") + (issues.length ? ` · Ojo: ${issues.join(", ")}` : ""),
-    };
+    // Lo que resta calidad ya se explica bajo el velocímetro.
+    summary = { tone: "ok", text: chain.join(" → ") };
   }
 
   const footer =
@@ -540,8 +574,25 @@ const NativeSignalPath = ({
       </button>
     ) : null;
 
+  const quality = meta
+    ? audioQuality({
+        codec: meta.codec,
+        lossless,
+        bitrate: meta.bitrate,
+        sampleRate: fileRate,
+        channels,
+        mixerRate: mixerRate || undefined,
+        eq: eqActive,
+        speed: rateActive,
+        volume: muted ? 1 : volume,
+        bluetooth: bt,
+        link: codec,
+      })
+    : null;
   return (
     <PathView
+      quality={quality}
+      hasTrack={!!meta}
       summary={summary}
       nodes={nodes}
       isPlaying={isPlaying}

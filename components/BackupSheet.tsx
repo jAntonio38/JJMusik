@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Download, FileUp, Loader2, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
+import { onBackButton } from "../app/nativeShell";
 import { saveTextFile } from "../app/phoneFolders";
 import { buildBackup, matchSongs, parseBackup, restoreSettings, type Backup } from "../helpers/backup";
 import { dayKey, type Player } from "../helpers/usePlayer";
@@ -30,6 +31,11 @@ export const BackupSheet = ({ player, open, onOpenChange }: { player: Player; op
     onOpenChange(o);
     if (!o) setFound(null);
   };
+
+  useEffect(() => {
+    if (!open) return;
+    return onBackButton(() => (found ? setFound(null) : onOpenChange(false)));
+  }, [open, found, onOpenChange]);
 
   const save = async () => {
     setBusy(true);

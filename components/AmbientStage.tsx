@@ -16,10 +16,12 @@ import {
   Repeat1,
   Rewind,
   Shuffle,
+  SlidersHorizontal,
   Smartphone,
 } from "lucide-react";
 import { WaveProgress } from "./WaveProgress";
 import { VolumeButton } from "./VolumeButton";
+import { ActiveChips } from "./ControlDock";
 import { SongMenuButton } from "./SongMenu";
 import { CoverHdButton } from "./CoverHd";
 import type { Player, Track } from "../helpers/usePlayer";
@@ -36,6 +38,7 @@ interface Props {
   palette: CoverPalette | null;
   onInfo: (kind: InfoKind) => void;
   onTab: (tab: AmbientTab) => void;
+  onEq: () => void;
 }
 
 export const fmt = (s: number) => {
@@ -118,7 +121,7 @@ export const OutputName = ({ onClick, className }: { onClick: () => void; classN
   );
 };
 
-export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
+export const AmbientStage = ({ player, palette, onInfo, onTab, onEq }: Props) => {
   const { current, isPlaying, currentTime, duration, volume, muted, queue, shuffle, repeat } = player;
   const [scrub, setScrub] = useState<number | null>(null);
   const shown = scrub ?? currentTime;
@@ -229,7 +232,7 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
               >
                 <Heart size={18} fill={fav ? "currentColor" : "none"} />
               </button>
-              <SongMenuButton track={current} className={styles.round} size={20} />
+              <SongMenuButton track={current} extra={{ player: true }} className={styles.round} size={20} />
             </div>
           )}
         </div>
@@ -324,7 +327,11 @@ export const AmbientStage = ({ player, palette, onInfo, onTab }: Props) => {
           <button type="button" aria-label="Lista en reproducción" onClick={() => onTab("queue")}>
             <ListMusic size={22} />
           </button>
+          <button type="button" aria-label="Ecualizador" onClick={onEq}>
+            <SlidersHorizontal size={21} />
+          </button>
         </div>
+        <ActiveChips player={player} />
         {hasNativeAudioInfo && <OutputName onClick={() => onTab("output")} />}
       </div>
     </div>

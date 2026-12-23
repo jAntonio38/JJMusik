@@ -1,4 +1,4 @@
-// node --test tests/   (Node 24 lee TypeScript directamente)
+// node --test "tests/*.test.mjs"   (Node 24 lee TypeScript directamente)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { guessNames, worthFixing, plainKey, versionMark, searchTitle } from "../helpers/nameFix.ts";

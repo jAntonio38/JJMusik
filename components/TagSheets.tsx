@@ -8,6 +8,7 @@ import { guessNames, UNKNOWN } from "../helpers/nameFix";
 import { lookupSong, type SongMatch } from "../helpers/songLookup";
 import { readTags, tagsOf, type Tags } from "../helpers/tagEdits";
 import { findSuspects, knownArtists, onTagRequest, requestNameFix, skipFix } from "../helpers/tagRequests";
+import { onBackButton } from "../app/nativeShell";
 import { toast } from "../helpers/toast";
 import type { Player, Track } from "../helpers/usePlayer";
 import styles from "./TagSheets.module.css";
@@ -32,6 +33,8 @@ export const TagSheets = ({ player }: { player: Player }) => {
       }),
     [],
   );
+
+  useEffect(() => (open ? onBackButton(() => setOpen(null)) : undefined), [open]);
 
   const track = editId ? player.tracks.find((t) => t.id === editId) : undefined;
   return (

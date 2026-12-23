@@ -233,42 +233,118 @@ export const Visualizer = ({
       ctx.shadowBlur = 0;
     };
 
+    /**
+     * Contorno cerrado que se deforma con una banda del sonido. Es simétrico, así no se nota
+     * dónde empieza, y se suaviza con los vecinos para que fluya como un líquido.
+     */
+    const RING_N = 72;
+    const ringPath = (f: Frame, r: number, from: number, to: number, reach: number, turn: number, wob: number) => {
+      const v = new Float32Array(RING_N);
+      const lo = from / binHz;
+      const hi = Math.min(f.freq.length - 1, to / binHz);
+      for (let i = 0; i < RING_N; i++) {
+        const m = Math.abs(i - RING_N / 2) / (RING_N / 2);
+        v[i] = f.freq[Math.floor(lo + (hi - lo) * m ** 1.4)] / 255;
+      }
+      const pts: [number, number][] = [];
+      for (let i = 0; i < RING_N; i++) {
+        const near = (k: number) => v[(i + k + RING_N) % RING_N];
+        const s = near(0) * 0.36 + (near(1) + near(-1)) * 0.22 + (near(2) + near(-2)) * 0.1;
+        const a = turn + (i / RING_N) * Math.PI * 2;
+        const rr = r * (1 + s * reach + Math.sin(a * 3 + f.t * wob) * 0.018);
+        pts.push([f.w / 2 + Math.cos(a) * rr, f.h / 2 + Math.sin(a) * rr]);
+      }
+      const p = new Path2D();
+      const half = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+      const s0 = half(pts[RING_N - 1], pts[0]);
+      p.moveTo(s0[0], s0[1]);
+      for (let i = 0; i < RING_N; i++) {
+        const e = half(pts[i], pts[(i + 1) % RING_N]);
+        p.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]);
+      }
+      p.closePath();
+      return p;
+    };
+
+    /** Ondas que salen del centro en cada golpe. */
+    const drawRipples = (f: Frame, r0: number, max: number) => {
+      if (f.beat) rings.push({ r: r0, a: 0.55 + f.pulse * 0.4 });
+      while (rings.length > 6) rings.shift();
+      ctx.strokeStyle = f.grad;
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const g = rings[i];
+        g.r += f.dt * max * 0.62;
+        g.a -= f.dt * 0.75;
+        if (g.a <= 0 || g.r > max * 1.25) {
+          rings.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = g.a * 0.75;
+        ctx.lineWidth = 1 + g.a * 5;
+        ctx.beginPath();
+        ctx.arc(f.w / 2, f.h / 2, g.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    // Círculo: tres anillos de luz (graves, medios y agudos) alrededor de un núcleo que late.
     const drawCircle = (f: Frame) => {
       const cx = f.w / 2;
       const cy = f.h / 2;
-      const base = Math.min(f.w, f.h) * 0.2 * (1 + f.pulse * 0.3 + f.bass * 0.08);
-      angle += f.dt * (0.15 + f.mid * 0.6);
+      const min = Math.min(f.w, f.h);
+      const R = min * 0.255 * (1 + f.pulse * 0.1);
+      angle += f.dt * (0.12 + f.mid * 0.5);
 
-      const glow = ctx.createRadialGradient(cx, cy, base * 0.2, cx, cy, base * 1.6);
-      glow.addColorStop(0, f.c1);
-      glow.addColorStop(1, "transparent");
-      ctx.globalAlpha = 0.12 + f.pulse * 0.3;
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(cx, cy, base * 1.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      drawRipples(f, R, min * 0.5);
 
-      const count = 120;
-      ctx.lineCap = "round";
-      ctx.lineWidth = Math.max(2, (Math.PI * 2 * base) / count - 2);
-      ctx.strokeStyle = f.grad;
-      for (let i = 0; i < count; i++) {
-        const m = i < count / 2 ? i : count - 1 - i; // mirrored: no seam
-        const pos = Math.pow(m / (count / 2), 1.6);
-        const v = f.freq[Math.floor(pos * f.freq.length * 0.6)] / 255;
-        const len = 3 + v * Math.min(f.w, f.h) * 0.3;
-        const a = angle + (i / count) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * base, cy + Math.sin(a) * base);
-        ctx.lineTo(cx + Math.cos(a) * (base + len), cy + Math.sin(a) * (base + len));
-        ctx.stroke();
+      const layers = [
+        { r: R, from: 30, to: 260, reach: 0.55, turn: angle, wob: 0.9, fill: 0.2, w: 3.4 },
+        { r: R * 0.8, from: 260, to: 2200, reach: 0.62, turn: -angle * 1.25, wob: -1.3, fill: 0.22, w: 2.6 },
+        { r: R * 0.58, from: 2200, to: 9000, reach: 0.95, turn: angle * 1.7, wob: 1.8, fill: 0.26, w: 2 },
+      ];
+      ctx.lineJoin = "round";
+      for (const [k, l] of layers.entries()) {
+        const p = ringPath(f, l.r, l.from, l.to, l.reach, l.turn, l.wob);
+        const g = ctx.createLinearGradient(cx - l.r, cy - l.r, cx + l.r, cy + l.r);
+        g.addColorStop(0, k === 1 ? f.c2 : f.c1);
+        g.addColorStop(1, k === 1 ? f.c1 : f.c2);
+        ctx.fillStyle = g;
+        ctx.globalAlpha = l.fill;
+        ctx.fill(p);
+        ctx.strokeStyle = g;
+        // Resplandor barato: el mismo trazo, ancho y tenue.
+        ctx.globalAlpha = 0.16 + f.pulse * 0.14;
+        ctx.lineWidth = l.w * 4.5;
+        ctx.stroke(p);
+        ctx.globalAlpha = 0.95;
+        ctx.lineWidth = l.w;
+        ctx.stroke(p);
       }
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.6;
+
+      // Núcleo
+      const r = R * 0.3 * (1 + f.bass * 0.45 + f.pulse * 0.25);
+      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.9);
+      core.addColorStop(0, "#fff");
+      core.addColorStop(0.28, f.c1);
+      core.addColorStop(1, "transparent");
+      ctx.globalAlpha = 0.5 + f.bass * 0.35 + f.pulse * 0.15;
+      ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(cx, cy, base * 0.92, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chispas en órbita, con los agudos.
+      ctx.fillStyle = "#fff";
+      for (let i = 0; i < 26; i++) {
+        const a = -angle * 0.8 + (i / 26) * Math.PI * 2 + Math.sin(i * 12.9) * 0.2;
+        const rr = min * (0.4 + 0.05 * Math.sin(i * 4.1 + f.t * 0.7)) * (1 + f.pulse * 0.05);
+        const tw = 0.5 + 0.5 * Math.sin(f.t * 2.4 + i * 1.7);
+        ctx.globalAlpha = 0.12 + tw * (0.2 + f.treble * 0.9);
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 1 + tw * (0.8 + f.treble * 2.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
     };
 
@@ -411,63 +487,127 @@ export const Visualizer = ({
     };
 
     // Album art in the middle, beating with the bass, with the spectrum around it.
+    // Carátula: la portada gira como un disco, con surcos, un halo líquido y destellos en los golpes.
     const drawCover = (f: Frame) => {
       const cx = f.w / 2;
       const cy = f.h / 2;
-      const R = Math.min(f.w, f.h) * 0.24 * (1 + f.pulse * 0.13 + f.bass * 0.06);
-      angle += f.dt * 0.1;
+      const min = Math.min(f.w, f.h);
+      const R = min * 0.265 * (1 + f.pulse * 0.07 + f.bass * 0.035);
+      const rim = R * 1.13;
+      if (playing) angle += f.dt * 0.55; // unas 5 vueltas por minuto
 
-      const glow = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 2.1);
+      const glow = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, min * 0.62);
       glow.addColorStop(0, f.c1);
       glow.addColorStop(1, "transparent");
-      ctx.globalAlpha = 0.25 + f.pulse * 0.35;
+      ctx.globalAlpha = 0.2 + f.pulse * 0.3;
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, f.w, f.h);
-      ctx.globalAlpha = 1;
 
-      const count = 96;
+      drawRipples(f, rim, min * 0.5);
+
+      // Halo líquido con los colores de la portada.
+      ctx.fillStyle = f.c2;
+      ctx.globalAlpha = 0.28;
+      ctx.fill(ringPath(f, rim * 1.05, 40, 420, 0.42, angle * 0.6, 1.1));
+      ctx.fillStyle = f.c1;
+      ctx.globalAlpha = 0.34;
+      ctx.fill(ringPath(f, rim * 1.02, 300, 3200, 0.36, -angle * 0.5, -1.4));
+
+      // Barras redondeadas; el color va dando la vuelta.
+      const count = 84;
+      const r0 = rim * 1.06;
+      const room = Math.max(6, min * 0.495 - r0);
       ctx.lineCap = "round";
-      ctx.lineWidth = Math.max(2, (Math.PI * 2 * R * 1.1) / count - 3);
-      for (let i = 0; i < count; i++) {
-        const m = i < count / 2 ? i : count - 1 - i;
-        const v = f.freq[Math.floor(Math.pow(m / (count / 2), 1.5) * f.freq.length * 0.55)] / 255;
-        const a = angle + (i / count) * Math.PI * 2 - Math.PI / 2;
-        const r0 = R * 1.1;
-        const len = 2 + v * Math.min(f.w, f.h) * 0.2;
-        ctx.strokeStyle = i % 2 ? f.c1 : f.c2;
-        ctx.globalAlpha = 0.55 + v * 0.45;
+      ctx.lineWidth = Math.max(2.4, ((Math.PI * 2 * r0) / count) * 0.5);
+      for (const side of [0, 1]) {
+        ctx.strokeStyle = side ? f.c2 : f.c1;
+        ctx.globalAlpha = 0.92;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-        ctx.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len));
+        for (let i = 0; i < count; i++) {
+          const m = Math.abs(i - count / 2) / (count / 2);
+          if ((m > 0.5 ? 1 : 0) !== side) continue;
+          const v = f.freq[Math.floor(m ** 1.5 * f.freq.length * 0.5)] / 255;
+          const len = 2 + v ** 1.5 * room;
+          const a = (i / count) * Math.PI * 2 + Math.PI / 2;
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          ctx.moveTo(cx + c * r0, cy + s * r0);
+          ctx.lineTo(cx + c * (r0 + len), cy + s * (r0 + len));
+        }
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
 
+      // Disco: borde de vinilo con surcos y la portada dando vueltas.
+      ctx.fillStyle = "#0d0b11";
+      ctx.beginPath();
+      ctx.arc(cx, cy, rim, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgb(255 255 255 / 0.13)";
+      ctx.lineWidth = 0.8;
+      for (let k = 1; k < 4; k++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, R + ((rim - R) * k) / 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.save();
-      ctx.shadowColor = f.c1;
-      ctx.shadowBlur = 30 + f.pulse * 40;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.fillStyle = f.grad;
-      ctx.fill();
-      ctx.restore();
+      ctx.clip();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
       if (coverImg) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, 0, Math.PI * 2);
-        ctx.clip();
         const s = Math.max((R * 2) / coverImg.width, (R * 2) / coverImg.height);
         const iw = coverImg.width * s;
         const ih = coverImg.height * s;
-        ctx.drawImage(coverImg, cx - iw / 2, cy - ih / 2, iw, ih);
-        ctx.restore();
+        ctx.drawImage(coverImg, -iw / 2, -ih / 2, iw, ih);
+      } else {
+        const g = ctx.createLinearGradient(-R, -R, R, R);
+        g.addColorStop(0, f.c1);
+        g.addColorStop(1, f.c2);
+        ctx.fillStyle = g;
+        ctx.fillRect(-R, -R, R * 2, R * 2);
       }
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = f.grad;
-      ctx.globalAlpha = 0.9;
+      ctx.restore();
+      // Brillo fijo del vinilo (la luz no gira con el disco) y el eje.
+      const shine = ctx.createConicGradient(0.6, cx, cy);
+      for (const [at, al] of [[0, 0], [0.08, 0.16], [0.16, 0], [0.5, 0], [0.58, 0.13], [0.66, 0], [1, 0]] as const)
+        shine.addColorStop(at, `rgb(255 255 255 / ${al})`);
+      ctx.fillStyle = shine;
       ctx.beginPath();
-      ctx.arc(cx, cy, R + 2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, rim, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0d0b11";
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgb(255 255 255 / 0.75)";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      // Destellos que saltan del borde en cada golpe.
+      if (f.beat) {
+        for (let i = 0; i < 16; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const v = min * (0.25 + Math.random() * 0.4);
+          particles.push({ x: cx + Math.cos(a) * rim, y: cy + Math.sin(a) * rim, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, size: 1.2 + Math.random() * 2.6, mix: Math.random() });
+        }
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= f.dt * 1.5;
+        if (p.life <= 0 || i > 120) {
+          particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * f.dt * p.life;
+        p.y += p.vy * f.dt * p.life;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.mix > 0.6 ? "#fff" : p.mix > 0.3 ? f.c1 : f.c2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life + 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
     };
 

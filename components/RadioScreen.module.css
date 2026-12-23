@@ -211,3 +211,13 @@
   .spinning .ringText { animation-play-state: paused; }
   .armMove { transition: none; }
 }
+
+/* ---------- temporizador */
+.sleep { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 2.5rem; height: 2.5rem; padding: 0 9px; border: none; border-radius: 999px; background: none; color: var(--foreground); font: inherit; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.sleep:hover { background: var(--muted); }
+.sleepOn, .sleepOn:hover { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.sleepPop { display: flex; flex-direction: column; gap: 2px; width: 230px; }
+.sleepPop strong { padding: 2px 10px 6px; }
+.sleepPop button { min-height: 44px; padding: 0 10px; border: none; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sleepPop button:hover { background: var(--muted); }
+.sleepPop .sleepOff { color: var(--primary); font-weight: 600; }

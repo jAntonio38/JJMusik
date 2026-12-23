@@ -11,8 +11,6 @@
   color: var(--foreground);
 }
 .hidden { display: none; }
-.mono { font-family: var(--font-family-monospace); font-size: 0.8rem; }
-.muted { color: var(--muted-foreground); }
 
 /* ---------- header */
 .header {
@@ -63,11 +61,20 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jj { animation: none; }
+  .jj, .lens { animation: none; }
 }
 /* Sobre la portada (diseño Ambiente) se le da una sombra para que se lea. */
 .appAmbient .musik { text-shadow: 0 1px 10px rgb(0 0 0 / 0.45); }
 .headerActions { display: flex; align-items: center; gap: var(--spacing-2); }
+.headerActions > button { width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 10%, transparent); color: var(--foreground); }
+.headerActions > button:hover { background: color-mix(in srgb, var(--foreground) 17%, transparent); }
+.headerActions > button:active { transform: scale(0.93); }
+.headerActions > button svg { flex: none; }
+.headerActions > .searchBtn { background: color-mix(in srgb, var(--primary) 20%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, transparent); }
+.headerActions > .radioOn { background: var(--signal-gradient); color: var(--on-signal); }
+.defs { position: absolute; }
+/* Mismo brillo y mismo ritmo que «JJ». */
+.lens { display: grid; animation: jjGlow 3.6s ease-in-out infinite; }
 
 /* ---------- layout: player + side panel */
 .shell {
@@ -208,7 +215,6 @@
 .playBtn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 .playBtn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 .active { color: var(--primary); }
-.fav, .fav:hover { color: #ff4d6d; }
 
 /* ---------- ambient design: the whole stage takes the cover's colors */
 .stageAmbient {
@@ -246,14 +252,6 @@
   .stage.stageAmbient { padding: 0; }
 }
 .stageAmbient > div:first-child { background: none; }
-.extrasAmbient {
-  justify-content: center;
-  padding: 0 var(--spacing-4) var(--spacing-6);
-}
-.extrasAmbient .extraBtns { flex-wrap: wrap; justify-content: center; }
-.extrasAmbient button { color: var(--amb-accent); }
-.activeAmb, .activeAmb:hover { color: var(--amb-accent) !important; background: color-mix(in srgb, #fff 16%, transparent); }
-.dimAmb { opacity: 0.6; }
 
 .extras {
   width: min(100%, 520px);
@@ -262,7 +260,6 @@
   justify-content: center;
   gap: var(--spacing-4);
 }
-.extraBtns { display: flex; align-items: center; gap: var(--spacing-1); }
 
 /* ---------- popovers (sleep timer, EQ) */
 .artHead { display: contents; }
@@ -278,19 +275,8 @@
 .stageMinimal .meta { align-items: flex-start; min-width: 0; }
 .stageMinimal .sub, .stageMinimal .badges { justify-content: flex-start; }
 .stageMinimal .title, .stageMinimal .titlePlain { font-size: 1.5rem; text-align: left; }
-
-.pop { width: 240px; display: flex; flex-direction: column; gap: var(--spacing-1); }
-.popItem { display: flex; align-items: center; padding: 8px; border: none; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.popItem:hover { background: var(--muted); }
-.eqPanel { width: 340px; max-width: 92vw; max-height: min(80vh, 680px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-3); scrollbar-width: thin; }
-.knobs { display: flex; justify-content: space-around; padding: var(--spacing-2) 0; }
 .sectionLabel { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-foreground); margin-top: var(--spacing-1); }
 .eqRow { display: grid; grid-template-columns: 2.5rem 1fr 2rem; align-items: center; gap: var(--spacing-3); color: var(--muted-foreground); }
-.presets { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
-.chip { padding: 5px 12px; border-radius: var(--radius-full); border: 1px solid var(--border); background: none; color: var(--muted-foreground); font: inherit; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
-.chip:hover { color: var(--foreground); border-color: var(--muted-foreground); }
-.chipOn { background: var(--signal-gradient); color: var(--on-signal); border-color: transparent; }
-.chipOn:hover { color: var(--on-signal); border-color: transparent; }
 
 /* ---------- side panel */
 .side {
@@ -300,20 +286,13 @@
   flex-direction: column;
   height: calc(100vh - 7.5rem);
   min-height: 480px;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
-/* Con la letra abierta no hay marco: la tarjeta trae sus propios colores. */
-.side.sideLyrics, .appAmbient .side.sideLyrics { border-color: transparent; border-radius: 0; background: none; }
-.sideLyrics .sideTabs { padding: 0 0 var(--spacing-3); border-bottom: none; }
+/* Las pestañas van sueltas y cada apartado es una tarjeta con los colores de la portada. */
 .sideTabs {
   display: flex;
   flex: none;
   gap: var(--spacing-1);
-  padding: var(--spacing-3);
-  border-bottom: 1px solid var(--border);
+  padding: 0 0 var(--spacing-3);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -398,7 +377,6 @@
     -webkit-mask-image: var(--fade);
     mask-image: var(--fade);
   }
-  .hideSm { display: none; }
   .header { padding: var(--spacing-3) var(--spacing-4); }
   .empty h2 { font-size: 1.8rem; }
   .title, .titlePlain { font-size: 1.5rem; }
@@ -413,7 +391,6 @@
   .sideTabs { justify-content: space-between; }
   .sideTab { min-width: 44px; min-height: 40px; justify-content: center; }
   .sideTab:not(.sideTabOn) .sideLabel { display: none; }
-  .extraBtns { gap: 0; }
 }
 
 /* ---------- library drawer button, stars and the radio mini bar */
@@ -496,10 +473,6 @@
   border-color: transparent;
 }
 .appAmbient .stageAmbient { background: none; box-shadow: none; }
-.appAmbient .side {
-  background: color-mix(in srgb, var(--card) 72%, transparent);
-  border-color: color-mix(in srgb, #fff 10%, transparent);
-}
 
 /* Diseño Vinilo: gris carbón teñido apenas con los colores de la portada. */
 .vinylBackdrop {
@@ -551,4 +524,3 @@
 .appBruma > main { position: relative; z-index: 1; }
 /* En Bruma el fondo ya es la portada difuminada: sin el fondo propio del escenario. */
 .appBruma .backdrop { display: none; }
-.radioOn { color: var(--primary); }

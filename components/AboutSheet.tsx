@@ -13,6 +13,9 @@ interface Props {
 }
 
 const HELP = [
+  "¿Cambias de teléfono? En el menú (☰), al final, está «Copia de seguridad»: guarda tus listas, favoritas y emisoras en un archivo.",
+  "Si una canción de YouTube trae un nombre largo, mantenla presionada y elige «Arreglar nombre». Para revisar todas, usa «Arreglar nombres» en el menú (☰).",
+  "La velocidad, el temporizador para dormir y la transición entre canciones están en el botón «···» de la canción que suena.",
   "Desliza la portada a la izquierda para la siguiente canción y a la derecha para la anterior (en Vinilo, desliza el título).",
   "El ecualizador se abre con el botón «EQ»; para cerrarlo, desliza la hoja hacia abajo. Toca dos veces una barra para dejarla en 0.",
   "En la letra, toca una línea para saltar a esa parte, o ábrela a pantalla completa con el botón de las flechas.",

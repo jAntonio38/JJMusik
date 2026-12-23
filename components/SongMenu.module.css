@@ -49,6 +49,10 @@
 .item:hover, .item:active { background: var(--muted); }
 .item small { color: var(--muted-foreground); }
 .itemText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playback { margin-bottom: var(--spacing-2); padding: 4px; border-radius: 16px; background: var(--muted); }
+.playback .item:hover, .playback .item:active { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.item .valueOn { color: var(--primary); font-weight: 700; }
+.check.dot { border-radius: 50%; }
 .danger, .danger svg { color: #ff5d6c; }
 .note { margin: var(--spacing-2) var(--spacing-3) 0; font-size: 0.75rem; color: var(--muted-foreground); }
 

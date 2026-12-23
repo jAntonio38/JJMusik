@@ -1,21 +1,6 @@
 /* La letra va siempre en una tarjeta oscura con los colores de la portada y texto blanco. */
-.card {
-  --ly-1: color-mix(in srgb, var(--primary) 46%, #0c0a14);
-  --ly-2: var(--accent);
-  --ly-3: #0c0a14;
-  --ly-hi: color-mix(in srgb, var(--primary) 55%, #fff);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  color: #fff;
-  background:
-    radial-gradient(90% 55% at 100% 0%, color-mix(in srgb, var(--ly-2) 26%, transparent), transparent 70%),
-    radial-gradient(80% 50% at 0% 100%, color-mix(in srgb, var(--ly-2) 16%, transparent), transparent 72%),
-    linear-gradient(165deg, color-mix(in srgb, var(--ly-1) 78%, #08070c), color-mix(in srgb, var(--ly-3) 82%, var(--ly-1)));
-}
+.card { display: flex; flex-direction: column; height: 100%; }
+.outer { display: contents; }
 .stage { position: relative; flex: 1; min-height: 0; }
 .box {
   position: absolute;

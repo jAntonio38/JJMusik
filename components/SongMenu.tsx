@@ -1,9 +1,12 @@
 // Menú de una canción: se abre al mantener presionada cualquier canción de una lista
 // (o con el botón "···" del reproductor). Opciones de siempre: reproducir siguiente,
 // añadir a la cola, favorita, listas, ir al álbum/artista, información y quitar.
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  Blend,
   ChevronLeft,
+  ChevronRight,
+  Gauge,
   Disc3,
   Heart,
   ImageUpscale,
@@ -19,6 +22,7 @@ import {
   Plus,
   Check,
   Shuffle,
+  Timer,
   Trash2,
   WandSparkles,
   X,
@@ -28,12 +32,18 @@ import { requestCoverHd } from "../helpers/coverHd";
 import { requestNameFix, requestTagEdit } from "../helpers/tagRequests";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { StarRating } from "./StarRating";
-import type { Player, Track } from "../helpers/usePlayer";
+import { RATES, SLEEP_OPTIONS, sleepLabel } from "../helpers/playOptions";
+import { onBackButton } from "../app/nativeShell";
+import { CROSSFADE_OPTIONS, type Player, type Track } from "../helpers/usePlayer";
 import styles from "./SongMenu.module.css";
 
 export interface SongMenuExtra {
   /** Quitar la canción de la lista en la que aparece (favoritas, una lista, la selección…). */
   remove?: { label: string; run: () => void };
+  /** Abierto desde el reproductor: incluye velocidad, temporizador y transición. */
+  player?: boolean;
+  /** Abrir directo en uno de esos ajustes. */
+  view?: "rate" | "sleep" | "fade";
 }
 
 type Open = (track: Track, extra?: SongMenuExtra) => void;
@@ -70,13 +80,13 @@ const channelsLabel = (n?: number) =>
 
 export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) => {
   const [state, setState] = useState<{ track: Track; extra?: SongMenuExtra } | null>(null);
-  const [view, setView] = useState<"main" | "lists" | "info">("main");
+  const [view, setView] = useState<"main" | "lists" | "info" | "rate" | "sleep" | "fade">("main");
   const [open, setOpen] = useState(false);
   const [newList, setNewList] = useState("");
 
   const show = useCallback<Open>((track, extra) => {
     setState({ track, extra });
-    setView("main");
+    setView(extra?.view ?? "main");
     setNewList("");
     setOpen(true);
   }, []);
@@ -84,6 +94,12 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
   // La canción con sus datos al día (favorita, puntuación…).
   const track = state ? (player.tracks.find((t) => t.id === state.track.id) ?? state.track) : null;
   const close = () => setOpen(false);
+  // Botón Atrás del teléfono: vuelve al menú o lo cierra (y no lo que haya detrás).
+  const direct = !!state?.extra?.view;
+  useEffect(() => {
+    if (!open) return;
+    return onBackButton(() => (view !== "main" && !direct ? setView("main") : setOpen(false)));
+  }, [open, view, direct]);
   const done = (msg?: string) => {
     close();
     if (msg) toast.success(msg, { duration: 1800 });
@@ -134,7 +150,7 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
               <div className={styles.head}>
                 <span className={styles.grab} aria-hidden="true" />
                 <div className={styles.song}>
-                  {view !== "main" ? (
+                  {view !== "main" && !direct ? (
                     <button type="button" className={styles.back} aria-label="Atrás" onClick={() => setView("main")}>
                       <ChevronLeft size={20} />
                     </button>
@@ -145,7 +161,7 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
                   )}
                   <span className={styles.songText}>
                     <SheetTitle className={styles.title}>
-                      {view === "lists" ? "Añadir a lista" : view === "info" ? "Información" : track.meta.title}
+                      {{ main: track.meta.title, lists: "Añadir a lista", info: "Información", rate: "Velocidad", sleep: "Temporizador", fade: "Transición" }[view]}
                     </SheetTitle>
                     <SheetDescription className={styles.sub}>
                       {view === "main"
@@ -205,6 +221,32 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
                       size={20}
                     />
                   </div>
+
+                  {state?.extra?.player && (
+                    <ul className={`${styles.list} ${styles.playback}`}>
+                      {(
+                        [
+                          ["rate", <Gauge key="r" size={18} />, "Velocidad", `${player.rate}×`, player.rate !== 1],
+                          [
+                            "sleep",
+                            <Timer key="s" size={18} />,
+                            "Temporizador",
+                            player.sleepActive ? sleepLabel(player.sleepLeft, player.sleepAtTrackEnd) : "Apagado",
+                            player.sleepActive,
+                          ],
+                          ["fade", <Blend key="f" size={18} />, "Transición", player.crossfade ? `${player.crossfade} s` : "Apagada", player.crossfade > 0],
+                        ] as const
+                      ).map(([id, icon, label, value, on]) => (
+                        <li key={id}>
+                          <button type="button" className={styles.item} onClick={() => setView(id)}>
+                            {icon} <span className={styles.itemText}>{label}</span>
+                            <small className={on ? styles.valueOn : undefined}>{value}</small>
+                            <ChevronRight size={16} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
                   <ul className={styles.list}>
                     {!isCurrent && (
@@ -341,6 +383,52 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
                 </div>
               )}
 
+              {(view === "rate" || view === "sleep" || view === "fade") && (
+                <div className={styles.body}>
+                  <ul className={styles.list} role="radiogroup" aria-label={{ rate: "Velocidad", sleep: "Temporizador", fade: "Transición" }[view]}>
+                    {(view === "rate"
+                      ? RATES.map((r) => ({ key: String(r), label: r === 1 ? "1× · Normal" : `${r}×`, on: player.rate === r, run: () => player.setRate(r) }))
+                      : view === "fade"
+                        ? CROSSFADE_OPTIONS.map((s) => ({ key: String(s), label: s ? `${s} segundos` : "Apagada", on: player.crossfade === s, run: () => player.setCrossfade(s) }))
+                        : [
+                            { key: "off", label: "Apagado", on: !player.sleepActive, run: () => player.setSleep(null) },
+                            ...SLEEP_OPTIONS.map((o) => ({
+                              key: String(o.value),
+                              label: o.label,
+                              on: o.value === "track" && player.sleepAtTrackEnd,
+                              run: () => player.setSleep(o.value),
+                            })),
+                          ]
+                    ).map((o) => (
+                      <li key={o.key}>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={o.on}
+                          className={styles.item}
+                          onClick={() => {
+                            o.run();
+                            close();
+                          }}
+                        >
+                          <span className={`${styles.check} ${styles.dot} ${o.on ? styles.checkOn : ""}`}>{o.on && <Check size={14} />}</span>
+                          <span className={styles.itemText}>{o.label}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={styles.note}>
+                    {view === "rate"
+                      ? "El tono de la voz no cambia."
+                      : view === "fade"
+                        ? "El final de una canción se funde con el inicio de la siguiente."
+                        : player.sleepActive && !player.sleepAtTrackEnd
+                          ? `Quedan ${sleepLabel(player.sleepLeft, false)}. Elige otro tiempo para cambiarlo.`
+                          : "El volumen baja poco a poco los últimos segundos. También apaga la radio."}
+                  </p>
+                </div>
+              )}
+
               {view === "lists" && (
                 <div className={styles.body}>
                   <ul className={styles.list}>
@@ -416,10 +504,12 @@ export const SongMenuButton = ({
   track,
   className,
   size = 18,
+  extra,
 }: {
   track: Track;
   className?: string;
   size?: number;
+  extra?: SongMenuExtra;
 }) => {
   const open = useSongMenu();
   return (
@@ -427,7 +517,7 @@ export const SongMenuButton = ({
       type="button"
       className={`${styles.moreBtn} ${className ?? ""}`}
       aria-label="Opciones de la canción"
-      onClick={() => open(track)}
+      onClick={() => open(track, extra)}
     >
       <MoreHorizontal size={size} />
     </button>

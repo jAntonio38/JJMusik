@@ -1,0 +1,40 @@
+/* Tarjeta con los colores de la portada (Letra, Visual, Estadísticas, Salida e Info).
+   Siempre es oscura con texto blanco, así que aquí dentro se cambian los colores del tema:
+   lo que va adentro se adapta solo, también con los temas claros. */
+.surface {
+  --ly-1: color-mix(in srgb, var(--card-tint) 46%, #0c0a14);
+  --ly-2: var(--card-tint2);
+  --ly-3: #0c0a14;
+  --ly-hi: color-mix(in srgb, var(--card-tint) 55%, #fff);
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(90% 55% at 100% 0%, color-mix(in srgb, var(--ly-2) 26%, transparent), transparent 70%),
+    radial-gradient(80% 50% at 0% 100%, color-mix(in srgb, var(--ly-2) 16%, transparent), transparent 72%),
+    linear-gradient(165deg, color-mix(in srgb, var(--ly-1) 78%, #08070c), color-mix(in srgb, var(--ly-3) 82%, var(--ly-1)));
+  color: #fff;
+}
+/* El color del tema se lee fuera de la tarjeta (dentro, --primary ya es otro). */
+.frame { --card-tint: var(--primary); --card-tint2: var(--accent); }
+.tokens {
+  --background: #0c0a14;
+  --foreground: #fff;
+  --card: rgb(255 255 255 / 0.09);
+  --card-foreground: #fff;
+  --surface: rgb(255 255 255 / 0.08);
+  --muted: rgb(255 255 255 / 0.1);
+  --muted-foreground: rgb(255 255 255 / 0.68);
+  --border: rgb(255 255 255 / 0.15);
+  --primary: var(--ly-hi);
+  --primary-foreground: #14101c;
+  --accent: color-mix(in srgb, var(--ly-2) 70%, #fff);
+  --secondary: rgb(255 255 255 / 0.16);
+  --secondary-foreground: #fff;
+  --signal-gradient: linear-gradient(120deg, #fff, var(--ly-hi));
+  --on-signal: #14101c;
+  --success: #45e0a0;
+  --warning: #ffc14d;
+  --info: #9cd0ff;
+  --error: #ff8a8a;
+}

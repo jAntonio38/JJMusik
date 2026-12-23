@@ -14,9 +14,11 @@ import {
   Repeat1,
   Rewind,
   Shuffle,
+  SlidersHorizontal,
 } from "lucide-react";
 import { WaveProgress } from "./WaveProgress";
 import { VolumeButton } from "./VolumeButton";
+import { ActiveChips } from "./ControlDock";
 import { SongMenuButton } from "./SongMenu";
 import { fmtScratch, useTurntable } from "./PlayerArt";
 import { ambientVars, fmt, OutputName, qualityLabel, type AmbientTab } from "./AmbientStage";
@@ -32,6 +34,7 @@ interface Props {
   palette: CoverPalette | null;
   onInfo: (kind: InfoKind) => void;
   onTab: (tab: AmbientTab) => void;
+  onEq: () => void;
 }
 
 // El brazo se dibuja en las medidas del propio disco: el disco va de -50 a 50.
@@ -46,7 +49,7 @@ const INNER = 41;
  * Diseño Vinilo de JJMusik: un disco enorme que se sale por la izquierda, con el brazo
  * avanzando por los surcos según avanza la canción, y los controles en columna a la derecha.
  */
-export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
+export const VinylStage = ({ player, palette, onInfo, onTab, onEq }: Props) => {
   const { current, isPlaying, currentTime, duration, volume, muted, queue, shuffle, repeat } = player;
   const fav = !!current && player.favorites.includes(current.id);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -217,7 +220,7 @@ export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
         </div>
 
         <div className={styles.column}>
-          {current && <SongMenuButton track={current} className={styles.btn} size={20} />}
+          {current && <SongMenuButton track={current} extra={{ player: true }} className={styles.btn} size={20} />}
           {current && (
             <button
               type="button"
@@ -308,7 +311,11 @@ export const VinylStage = ({ player, palette, onInfo, onTab }: Props) => {
           <button type="button" aria-label="Lista en reproducción" onClick={() => onTab("queue")}>
             <ListMusic size={22} />
           </button>
+          <button type="button" aria-label="Ecualizador" onClick={onEq}>
+            <SlidersHorizontal size={21} />
+          </button>
         </div>
+        <ActiveChips player={player} />
         {hasNativeAudioInfo && <OutputName className={styles.device} onClick={() => onTab("output")} />}
       </div>
     </div>

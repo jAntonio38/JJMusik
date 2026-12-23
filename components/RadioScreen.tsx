@@ -14,12 +14,15 @@ import {
   Radio,
   Search,
   Star,
+  Timer,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { Button } from "./Button";
 import { Input } from "./Input";
+import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { SLEEP_OPTIONS, sleepLabel } from "../helpers/playOptions";
 import { RadioDial } from "./RadioDial";
 import { RadioGlobe, type GlobeHandle, type GlobeView } from "./RadioGlobe";
 import { onBackButton } from "../app/nativeShell";
@@ -80,6 +83,7 @@ interface Props {
 const RadioScreen = ({ player, onClose }: Props) => {
   const { station, radioState, savedStations, playStation } = player;
   const [tab, setTab] = useState<Tab>("planet");
+  const [sleepOpen, setSleepOpen] = useState(false);
   const home = useMemo(homeCountry, []);
 
   // ---- Emisoras del mapa: las más escuchadas del mundo y los países que se van visitando
@@ -322,7 +326,8 @@ const RadioScreen = ({ player, onClose }: Props) => {
   // ---- Cerrar: botón Atrás y Escape
   const back = useRef(() => {});
   back.current = () => {
-    if (picker) setPicker(null);
+    if (sleepOpen) setSleepOpen(false);
+    else if (picker) setPicker(null);
     else if (tab !== "planet") setTab("planet");
     else onClose();
   };
@@ -468,6 +473,41 @@ const RadioScreen = ({ player, onClose }: Props) => {
             )}
           </p>
         </div>
+        <Popover open={sleepOpen} onOpenChange={setSleepOpen}>
+          <PopoverTrigger asChild>
+            <button type="button" className={`${styles.sleep} ${player.sleepActive ? styles.sleepOn : ""}`} aria-label="Temporizador para dormir">
+              <Timer size={19} />
+              {player.sleepActive && !player.sleepAtTrackEnd && sleepLabel(player.sleepLeft, false)}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className={styles.sleepPop}>
+            <strong>Apagar la radio en…</strong>
+            {SLEEP_OPTIONS.filter((o) => o.value !== "track").map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                onClick={() => {
+                  player.setSleep(o.value);
+                  setSleepOpen(false);
+                }}
+              >
+                {o.label}
+              </button>
+            ))}
+            {player.sleepActive && (
+              <button
+                type="button"
+                className={styles.sleepOff}
+                onClick={() => {
+                  player.setSleep(null);
+                  setSleepOpen(false);
+                }}
+              >
+                Cancelar temporizador
+              </button>
+            )}
+          </PopoverContent>
+        </Popover>
         {tab === "planet" && (
           <Button variant="ghost" size="icon-md" aria-label="Buscar emisoras" onClick={() => setTab("explore")}>
             <Search size={19} />
