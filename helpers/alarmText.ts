@@ -1,7 +1,9 @@
 export const DAY_LETTERS = ["L", "M", "X", "J", "V", "S", "D"];
 export const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 
-export const clockText = (hour: number, minute: number) => `${hour}:${String(minute).padStart(2, "0")}`;
+/** Como la escribe el teléfono: "6:30 a.m." o "18:30". */
+export const clockText = (hour: number, minute: number) =>
+  new Date(2026, 0, 1, hour, minute).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s*([ap])\.?\s*m\.?/i, "\u00a0$1.m.");
 
 /** "Lunes a viernes", "Todos los días", "Una vez"… */
 export function daysText(days: number): string {

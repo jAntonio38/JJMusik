@@ -155,7 +155,7 @@ public class AlarmTest {
         Notification n = ((ShadowNotificationManager) Shadow.extract(nm)).getAllNotifications().get(0);
         assertNotNull(n.fullScreenIntent);
         assertEquals(2, n.actions.length);
-        assertEquals("Alarma de las 7:00", n.extras.getString(Notification.EXTRA_TITLE));
+        assertTrue(n.extras.getString(Notification.EXTRA_TITLE), n.extras.getString(Notification.EXTRA_TITLE).startsWith("Alarma · 7:00"));
         // La emisora no contesta: a los 12 segundos ya es el tono.
         ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(AlarmService.PATIENCE_MS + 500));
         assertEquals(AlarmService.TONE, AlarmService.state);

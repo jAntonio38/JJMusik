@@ -23,7 +23,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
-import java.util.Locale;
+import java.util.Calendar;
 
 /**
  * Hace sonar la alarma: la emisora elegida, subiendo el volumen poco a poco. Si no hay internet
@@ -291,8 +291,12 @@ public class AlarmService extends Service {
         super.onDestroy();
     }
 
-    static String clock(AlarmStore.Alarm a) {
-        return String.format(Locale.ROOT, "%d:%02d", a.hour, a.minute);
+    /** Como la escribe el teléfono: "6:30 a.m." o "18:30". */
+    static String clock(Context c, AlarmStore.Alarm a) {
+        Calendar when = Calendar.getInstance();
+        when.set(Calendar.HOUR_OF_DAY, a.hour);
+        when.set(Calendar.MINUTE, a.minute);
+        return android.text.format.DateFormat.getTimeFormat(c).format(when.getTime());
     }
 
     static String describe(AlarmStore.Alarm a) {
@@ -330,7 +334,7 @@ public class AlarmService extends Service {
         );
         return new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle("Alarma de las " + clock(a))
+            .setContentTitle("Alarma · " + clock(this, a))
             .setContentText(describe(a))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -352,7 +356,7 @@ public class AlarmService extends Service {
             NOTIFICATION_MISSED,
             new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_alarm)
-                .setContentTitle("Alarma de las " + clock(ringing))
+                .setContentTitle("Alarma · " + clock(this, ringing))
                 .setContentText("Sonó 30 minutos y se apagó sola.")
                 .setAutoCancel(true)
                 .build()

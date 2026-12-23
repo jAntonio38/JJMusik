@@ -3,6 +3,17 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 30 · 23 dic 2026
+
+- Widget para la pantalla de inicio: portada, controles y barras que se mueven mientras suena la música, con los colores de cada portada. Hay varios tamaños.
+- Alarma para despertar con tu emisora favorita, aunque la app esté cerrada. Sube el volumen poco a poco, se puede posponer y, si no hay internet, suena un tono.
+- Corregido: las letras se adelantaban a la voz. Ahora van con lo que de verdad se oye, también por Bluetooth.
+- Si la letra de una canción sigue a destiempo, puedes atrasarla o adelantarla desde sus opciones (···). Se guarda para esa canción.
+- Al buscar una letra en internet se elige la versión que dura lo mismo que tu canción.
+- La pantalla ya no se apaga mientras miras la letra o el visualizador con música sonando.
+- Visualizador «Carátula»: las ondas salen solo con los golpes fuertes.
+- Corregido: al apagar la radio, la notificación se quedaba con el nombre de la emisora.
+
 ## Versión 29 · 23 dic 2026
 
 - Corregido: en Salida, Estadísticas e Info no se alcanzaba a ver el final. Ahora se bajan junto con la página.

@@ -18,6 +18,20 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "30",
+    date: "23 dic 2026",
+    notes: [
+      "Widget para la pantalla de inicio: portada, controles y barras que se mueven mientras suena la música, con los colores de cada portada. Hay varios tamaños.",
+      "Alarma para despertar con tu emisora favorita, aunque la app esté cerrada. Sube el volumen poco a poco, se puede posponer y, si no hay internet, suena un tono.",
+      "Corregido: las letras se adelantaban a la voz. Ahora van con lo que de verdad se oye, también por Bluetooth.",
+      "Si la letra de una canción sigue a destiempo, puedes atrasarla o adelantarla desde sus opciones (···). Se guarda para esa canción.",
+      "Al buscar una letra en internet se elige la versión que dura lo mismo que tu canción.",
+      "La pantalla ya no se apaga mientras miras la letra o el visualizador con música sonando.",
+      "Visualizador «Carátula»: las ondas salen solo con los golpes fuertes.",
+      "Corregido: al apagar la radio, la notificación se quedaba con el nombre de la emisora.",
+    ],
+  },
+  {
     version: "29",
     date: "23 dic 2026",
     notes: [

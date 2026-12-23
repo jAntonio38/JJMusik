@@ -13,6 +13,9 @@ interface Props {
 }
 
 const HELP = [
+  "Para poner el widget, mantén presionado un espacio vacío de tu pantalla de inicio, toca «Widgets» y busca JJMusik. Puedes cambiarle el tamaño.",
+  "La alarma está en el menú (☰), en «Herramientas», y en la radio. Necesita internet para la emisora; si no hay, suena un tono.",
+  "Si una letra va a destiempo, toca «···» debajo de ella y ajústala con − y +.",
   "¿Cambias de teléfono? En el menú (☰), al final, está «Copia de seguridad»: guarda tus listas, favoritas y emisoras en un archivo.",
   "Si una canción de YouTube trae un nombre largo, mantenla presionada y elige «Arreglar nombre». Para revisar todas, usa «Arreglar nombres» en el menú (☰).",
   "La velocidad, el temporizador para dormir y la transición entre canciones están en el botón «···» de la canción que suena.",

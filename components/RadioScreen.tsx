@@ -337,7 +337,7 @@ const RadioScreen = ({ player, onClose, onOpenAlarm }: Props) => {
     const off = onBackButton(() => back.current());
     const key = (e: KeyboardEvent) => {
       // Si hay una hoja encima (la alarma), Escape es para ella.
-      if (e.key === "Escape" && document.querySelectorAll("[role=dialog]").length < 2) back.current();
+      if (e.key === "Escape" && !e.defaultPrevented) back.current();
     };
     window.addEventListener("keydown", key);
     return () => {
