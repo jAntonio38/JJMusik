@@ -428,7 +428,7 @@ export default function HomePage() {
     <div
       className={`${styles.app} ${ambient && !empty ? styles.appAmbient : ""} ${
         bruma ? styles.appBruma : ""
-      }`}
+      } ${player.station ? styles.withRadio : ""}`}
     >
       {bruma && <BrumaBackdrop coverUrl={current?.coverUrl} palette={palette} />}
       {design === "vinyl" && !empty && <div className={styles.vinylBackdrop} style={ambientVars(palette)} aria-hidden="true" />}
@@ -722,7 +722,10 @@ export default function HomePage() {
             )}
           </section>
 
-          <aside className={`${styles.side} ${card.frame}`} ref={sideRef}>
+          <aside
+            className={`${styles.side} ${card.frame} ${sideTab === "lyrics" || sideTab === "viz" ? "" : styles.flow}`}
+            ref={sideRef}
+          >
             <div className={styles.sideTabs} role="tablist">
               {SIDE_TABS.map((t) => (
                 <button

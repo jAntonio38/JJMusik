@@ -363,6 +363,11 @@
   .stage { min-height: 0; padding: var(--spacing-6) var(--spacing-4); gap: var(--spacing-4); }
   .cover { width: min(100%, 260px); }
   .side { position: static; height: 78vh; max-height: 700px; }
+  /* Estadísticas, Salida e Info: la tarjeta mide lo que su contenido y se baja con la página.
+     Con desplazamiento propio, el final quedaba fuera de la pantalla y no había cómo verlo. */
+  .side.flow { height: auto; max-height: none; min-height: 0; }
+  .flow .sideBody { flex: none; min-height: 22rem; }
+  .flow .sideBody > * { flex: 1 0 auto; height: auto; overflow: visible; }
   /* Clásico y Mínimo en el teléfono: el escenario ocupa todo el ancho, sin marco ni huecos. */
   .stage:not(.stageAmbient) {
     margin: calc(-1 * var(--spacing-4)) calc(-1 * var(--spacing-4)) 0;
@@ -524,3 +529,6 @@
 .appBruma > main { position: relative; z-index: 1; }
 /* En Bruma el fondo ya es la portada difuminada: sin el fondo propio del escenario. */
 .appBruma .backdrop { display: none; }
+
+/* La barra de la radio va fija abajo: que no tape el final de la página. */
+.withRadio { padding-bottom: calc(var(--safe-bottom) + 5rem); }

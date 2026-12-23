@@ -18,6 +18,16 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "29",
+    date: "23 dic 2026",
+    notes: [
+      "Corregido: en Salida, Estadísticas e Info no se alcanzaba a ver el final. Ahora se bajan junto con la página.",
+      "Visualizador «Círculo»: vuelve el aro con líneas, ahora más largas, con reflejo hacia adentro y un punto que marca hasta dónde llegó cada una.",
+      "Visualizador «Carátula»: sin el borde líquido; se quedan las ondas y los destellos.",
+      "Con la radio encendida, su barra ya no tapa el final de la pantalla.",
+    ],
+  },
+  {
     version: "28",
     date: "23 dic 2026",
     notes: [

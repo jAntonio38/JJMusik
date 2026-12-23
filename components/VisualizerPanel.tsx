@@ -166,7 +166,7 @@ export const VisualizerPanel = ({
           <div className={styles.syncText}>
             <strong>Sincronía{bluetooth ? " · Bluetooth" : ""}</strong>
             <span>
-              {sync === 0 ? "Automática" : "Ajustada"} · retraso de {total} ms
+              {sync === 0 ? "Automática" : "Ajustada"} · retraso de {total}&nbsp;ms
             </span>
           </div>
           <div className={styles.syncCtl}>

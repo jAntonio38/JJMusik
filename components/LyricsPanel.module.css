@@ -6,7 +6,6 @@
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 0 var(--spacing-6);
   scrollbar-width: none;
   mask-image: linear-gradient(180deg, transparent, #000 13%, #000 80%, transparent);

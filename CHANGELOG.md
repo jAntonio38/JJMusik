@@ -3,6 +3,13 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 29 · 23 dic 2026
+
+- Corregido: en Salida, Estadísticas e Info no se alcanzaba a ver el final. Ahora se bajan junto con la página.
+- Visualizador «Círculo»: vuelve el aro con líneas, ahora más largas, con reflejo hacia adentro y un punto que marca hasta dónde llegó cada una.
+- Visualizador «Carátula»: sin el borde líquido; se quedan las ondas y los destellos.
+- Con la radio encendida, su barra ya no tapa el final de la pantalla.
+
 ## Versión 28 · 23 dic 2026
 
 - Índice A–Z a la derecha en «Todas las canciones», artistas y álbumes: toca o desliza el dedo para saltar a una letra (con las canciones ordenadas por título, artista o álbum).

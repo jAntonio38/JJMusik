@@ -233,39 +233,6 @@ export const Visualizer = ({
       ctx.shadowBlur = 0;
     };
 
-    /**
-     * Contorno cerrado que se deforma con una banda del sonido. Es simétrico, así no se nota
-     * dónde empieza, y se suaviza con los vecinos para que fluya como un líquido.
-     */
-    const RING_N = 72;
-    const ringPath = (f: Frame, r: number, from: number, to: number, reach: number, turn: number, wob: number) => {
-      const v = new Float32Array(RING_N);
-      const lo = from / binHz;
-      const hi = Math.min(f.freq.length - 1, to / binHz);
-      for (let i = 0; i < RING_N; i++) {
-        const m = Math.abs(i - RING_N / 2) / (RING_N / 2);
-        v[i] = f.freq[Math.floor(lo + (hi - lo) * m ** 1.4)] / 255;
-      }
-      const pts: [number, number][] = [];
-      for (let i = 0; i < RING_N; i++) {
-        const near = (k: number) => v[(i + k + RING_N) % RING_N];
-        const s = near(0) * 0.36 + (near(1) + near(-1)) * 0.22 + (near(2) + near(-2)) * 0.1;
-        const a = turn + (i / RING_N) * Math.PI * 2;
-        const rr = r * (1 + s * reach + Math.sin(a * 3 + f.t * wob) * 0.018);
-        pts.push([f.w / 2 + Math.cos(a) * rr, f.h / 2 + Math.sin(a) * rr]);
-      }
-      const p = new Path2D();
-      const half = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
-      const s0 = half(pts[RING_N - 1], pts[0]);
-      p.moveTo(s0[0], s0[1]);
-      for (let i = 0; i < RING_N; i++) {
-        const e = half(pts[i], pts[(i + 1) % RING_N]);
-        p.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]);
-      }
-      p.closePath();
-      return p;
-    };
-
     /** Ondas que salen del centro en cada golpe. */
     const drawRipples = (f: Frame, r0: number, max: number) => {
       if (f.beat) rings.push({ r: r0, a: 0.55 + f.pulse * 0.4 });
@@ -288,63 +255,96 @@ export const Visualizer = ({
       ctx.globalAlpha = 1;
     };
 
-    // Círculo: tres anillos de luz (graves, medios y agudos) alrededor de un núcleo que late.
+    // Círculo: un aro con líneas que salen hacia afuera, su reflejo hacia adentro y un punto
+    // que marca hasta dónde llegó cada una.
+    const LINES = 120;
+    const lineV = new Float32Array(LINES);
+    const peaks = new Float32Array(LINES);
     const drawCircle = (f: Frame) => {
       const cx = f.w / 2;
       const cy = f.h / 2;
       const min = Math.min(f.w, f.h);
-      const R = min * 0.255 * (1 + f.pulse * 0.1);
+      const base = min * 0.215 * (1 + f.pulse * 0.13 + f.bass * 0.05);
+      const room = min * 0.485 - base;
       angle += f.dt * (0.12 + f.mid * 0.5);
 
-      drawRipples(f, R, min * 0.5);
-
-      const layers = [
-        { r: R, from: 30, to: 260, reach: 0.55, turn: angle, wob: 0.9, fill: 0.2, w: 3.4 },
-        { r: R * 0.8, from: 260, to: 2200, reach: 0.62, turn: -angle * 1.25, wob: -1.3, fill: 0.22, w: 2.6 },
-        { r: R * 0.58, from: 2200, to: 9000, reach: 0.95, turn: angle * 1.7, wob: 1.8, fill: 0.26, w: 2 },
-      ];
-      ctx.lineJoin = "round";
-      for (const [k, l] of layers.entries()) {
-        const p = ringPath(f, l.r, l.from, l.to, l.reach, l.turn, l.wob);
-        const g = ctx.createLinearGradient(cx - l.r, cy - l.r, cx + l.r, cy + l.r);
-        g.addColorStop(0, k === 1 ? f.c2 : f.c1);
-        g.addColorStop(1, k === 1 ? f.c1 : f.c2);
-        ctx.fillStyle = g;
-        ctx.globalAlpha = l.fill;
-        ctx.fill(p);
-        ctx.strokeStyle = g;
-        // Resplandor barato: el mismo trazo, ancho y tenue.
-        ctx.globalAlpha = 0.16 + f.pulse * 0.14;
-        ctx.lineWidth = l.w * 4.5;
-        ctx.stroke(p);
-        ctx.globalAlpha = 0.95;
-        ctx.lineWidth = l.w;
-        ctx.stroke(p);
+      // Fuerza de cada línea, en espejo (no se nota la unión) y suavizada con sus vecinas.
+      const half = LINES / 2;
+      const at = (i: number) => {
+        const m = i < half ? i : LINES - 1 - i;
+        // Los agudos siempre traen menos fuerza: se compensan para que el aro se vea lleno.
+        return (f.freq[Math.floor((m / half) ** 1.6 * f.freq.length * 0.55)] / 255) * (0.92 + (m / half) * 0.75);
+      };
+      for (let i = 0; i < LINES; i++) {
+        const v = at(i) * 0.6 + (at((i + 1) % LINES) + at((i + LINES - 1) % LINES)) * 0.2;
+        lineV[i] = Math.min(1, v ** 1.25 * (1 + f.pulse * 0.2));
+        peaks[i] = Math.max(lineV[i], peaks[i] - f.dt * 0.42);
       }
 
-      // Núcleo
-      const r = R * 0.3 * (1 + f.bass * 0.45 + f.pulse * 0.25);
-      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.9);
-      core.addColorStop(0, "#fff");
-      core.addColorStop(0.28, f.c1);
-      core.addColorStop(1, "transparent");
-      ctx.globalAlpha = 0.5 + f.bass * 0.35 + f.pulse * 0.15;
-      ctx.fillStyle = core;
+      const glow = ctx.createRadialGradient(cx, cy, base * 0.1, cx, cy, base * 1.9);
+      glow.addColorStop(0, f.c1);
+      glow.addColorStop(1, "transparent");
+      ctx.globalAlpha = 0.14 + f.pulse * 0.3;
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
+      ctx.arc(cx, cy, base * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
-      // Chispas en órbita, con los agudos.
-      ctx.fillStyle = "#fff";
-      for (let i = 0; i < 26; i++) {
-        const a = -angle * 0.8 + (i / 26) * Math.PI * 2 + Math.sin(i * 12.9) * 0.2;
-        const rr = min * (0.4 + 0.05 * Math.sin(i * 4.1 + f.t * 0.7)) * (1 + f.pulse * 0.05);
-        const tw = 0.5 + 0.5 * Math.sin(f.t * 2.4 + i * 1.7);
-        ctx.globalAlpha = 0.12 + tw * (0.2 + f.treble * 0.9);
+      // El color da la vuelta completa, sin cortes.
+      const color = ctx.createConicGradient(angle, cx, cy);
+      color.addColorStop(0, f.c1);
+      color.addColorStop(0.5, f.c2);
+      color.addColorStop(1, f.c1);
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      const width = Math.max(2, ((Math.PI * 2 * base) / LINES) * 0.5);
+      const rays = (from: (v: number) => number, to: (v: number) => number) => {
         ctx.beginPath();
-        ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 1 + tw * (0.8 + f.treble * 2.4), 0, Math.PI * 2);
-        ctx.fill();
+        for (let i = 0; i < LINES; i++) {
+          const a = angle + (i / LINES) * Math.PI * 2;
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          const r0 = from(lineV[i]);
+          const r1 = to(lineV[i]);
+          ctx.moveTo(cx + c * r0, cy + s * r0);
+          ctx.lineTo(cx + c * r1, cy + s * r1);
+        }
+        ctx.stroke();
+      };
+      const start = base + width * 1.6;
+      const end = (v: number) => start + 2 + v * (room - width * 2);
+      // Resplandor, línea y reflejo hacia el centro.
+      ctx.globalAlpha = 0.16 + f.pulse * 0.12;
+      ctx.lineWidth = width * 2.6;
+      rays(() => start, end);
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = width;
+      rays(() => start, end);
+      ctx.globalAlpha = 0.38;
+      rays((v) => base * 0.93 - v * base * 0.34, () => base * 0.93);
+
+      // Aro
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 2.5 + f.pulse * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, base, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Puntos que se quedan arriba y bajan despacio.
+      ctx.fillStyle = "#fff";
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      for (let i = 0; i < LINES; i += 2) {
+        if (peaks[i] < 0.06) continue;
+        const a = angle + (i / LINES) * Math.PI * 2;
+        const r = end(peaks[i]) + width * 1.7;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        const d = width * 0.42;
+        ctx.moveTo(x + d, y);
+        ctx.arc(x, y, d, 0, Math.PI * 2);
       }
+      ctx.fill();
       ctx.globalAlpha = 1;
     };
 
@@ -487,7 +487,7 @@ export const Visualizer = ({
     };
 
     // Album art in the middle, beating with the bass, with the spectrum around it.
-    // Carátula: la portada gira como un disco, con surcos, un halo líquido y destellos en los golpes.
+    // Carátula: la portada gira como un disco, con surcos, y en cada golpe salen ondas y destellos.
     const drawCover = (f: Frame) => {
       const cx = f.w / 2;
       const cy = f.h / 2;
@@ -504,14 +504,6 @@ export const Visualizer = ({
       ctx.fillRect(0, 0, f.w, f.h);
 
       drawRipples(f, rim, min * 0.5);
-
-      // Halo líquido con los colores de la portada.
-      ctx.fillStyle = f.c2;
-      ctx.globalAlpha = 0.28;
-      ctx.fill(ringPath(f, rim * 1.05, 40, 420, 0.42, angle * 0.6, 1.1));
-      ctx.fillStyle = f.c1;
-      ctx.globalAlpha = 0.34;
-      ctx.fill(ringPath(f, rim * 1.02, 300, 3200, 0.36, -angle * 0.5, -1.4));
 
       // Barras redondeadas; el color va dando la vuelta.
       const count = 84;
