@@ -56,6 +56,28 @@ export function useNativeAudioInfo(): [NativeAudioInfo | null, () => void] {
   return [info, () => setNonce((n) => n + 1)];
 }
 
+/** ¿Suena por Bluetooth? Se consulta de vez en cuando, solo mientras hace falta. */
+export function useBluetoothOut(active: boolean): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!hasNativeAudioInfo || !active) return;
+    let alive = true;
+    const load = () => {
+      if (document.hidden) return;
+      AudioOut.getInfo()
+        .then((i) => alive && setOn(!!i.routeIsBluetooth || i.device?.type === "bluetooth" || i.device?.type === "ble"))
+        .catch(() => undefined);
+    };
+    load();
+    const id = window.setInterval(load, 4000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [active]);
+  return on;
+}
+
 const CODEC_NAMES: Record<number, string> = {
   0: "SBC",
   1: "AAC",

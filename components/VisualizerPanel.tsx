@@ -3,6 +3,7 @@ import { AudioWaveform, Bluetooth, Headphones, Maximize2, Minimize2, Minus, Plus
 import { onBackButton } from "../app/nativeShell";
 import { useNativeAudioInfo } from "../app/audioOut";
 import { autoLatencyMs, getVizOffset, setVizOffset } from "../helpers/vizSync";
+import { useKeepScreenOn } from "../helpers/useKeepScreenOn";
 import { VizCalibrate } from "./VizCalibrate";
 import { Visualizer, type VisualizerMode } from "./Visualizer";
 import styles from "./VisualizerPanel.module.css";
@@ -77,6 +78,7 @@ export const VisualizerPanel = ({
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
+  useKeepScreenOn(box, playing, full !== "none");
   const exitFull = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     setFull("none");

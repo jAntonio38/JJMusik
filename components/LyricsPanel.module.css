@@ -45,7 +45,7 @@
   background-size: 0% 100%, 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  transition: background-size 270ms linear;
+  transition: background-size 80ms linear;
 }
 .tr { font-family: var(--font-family-base); font-size: 0.95rem; font-weight: 500; line-height: 1.35; letter-spacing: 0; color: color-mix(in srgb, var(--ly-hi) 62%, transparent); }
 .active .tr { color: var(--ly-hi); }
@@ -155,6 +155,12 @@
 .trPop { width: 280px; display: flex; flex-direction: column; gap: var(--spacing-3); }
 .morePop { width: 230px; display: flex; flex-direction: column; gap: var(--spacing-1); }
 .morePop button { justify-content: flex-start; }
+.shift { display: flex; flex-direction: column; gap: 8px; padding: var(--spacing-1) var(--spacing-2) var(--spacing-3); margin-bottom: var(--spacing-1); border-bottom: 1px solid var(--border); }
+.shift > div { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.shift button { display: grid; place-items: center; width: 2.6rem; height: 2.5rem; border: none; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.shift button:active { background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.shift .shiftVal { flex: 1; font-weight: 700; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.shift small { color: var(--muted-foreground); line-height: 1.4; }
 .morePop .hint { padding: var(--spacing-2) var(--spacing-3) 0; }
 .field { display: flex; flex-direction: column; gap: var(--spacing-1); font-size: 0.8rem; color: var(--muted-foreground); }
 .select { padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--foreground); font: inherit; }

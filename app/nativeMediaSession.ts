@@ -13,6 +13,7 @@ import {
   type MediaSessionAction as NativeAction,
 } from "@capgo/capacitor-media-session";
 import { crumb, nativeMediaAllowed } from "./diagnostics";
+import { installWidget, widgetPlaying, widgetPosition, widgetSong } from "./widget";
 
 const SUPPORTED: readonly NativeAction[] = [
   "play",
@@ -28,12 +29,12 @@ const SUPPORTED: readonly NativeAction[] = [
 const ignore = () => undefined;
 
 /** Las carátulas son blob: URLs que el lado nativo no puede leer: las pasamos a data: URL. */
-async function toDataUrl(src: string): Promise<string | null> {
+async function toDataUrl(src: string, max = 512): Promise<string | null> {
   if (src.startsWith("data:") || src.startsWith("http")) return src;
   try {
     const blob = await (await fetch(src)).blob();
     const bmp = await createImageBitmap(blob);
-    const size = Math.min(512, Math.max(bmp.width, bmp.height));
+    const size = Math.min(max, Math.max(bmp.width, bmp.height));
     const scale = size / Math.max(bmp.width, bmp.height);
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bmp.width * scale);
@@ -72,6 +73,10 @@ export function installNativeMediaSession() {
   ensureMediaMetadata();
   if (!Capacitor.isNativePlatform() || !nativeMediaAllowed()) return;
 
+  // Los mismos botones sirven para la notificación y para el widget.
+  const handlers = new Map<string, (d: { action: MediaSessionAction }) => void>();
+  installWidget(handlers);
+
   let metadata: MediaMetadata | null = null;
   let playbackState: MediaSessionPlaybackState = "none";
   let seq = 0;
@@ -101,11 +106,13 @@ export function installNativeMediaSession() {
     set metadata(m: MediaMetadata | null) {
       metadata = m;
       void sendMetadata(m);
+      void widgetSong(m, async () => (m?.artwork[0] ? toDataUrl(m.artwork[0].src, 320) : null));
     },
     get playbackState() {
       return playbackState;
     },
     set playbackState(s: MediaSessionPlaybackState) {
+      if (s !== playbackState) widgetPlaying(s === "playing");
       if (s === playbackState || !nativeMediaAllowed()) {
         playbackState = s;
         return;
@@ -118,6 +125,8 @@ export function installNativeMediaSession() {
     },
     setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
       if (!SUPPORTED.includes(action as NativeAction)) return;
+      if (handler) handlers.set(action, handler);
+      else handlers.delete(action);
       NativeMediaSession.setActionHandler(
         { action: action as NativeAction },
         handler
@@ -126,7 +135,9 @@ export function installNativeMediaSession() {
       ).catch(ignore);
     },
     setPositionState(state?: MediaPositionState) {
-      if (!nativeMediaAllowed() || !state?.duration || !Number.isFinite(state.duration)) return;
+      if (!state?.duration || !Number.isFinite(state.duration)) return;
+      widgetPosition(Math.min(state.position ?? 0, state.duration), state.duration, state.playbackRate ?? 1);
+      if (!nativeMediaAllowed()) return;
       NativeMediaSession.setPositionState({
         duration: state.duration,
         position: Math.min(state.position ?? 0, state.duration),

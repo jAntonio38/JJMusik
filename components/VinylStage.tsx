@@ -22,6 +22,7 @@ import { ActiveChips } from "./ControlDock";
 import { SongMenuButton } from "./SongMenu";
 import { fmtScratch, useTurntable } from "./PlayerArt";
 import { ambientVars, fmt, OutputName, qualityLabel, type AmbientTab } from "./AmbientStage";
+import { useLyricLine } from "../helpers/lyricClock";
 import type { Player } from "../helpers/usePlayer";
 import type { CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
@@ -82,16 +83,7 @@ export const VinylStage = ({ player, palette, onInfo, onTab, onEq }: Props) => {
     };
   }, []);
 
-  const lyricLine = useMemo(() => {
-    const lines = current?.meta.lyrics?.lines;
-    if (!lines) return null;
-    let text = "";
-    for (const l of lines) {
-      if (l.time > currentTime + 0.2) break;
-      text = l.text;
-    }
-    return text || lines.find((l) => l.text)?.text || null;
-  }, [current, currentTime]);
+  const lyricLine = useLyricLine(player, current?.meta.lyrics, isPlaying, currentTime);
 
   const progress = duration > 0 ? Math.min(1, Math.max(0, shown / duration)) : 0;
   // La aguja va del borde hacia el centro con la canción; sin canción, se aparta.

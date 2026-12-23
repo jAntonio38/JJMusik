@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createAccent } from "../helpers/accent";
 import styles from "./Visualizer.module.css";
 import { MAX_LATENCY_MS, autoLatencyMs, bassTaps } from "../helpers/vizSync";
 
@@ -65,6 +66,8 @@ interface Frame {
   level: number;
   pulse: number;
   beat: boolean;
+  /** Golpe que destaca de los demás. */
+  strong: boolean;
   t: number;
   dt: number;
   w: number;
@@ -154,6 +157,10 @@ export const Visualizer = ({
     let eEnv = 0;
     let kick = 0;
     let lastBeat = 0;
+    // Un golpe se mide en su punto más alto, que llega unos cuadros después de empezar.
+    const accent = createAccent();
+    let hitAt = -1;
+    let hitTop = 0;
     let lastTime = performance.now();
     let angle = 0;
     const particles: Particle[] = [];
@@ -233,9 +240,9 @@ export const Visualizer = ({
       ctx.shadowBlur = 0;
     };
 
-    /** Ondas que salen del centro en cada golpe. */
+    /** Ondas que salen del centro, solo con los golpes fuertes. */
     const drawRipples = (f: Frame, r0: number, max: number) => {
-      if (f.beat) rings.push({ r: r0, a: 0.55 + f.pulse * 0.4 });
+      if (f.strong) rings.push({ r: r0, a: 1 });
       while (rings.length > 6) rings.shift();
       ctx.strokeStyle = f.grad;
       for (let i = rings.length - 1; i >= 0; i--) {
@@ -487,7 +494,7 @@ export const Visualizer = ({
     };
 
     // Album art in the middle, beating with the bass, with the spectrum around it.
-    // Carátula: la portada gira como un disco, con surcos, y en cada golpe salen ondas y destellos.
+    // Carátula: la portada gira como un disco, con surcos, en cada golpe saltan destellos y con los fuertes salen ondas.
     const drawCover = (f: Frame) => {
       const cx = f.w / 2;
       const cy = f.h / 2;
@@ -579,7 +586,7 @@ export const Visualizer = ({
 
       // Destellos que saltan del borde en cada golpe.
       if (f.beat) {
-        for (let i = 0; i < 16; i++) {
+        for (let i = 0; i < 8; i++) {
           const a = Math.random() * Math.PI * 2;
           const v = min * (0.25 + Math.random() * 0.4);
           particles.push({ x: cx + Math.cos(a) * rim, y: cy + Math.sin(a) * rim, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, size: 1.2 + Math.random() * 2.6, mix: Math.random() });
@@ -1020,6 +1027,18 @@ export const Visualizer = ({
         prevBass = 0;
         eEnv = 0;
       }
+      let strong = false;
+      if (beat) {
+        hitAt = now;
+        hitTop = 0;
+      }
+      if (hitAt >= 0) {
+        hitTop = Math.max(hitTop, bassNow);
+        if (now - hitAt > 70) {
+          strong = accent(hitTop, hitAt);
+          hitAt = -1;
+        }
+      }
       pulse = beat ? Math.max(pulse, kick) : Math.max(0, pulse - dt * 5);
 
       ctx.clearRect(0, 0, width, height);
@@ -1027,7 +1046,7 @@ export const Visualizer = ({
       grad.addColorStop(0, c1);
       grad.addColorStop(1, c2);
       const frame: Frame = {
-        freq, wave, bass, mid, treble, level, pulse, beat,
+        freq, wave, bass, mid, treble, level, pulse, beat, strong,
         t, dt, w: width, h: height, c1, c2, grad,
       };
 

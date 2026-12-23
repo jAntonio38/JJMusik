@@ -39,6 +39,11 @@ android {
             }
         }
     }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
     buildTypes {
         debug {
             if (firmaFile.exists()) signingConfig signingConfigs.fija
@@ -61,6 +66,8 @@ dependencies {
     // TrueHD y DTS por software cuando el teléfono no trae decodificador.
     implementation "org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1"
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.robolectric:robolectric:4.18.1"
+    testImplementation "androidx.test:core:1.7.0"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }

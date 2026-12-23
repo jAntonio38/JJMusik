@@ -44,6 +44,8 @@ import { AboutSheet } from "../components/AboutSheet";
 import { CoverHdSheet } from "../components/CoverHd";
 import { TagSheets } from "../components/TagSheets";
 import { BackupSheet } from "../components/BackupSheet";
+import { AlarmSheet } from "../components/AlarmSheet";
+import { widgetReady } from "../app/widget";
 import { CoverBackdrop } from "../components/CoverBackdrop";
 import { BrumaBackdrop } from "../components/BrumaBackdrop";
 import { HiResBadge } from "../components/HiResBadge";
@@ -175,6 +177,11 @@ export default function HomePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [radioOpen, setRadioOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [alarmOpen, setAlarmOpen] = useState(false);
+  // La música ya cargó: el widget puede mandar.
+  useEffect(() => {
+    if (player.ready) widgetReady();
+  }, [player.ready]);
   const closeRadio = useCallback(() => setRadioOpen(false), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);
@@ -758,6 +765,9 @@ export default function HomePage() {
                   duration={duration}
                   playing={isPlaying}
                   analyser={player.analyser}
+                  positionNow={player.positionNow}
+                  rate={player.rate}
+                  onShift={(ms) => current && player.shiftLyrics(current.id, ms)}
                   onToggle={togglePlay}
                   onNext={next}
                   onPrevious={previous}
@@ -824,6 +834,7 @@ export default function HomePage() {
       <AboutSheet open={aboutOpen} onOpenChange={setAboutOpen} />
       <CoverHdSheet player={player} />
       <TagSheets player={player} />
+      <AlarmSheet player={player} open={alarmOpen} onOpenChange={setAlarmOpen} />
       <BackupSheet player={player} open={backupOpen} onOpenChange={setBackupOpen} />
       <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />
       <MonthlySummary
@@ -858,6 +869,10 @@ export default function HomePage() {
           setDrawerOpen(false);
           setBackupOpen(true);
         }}
+        onOpenAlarm={() => {
+          setDrawerOpen(false);
+          setAlarmOpen(true);
+        }}
         onOpenRadio={() => {
           setDrawerOpen(false);
           setRadioOpen(true);
@@ -870,7 +885,7 @@ export default function HomePage() {
 
       {radioOpen && (
         <Suspense fallback={null}>
-          <RadioScreen player={player} onClose={closeRadio} />
+          <RadioScreen player={player} onClose={closeRadio} onOpenAlarm={() => setAlarmOpen(true)} />
         </Suspense>
       )}
 

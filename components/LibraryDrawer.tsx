@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useProfile } from "../helpers/profile";
 import { getMonth, monthKey, monthName } from "../helpers/listenHistory";
 import {
+  AlarmClock,
+  LayoutGrid,
   ArchiveRestore,
   ArrowUpDown,
   CalendarDays,
@@ -37,9 +39,11 @@ import {
 } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from "./Sheet";
 import { onBackButton } from "../app/nativeShell";
+import { hasWidget, pinWidget } from "../app/widget";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { SORT_OPTIONS, sortTracks } from "../helpers/sortTracks";
 import { PhoneFolderList } from "./PhoneFolderList";
+import { toast } from "../helpers/toast";
 import { hasPhoneFolders } from "../app/phoneFolders";
 import type { Player, Track } from "../helpers/usePlayer";
 import { useSongMenu, type GoTo, type SongMenuExtra } from "./SongMenu";
@@ -187,6 +191,7 @@ interface Props {
   onOpenRadio: () => void;
   /** Copia de seguridad. */
   onOpenBackup: () => void;
+  onOpenAlarm: () => void;
 }
 
 export const LibraryDrawer = ({
@@ -201,6 +206,7 @@ export const LibraryDrawer = ({
   onEditName,
   onOpenRadio,
   onOpenBackup,
+  onOpenAlarm,
 }: Props) => {
   const profile = useProfile();
   // statsTick: se actualiza mientras escuchas.
@@ -653,6 +659,33 @@ export const LibraryDrawer = ({
               </span>
             </button>
           </li>
+          <li>
+            <button type="button" className={styles.tile} style={{ "--cat": "#e0793a" } as React.CSSProperties} onClick={onOpenAlarm}>
+              <span className={styles.tileIcon}><AlarmClock size={20} /></span>
+              <span className={styles.tileText}>
+                <span className={styles.tileLabel}>Alarma</span>
+              </span>
+            </button>
+          </li>
+          {hasWidget && (
+            <li>
+              <button
+                type="button"
+                className={styles.tile}
+                style={{ "--cat": "#d6428f" } as React.CSSProperties}
+                onClick={() =>
+                  void pinWidget().then((ok) => {
+                    if (!ok) toast("Ponlo desde tu pantalla de inicio", { description: "Mantén presionado un espacio vacío, toca Widgets y busca JJMusik." });
+                  })
+                }
+              >
+                <span className={styles.tileIcon}><LayoutGrid size={20} /></span>
+                <span className={styles.tileText}>
+                  <span className={styles.tileLabel}>Poner el widget</span>
+                </span>
+              </button>
+            </li>
+          )}
         </ul>
       </section>
       </>

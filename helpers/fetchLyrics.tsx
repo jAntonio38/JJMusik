@@ -46,13 +46,10 @@ export async function fetchLyrics(m: {
   const res = await fetch(`https://lrclib.net/api/search?${q}`);
   if (!res.ok) throw new Error(`LRCLIB ${res.status}`);
   const hits = (await res.json()) as Hit[];
+  // La de duración más parecida: otra versión de la canción (en vivo, extendida) va a destiempo.
+  const off = (h: Hit) => (m.duration && h.duration ? Math.abs(h.duration - m.duration) : 5);
   const best =
-    hits.find(
-      (h) =>
-        h.syncedLyrics &&
-        (!m.duration || !h.duration || Math.abs(h.duration - m.duration) <= 5),
-    ) ??
-    hits.find((h) => h.syncedLyrics) ??
+    hits.filter((h) => h.syncedLyrics).sort((a, b) => off(a) - off(b))[0] ??
     hits.find((h) => h.plainLyrics);
   return best ? pick(best) : null;
 }

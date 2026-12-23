@@ -6,10 +6,12 @@ import {
   Loader2,
   LocateFixed,
   Maximize2,
+  Minus,
   MoreHorizontal,
   Music,
   Pause,
   Play,
+  Plus,
   Search,
   SkipBack,
   SkipForward,
@@ -23,7 +25,9 @@ import { onBackButton } from "../app/nativeShell";
 import { cardVars } from "../helpers/coverCard";
 import card from "./CoverCard.module.css";
 import type { CoverPalette } from "../helpers/coverColors";
-import type { Lyrics } from "../helpers/parseLrc";
+import { useHeardTime } from "../helpers/lyricClock";
+import { useKeepScreenOn } from "../helpers/useKeepScreenOn";
+import { lyricIndex, type Lyrics } from "../helpers/parseLrc";
 import { TARGET_LANGS } from "../helpers/translateLyrics";
 import styles from "./LyricsPanel.module.css";
 
@@ -50,6 +54,10 @@ interface Props {
   duration: number;
   playing: boolean;
   analyser: AnalyserNode | null;
+  positionNow: () => number;
+  rate: number;
+  /** Atrasa (+) o adelanta (−) la letra de esta canción, en ms. */
+  onShift: (ms: number) => void;
   onToggle: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -62,7 +70,7 @@ interface Props {
 function sung(text: string, start: number, end: number, now: number) {
   const words = text.split(/\s+/).length;
   const len = Math.max(0.6, Math.min((end - start) * 0.94, words * 0.55 + 1));
-  return Math.min(1, Math.max(0, (now + 0.2 - start) / len));
+  return Math.min(1, Math.max(0, (now - start) / len));
 }
 
 const SOURCES: Record<Lyrics["source"], string> = {
@@ -94,6 +102,9 @@ export const LyricsPanel = ({
   duration,
   playing,
   analyser,
+  positionNow,
+  rate,
+  onShift,
   onToggle,
   onNext,
   onPrevious,
@@ -104,18 +115,55 @@ export const LyricsPanel = ({
   const boxRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Leyendo la letra no hay que tocar la pantalla para que siga encendida.
+  useKeepScreenOn(cardRef, playing && !!lyrics, full);
   const userScrollUntil = useRef(0);
 
   const lines = lyrics?.lines;
   const translation = lyrics?.translations?.[targetLang];
   const showTr = showTranslation && !!translation;
-  let active = -1;
-  if (lines) {
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].time <= currentTime + 0.2) active = i;
-      else break;
+  const shift = lyrics?.shift ?? 0;
+
+  // La letra va con lo que se oye, no con lo que el teléfono está preparando: por Bluetooth
+  // (y en muchos teléfonos también por la bocina) el sonido sale entre 0.1 y 0.5 s después.
+  const heard = useHeardTime({ positionNow, analyser, rate, isPlaying: playing }, lyrics);
+  const [active, setActive] = useState(-1);
+  const fillRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!lines) {
+      setActive(-1);
+      return;
     }
-  }
+    let shown = -2;
+    const tick = () => {
+      const t = heard();
+      const i = lyricIndex(lines, t);
+      if (i !== shown) {
+        shown = i;
+        setActive(i);
+        return; // La línea nueva se pinta en la siguiente vuelta, ya con su lugar en la página.
+      }
+      const el = fillRef.current;
+      if (!el || i < 0 || el.dataset.line !== String(i)) return;
+      const start = lines[i].time;
+      const end = lines[i + 1]?.time ?? (duration || start + 5);
+      if (lines[i].text) {
+        el.style.backgroundSize = `${(sung(lines[i].text, start, end, t) * 100).toFixed(1)}% 100%, 100% 100%`;
+      } else {
+        const part = ((t - start) / Math.max(0.5, end - start)) * 3;
+        [...el.children].forEach((d, k) => {
+          (d as HTMLElement).style.opacity = String(0.3 + 0.7 * Math.min(1, Math.max(0, part - k)));
+        });
+      }
+    };
+    tick();
+    tick();
+    if (!playing) return;
+    const id = window.setInterval(tick, 60);
+    return () => window.clearInterval(id);
+    // En pausa, currentTime avisa cuando se mueve la barra.
+  }, [lines, playing, duration, heard, active, lyrics?.shift, playing ? 0 : currentTime]);
 
   const follow = useCallback((smooth: boolean) => {
     const box = boxRef.current;
@@ -263,6 +311,28 @@ export const LyricsPanel = ({
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className={styles.morePop}>
+            {lines && (
+              <div className={styles.shift}>
+                <strong>Ajustar esta letra</strong>
+                <div>
+                  <button type="button" aria-label="La letra sale antes" onClick={() => onShift(shift - 100)}>
+                    <Minus size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.shiftVal}
+                    aria-label="Quitar el ajuste de la letra"
+                    onClick={() => onShift(0)}
+                  >
+                    {shift === 0 ? "A tiempo" : `${shift > 0 ? "+" : "−"}${(Math.abs(shift) / 1000).toFixed(1)} s`}
+                  </button>
+                  <button type="button" aria-label="La letra sale después" onClick={() => onShift(shift + 100)}>
+                    <Plus size={16} />
+                  </button>
+                </div>
+                <small>Si se adelanta a la voz, toca +. Se guarda solo para esta canción.</small>
+              </div>
+            )}
             {findBtns}
             <small className={styles.hint}>
               {SOURCES[lyrics.source]}
@@ -306,8 +376,6 @@ export const LyricsPanel = ({
             {lines.map((l, i) => {
               const on = i === active;
               const near = active >= 0 && Math.abs(i - active) <= 2;
-              const end = lines[i + 1]?.time ?? (duration || l.time + 5);
-              const fill = on ? sung(l.text, l.time, end, currentTime) : 0;
               return (
                 <button
                   key={`${l.time}-${i}`}
@@ -317,20 +385,17 @@ export const LyricsPanel = ({
                   className={`${styles.line} ${on ? styles.active : i < active ? styles.past : ""} ${near ? styles.near : ""}`}
                   onClick={() => {
                     userScrollUntil.current = 0;
-                    onSeek(l.time);
+                    onSeek(Math.max(0, l.time + (lyrics.shift ?? 0) / 1000));
                   }}
                 >
                   {l.text ? (
                     <span className={styles.words}>
-                      <span style={on ? { backgroundSize: `${(fill * 100).toFixed(1)}% 100%, 100% 100%` } : undefined}>{l.text}</span>
+                      <span ref={on ? fillRef : undefined} data-line={i}>{l.text}</span>
                     </span>
                   ) : (
-                    <span className={styles.rest} aria-label="Solo música">
+                    <span className={styles.rest} aria-label="Solo música" ref={on ? fillRef : undefined} data-line={i}>
                       {[0, 1, 2].map((d) => (
-                        <i
-                          key={d}
-                          style={on ? { opacity: 0.3 + 0.7 * Math.min(1, Math.max(0, ((currentTime - l.time) / Math.max(0.5, end - l.time)) * 3 - d)) } : undefined}
-                        />
+                        <i key={d} />
                       ))}
                     </span>
                   )}
@@ -403,7 +468,7 @@ export const LyricsPanel = ({
   }
 
   return (
-    <div className={`${card.surface} ${styles.card}`} style={cardVars(palette)}>
+    <div ref={cardRef} className={`${card.surface} ${styles.card}`} style={cardVars(palette)}>
       {body}
       {lyrics && <div className={styles.footer}>{actions}</div>}
       {fileInput}

@@ -4,4 +4,7 @@
     <string name="title_activity_main">JJMusik</string>
     <string name="package_name">app.jjmusik.reproductor</string>
     <string name="custom_url_scheme">app.jjmusik.reproductor</string>
+    <string name="widget_description">Tu música con barras en movimiento</string>
+    <string name="widget_name">JJMusik: reproductor</string>
+    <string name="alarm_title">Alarma de JJMusik</string>
 </resources>

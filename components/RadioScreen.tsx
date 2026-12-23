@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlarmClock,
   Bookmark,
   Check,
   ChevronDown,
@@ -77,10 +78,11 @@ const Logo = ({ station, big }: { station: Station; big?: boolean }) => {
 interface Props {
   player: Player;
   onClose: () => void;
+  onOpenAlarm: () => void;
 }
 
 /** La sección de radio a pantalla completa: planeta-vinilo con dial, búsqueda y guardadas. */
-const RadioScreen = ({ player, onClose }: Props) => {
+const RadioScreen = ({ player, onClose, onOpenAlarm }: Props) => {
   const { station, radioState, savedStations, playStation } = player;
   const [tab, setTab] = useState<Tab>("planet");
   const [sleepOpen, setSleepOpen] = useState(false);
@@ -334,7 +336,8 @@ const RadioScreen = ({ player, onClose }: Props) => {
   useEffect(() => {
     const off = onBackButton(() => back.current());
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") back.current();
+      // Si hay una hoja encima (la alarma), Escape es para ella.
+      if (e.key === "Escape" && document.querySelectorAll("[role=dialog]").length < 2) back.current();
     };
     window.addEventListener("keydown", key);
     return () => {
@@ -473,6 +476,9 @@ const RadioScreen = ({ player, onClose }: Props) => {
             )}
           </p>
         </div>
+        <Button variant="ghost" size="icon-md" aria-label="Alarma con tu emisora" onClick={onOpenAlarm}>
+          <AlarmClock size={19} />
+        </Button>
         <Popover open={sleepOpen} onOpenChange={setSleepOpen}>
           <PopoverTrigger asChild>
             <button type="button" className={`${styles.sleep} ${player.sleepActive ? styles.sleepOn : ""}`} aria-label="Temporizador para dormir">

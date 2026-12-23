@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barras del widget en movimiento (tramo 2 de 3). Las anima el propio launcher: la app no gasta nada. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+  <vector android:width="96dp" android:height="44dp" android:viewportWidth="96" android:viewportHeight="44">
+    <group android:name="b0" android:pivotX="6.0" android:pivotY="30" android:scaleY="0.53">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M2.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M2.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b1" android:pivotX="18.0" android:pivotY="30" android:scaleY="0.83">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M14.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M14.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b2" android:pivotX="30.0" android:pivotY="30" android:scaleY="0.51">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M26.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M26.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b3" android:pivotX="42.0" android:pivotY="30" android:scaleY="0.62">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M38.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M38.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b4" android:pivotX="54.0" android:pivotY="30" android:scaleY="0.49">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M50.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M50.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b5" android:pivotX="66.0" android:pivotY="30" android:scaleY="0.61">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M62.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M62.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b6" android:pivotX="78.0" android:pivotY="30" android:scaleY="0.68">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M74.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M74.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+    <group android:name="b7" android:pivotX="90.0" android:pivotY="30" android:scaleY="0.55">
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:pathData="M86.3,4.7a3.7,3.7 0 0 1 7.4,0V25.5a3.7,3.7 0 0 1 -7.4,0Z"/>
+      <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.34" android:pathData="M86.3,34.5a3.7,3.7 0 0 1 7.4,0V39.3a3.7,3.7 0 0 1 -7.4,0Z"/>
+    </group>
+  </vector>
+  </aapt:attr>
+  <target android:name="b0">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="1920" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.53"/>
+            <keyframe android:fraction="0.125" android:value="0.17"/>
+            <keyframe android:fraction="0.250" android:value="0.66"/>
+            <keyframe android:fraction="0.375" android:value="0.34"/>
+            <keyframe android:fraction="0.500" android:value="0.57"/>
+            <keyframe android:fraction="0.625" android:value="0.17"/>
+            <keyframe android:fraction="0.750" android:value="0.6"/>
+            <keyframe android:fraction="0.875" android:value="0.36"/>
+            <keyframe android:fraction="1.000" android:value="0.53"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b1">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="1840" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.83"/>
+            <keyframe android:fraction="0.125" android:value="0.14"/>
+            <keyframe android:fraction="0.250" android:value="0.54"/>
+            <keyframe android:fraction="0.375" android:value="0.2"/>
+            <keyframe android:fraction="0.500" android:value="0.75"/>
+            <keyframe android:fraction="0.625" android:value="0.28"/>
+            <keyframe android:fraction="0.750" android:value="0.58"/>
+            <keyframe android:fraction="0.875" android:value="0.3"/>
+            <keyframe android:fraction="1.000" android:value="0.83"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b2">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="1920" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.51"/>
+            <keyframe android:fraction="0.125" android:value="0.39"/>
+            <keyframe android:fraction="0.250" android:value="0.63"/>
+            <keyframe android:fraction="0.375" android:value="0.19"/>
+            <keyframe android:fraction="0.500" android:value="0.61"/>
+            <keyframe android:fraction="0.625" android:value="0.23"/>
+            <keyframe android:fraction="0.750" android:value="0.8"/>
+            <keyframe android:fraction="0.875" android:value="0.19"/>
+            <keyframe android:fraction="1.000" android:value="0.51"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b3">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="2080" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.62"/>
+            <keyframe android:fraction="0.125" android:value="0.31"/>
+            <keyframe android:fraction="0.250" android:value="0.51"/>
+            <keyframe android:fraction="0.375" android:value="0.14"/>
+            <keyframe android:fraction="0.500" android:value="0.55"/>
+            <keyframe android:fraction="0.625" android:value="0.16"/>
+            <keyframe android:fraction="0.750" android:value="0.54"/>
+            <keyframe android:fraction="0.875" android:value="0.34"/>
+            <keyframe android:fraction="1.000" android:value="0.62"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b4">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="1920" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.49"/>
+            <keyframe android:fraction="0.125" android:value="0.32"/>
+            <keyframe android:fraction="0.250" android:value="0.74"/>
+            <keyframe android:fraction="0.375" android:value="0.3"/>
+            <keyframe android:fraction="0.500" android:value="0.55"/>
+            <keyframe android:fraction="0.625" android:value="0.34"/>
+            <keyframe android:fraction="0.750" android:value="0.7"/>
+            <keyframe android:fraction="0.875" android:value="0.18"/>
+            <keyframe android:fraction="1.000" android:value="0.49"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b5">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="1840" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.61"/>
+            <keyframe android:fraction="0.125" android:value="0.19"/>
+            <keyframe android:fraction="0.250" android:value="0.56"/>
+            <keyframe android:fraction="0.375" android:value="0.27"/>
+            <keyframe android:fraction="0.500" android:value="0.61"/>
+            <keyframe android:fraction="0.625" android:value="0.29"/>
+            <keyframe android:fraction="0.750" android:value="0.56"/>
+            <keyframe android:fraction="0.875" android:value="0.18"/>
+            <keyframe android:fraction="1.000" android:value="0.61"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b6">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="2160" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.68"/>
+            <keyframe android:fraction="0.125" android:value="0.2"/>
+            <keyframe android:fraction="0.250" android:value="0.51"/>
+            <keyframe android:fraction="0.375" android:value="0.28"/>
+            <keyframe android:fraction="0.500" android:value="0.62"/>
+            <keyframe android:fraction="0.625" android:value="0.29"/>
+            <keyframe android:fraction="0.750" android:value="0.49"/>
+            <keyframe android:fraction="0.875" android:value="0.17"/>
+            <keyframe android:fraction="1.000" android:value="0.68"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+  <target android:name="b7">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:duration="1920" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="scaleY" android:valueType="floatType">
+            <keyframe android:fraction="0.000" android:value="0.55"/>
+            <keyframe android:fraction="0.125" android:value="0.35"/>
+            <keyframe android:fraction="0.250" android:value="0.63"/>
+            <keyframe android:fraction="0.375" android:value="0.19"/>
+            <keyframe android:fraction="0.500" android:value="0.53"/>
+            <keyframe android:fraction="0.625" android:value="0.32"/>
+            <keyframe android:fraction="0.750" android:value="0.69"/>
+            <keyframe android:fraction="0.875" android:value="0.14"/>
+            <keyframe android:fraction="1.000" android:value="0.55"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+    </aapt:attr>
+  </target>
+</animated-vector>

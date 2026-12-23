@@ -1472,6 +1472,17 @@ export function usePlayer() {
     return () => window.clearTimeout(timer);
   }, [ready, tracks.length, applyPlaced]);
 
+  /** Atrasa (+) o adelanta (−) la letra de una canción, en ms. */
+  const shiftLyrics = useCallback(
+    (id: string, ms: number) => {
+      const lyrics = tracksRef.current.find((t) => t.id === id)?.meta.lyrics;
+      if (!lyrics) return;
+      const shift = Math.max(-10_000, Math.min(10_000, Math.round(ms)));
+      setTrackLyrics(id, { ...lyrics, shift: shift || undefined });
+    },
+    [setTrackLyrics],
+  );
+
   const loadLrcFile = useCallback(
     async (id: string, file: File) => {
       const lyrics = lyricsFromText(await file.text(), "lrc");
@@ -1894,11 +1905,15 @@ export function usePlayer() {
     };
   }, [sleepEnd, audio, radio]);
 
+  /** Segundo exacto en este instante (`currentTime` solo cambia unas cuatro veces por segundo). */
+  const positionNow = useCallback(() => audio.currentTime, [audio]);
+
   // ---- Media Session (lock screen / headset controls)
   const current = tracks.find((t) => t.id === currentId) ?? null;
 
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
+    // Con la radio encendida, el nombre lo pone la emisora; al apagarla vuelve el de la canción.
+    if (!("mediaSession" in navigator) || station) return;
     if (!current) {
       navigator.mediaSession.metadata = null;
       return;
@@ -1917,7 +1932,7 @@ export function usePlayer() {
           ]
         : [],
     });
-  }, [current]);
+  }, [current, station]);
 
   // Al volver a la app: el sonido se prepara antes de que toques reproducir.
   // En segundo plano Android suspende la salida de audio y el lector de la canción en pausa;
@@ -2145,6 +2160,8 @@ export function usePlayer() {
     toggleInPlaylist,
     searchLyrics,
     loadLrcFile,
+    shiftLyrics,
+    positionNow,
     setSleep,
   };
 }

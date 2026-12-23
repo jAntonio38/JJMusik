@@ -24,6 +24,7 @@ import { VolumeButton } from "./VolumeButton";
 import { ActiveChips } from "./ControlDock";
 import { SongMenuButton } from "./SongMenu";
 import { CoverHdButton } from "./CoverHd";
+import { useLyricLine } from "../helpers/lyricClock";
 import type { Player, Track } from "../helpers/usePlayer";
 import type { CoverPalette } from "../helpers/coverColors";
 import type { InfoKind } from "../helpers/trackInfo";
@@ -149,16 +150,7 @@ export const AmbientStage = ({ player, palette, onInfo, onTab, onEq }: Props) =>
   const [artKey, setArtKey] = useState(current?.coverUrl ?? "");
   useEffect(() => setArtKey(current?.coverUrl ?? ""), [current?.coverUrl]);
 
-  const lyricLine = useMemo(() => {
-    const lines = current?.meta.lyrics?.lines;
-    if (!lines) return null;
-    let text = "";
-    for (const l of lines) {
-      if (l.time > currentTime + 0.2) break;
-      text = l.text;
-    }
-    return text || lines.find((l) => l.text)?.text || null;
-  }, [current, currentTime]);
+  const lyricLine = useLyricLine(player, current?.meta.lyrics, isPlaying, currentTime);
 
   // Deslizar la portada cambia de canción.
   const swipe = useCoverSwipe({ onNext: player.next, onPrev: player.previous, enabled: !!current && queue.length > 1 });
