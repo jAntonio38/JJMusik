@@ -4,7 +4,8 @@ import react from "@vitejs/plugin-react";
 // El código sigue la misma estructura que el proyecto de Floot
 // (components/, helpers/, pages/, static/), así se puede llevar de un lado a otro.
 // Número de versión: el de la compilación de GitHub (el mismo del APK y de la publicación).
-const run = process.env.GITHUB_RUN_NUMBER ?? "";
+// JJ_VERSION la cambia para las versiones de prueba ("29.9").
+const run = process.env.JJ_VERSION ?? process.env.GITHUB_RUN_NUMBER ?? "";
 const commit = (process.env.GITHUB_SHA ?? "").slice(0, 7);
 
 export default defineConfig({

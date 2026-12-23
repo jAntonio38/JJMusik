@@ -1,0 +1,79 @@
+name: APK de prueba (sin publicar)
+
+# Compila la versión que se está preparando, con la misma firma, para probarla en el teléfono.
+# No crea ninguna versión en "Releases": el APK queda solo en la página de esta compilación.
+on:
+  push:
+    branches: [version-30]
+
+permissions:
+  contents: read
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Entre la 29 y la 30: se instala encima de la publicada y la definitiva, encima de esta.
+      JJ_VERSION: "29.9"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Licencias del SDK de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Web
+        run: |
+          npm ci
+          npm run typecheck
+          node --test "tests/*.test.mjs"
+          npm run build
+          npx cap sync android
+
+      - name: Firma fija desde los secretos
+        env:
+          JJ_FIRMA: ${{ secrets.JJ_FIRMA }}
+          JJ_FIRMA_CLAVE: ${{ secrets.JJ_FIRMA_CLAVE }}
+        run: |
+          if [ -z "$JJ_FIRMA" ] || [ -z "$JJ_FIRMA_CLAVE" ]; then
+            echo "::error::Faltan los secretos JJ_FIRMA y JJ_FIRMA_CLAVE"
+            exit 1
+          fi
+          printf '%s' "$JJ_FIRMA" | tr -d ' \r\n' | base64 -d > android/app/jjmusik-firma.jks
+          {
+            echo "storeFile=jjmusik-firma.jks"
+            echo "storePassword=$JJ_FIRMA_CLAVE"
+            echo "keyAlias=jjmusik"
+            echo "keyPassword=$JJ_FIRMA_CLAVE"
+          } > android/app/firma.properties
+
+      - name: Compilar el APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          GITHUB_RUN_NUMBER=29 ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../JJMusik-prueba-30.apk
+
+      - name: La firma debe ser la misma que la de la versión publicada
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          curl -fsSL -o publicada.apk "https://github.com/${{ github.repository }}/releases/latest/download/JJMusik.apk"
+          huella() { "$APKSIGNER" verify --print-certs "$1" | grep -i "certificate SHA-256" | head -1 | grep -oE "[0-9a-f]{64}"; }
+          [ -n "$(huella publicada.apk)" ] && [ "$(huella publicada.apk)" = "$(huella JJMusik-prueba-30.apk)" ] || { echo "::error::La firma no coincide"; exit 1; }
+          echo "firma igual a la publicada: sí"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: JJMusik-prueba-30.apk
+          archive: false
+          retention-days: 14
