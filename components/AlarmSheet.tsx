@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlarmClock as AlarmIcon, Bell, BellRing, Check, ChevronLeft, Loader2, Play, Plus, Radio, Trash2, TriangleAlert, X } from "lucide-react";
+import { AlarmClock as AlarmIcon, Bell, BellRing, Check, ChevronLeft, Loader2, Play, Plus, Trash2, TriangleAlert, X } from "lucide-react";
+import { RadioTower } from "./RadioTower";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { AlarmClock, hasAlarms, type Alarm, type AlarmSetting, type AlarmState } from "../app/alarm";
 import { crumb } from "../app/diagnostics";
@@ -177,7 +178,7 @@ export const AlarmSheet = ({ player, open, onOpenChange }: { player: Player; ope
                 {[...stations, { name: "", url: "" }].map((s) => (
                   <li key={s.url || "tono"}>
                     <button type="button" aria-pressed={edit.url === s.url} onClick={() => setEdit({ ...edit, name: s.name, url: s.url })}>
-                      {s.url ? <Radio size={18} /> : <Bell size={18} />}
+                      {s.url ? <RadioTower size={20} /> : <Bell size={18} />}
                       <span>{s.url ? s.name : "Tono de JJMusik"}</span>
                       {edit.url === s.url && <Check size={18} />}
                     </button>

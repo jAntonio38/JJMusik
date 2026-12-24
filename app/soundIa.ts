@@ -22,8 +22,29 @@ const MAX_BYTES = 240e6;
 const tooBig = (t: Track) => t.meta.duration * (t.meta.sampleRate ?? 48_000) * Math.max(2, t.meta.channels ?? 2) * 4 > MAX_BYTES;
 
 let helper: Worker | null = null;
-const getHelper = () => (helper ??= new SoundWorker());
 let worker: Promise<Worker> | null = null;
+/** Quienes esperan una respuesta: si el trabajador se cae, se enteran todos. */
+const waiting = new Set<(e: Error) => void>();
+function drop(why: string) {
+  helper?.terminate();
+  helper = null;
+  worker = null;
+  for (const f of [...waiting]) f(new Error(why));
+  waiting.clear();
+}
+function getHelper(): Worker {
+  if (helper) return helper;
+  helper = new SoundWorker();
+  helper.onerror = (e) => {
+    crumb(`IA: el trabajador falló (${e.message || "sin memoria"})`);
+    drop("El teléfono no pudo con esta canción");
+  };
+  return helper;
+}
+/** Suelta el modelo y su memoria cuando ya nadie lo usa. */
+export function releaseIa() {
+  if (!waiting.size) drop("");
+}
 /** El trabajador con el modelo de IA ya cargado. */
 function getWorker(): Promise<Worker> {
   worker ??= (async () => {
@@ -49,8 +70,18 @@ export async function readableUrl(track: Track): Promise<{ url: string; done: ()
   return { url, done: () => URL.revokeObjectURL(url) };
 }
 
+let turn: Promise<unknown> = Promise.resolve();
+/** Las canciones se abren de una en una: enteras ocupan mucha memoria. Si ya no hace falta, ni se abre. */
+function inTurn<T>(signal: AbortSignal, job: () => Promise<T>): Promise<T> {
+  const mine = turn.then(() => {
+    signal.throwIfAborted();
+    return job();
+  });
+  turn = mine.catch(() => undefined);
+  return mine;
+}
 /** Todo el sonido de la canción, a `rate` muestras por segundo. */
-export async function decodeAll(track: Track, rate: number): Promise<AudioBuffer> {
+async function decode(track: Track, rate: number): Promise<AudioBuffer> {
   const { url, done } = await readableUrl(track);
   try {
     const r = await fetch(url);
@@ -68,7 +99,7 @@ export async function scanTrack(track: Track, onProgress: (p: number) => void, s
   if (track.meta.duration > MAX_SCAN) throw new Error("Dura más de 15 minutos: parece un mix, no una canción");
   if (tooBig(track)) throw new Error("El archivo es demasiado grande para revisarlo");
   const t0 = performance.now();
-  const [w, buf] = await Promise.all([getWorker(), decodeAll(track, IA_RATE)]);
+  const [w, buf] = await Promise.all([getWorker(), inTurn(signal, () => decode(track, IA_RATE))]);
   signal.throwIfAborted();
   const pcm = new Float32Array(buf.length);
   for (let c = 0; c < buf.numberOfChannels; c++) {
@@ -78,7 +109,12 @@ export async function scanTrack(track: Track, onProgress: (p: number) => void, s
   const id = ++last;
   const decoded = performance.now();
   return new Promise((resolve, reject) => {
+    const fail = (e: Error) => {
+      end();
+      reject(e);
+    };
     const end = () => {
+      waiting.delete(fail);
       w.removeEventListener("message", hear);
       signal.removeEventListener("abort", stop);
     };
@@ -97,6 +133,7 @@ export async function scanTrack(track: Track, onProgress: (p: number) => void, s
       reject(signal.reason);
     };
     w.addEventListener("message", hear);
+    waiting.add(fail);
     signal.addEventListener("abort", stop);
     w.postMessage({ id, pcm }, [pcm.buffer]);
   });
@@ -119,35 +156,31 @@ export async function judgeWith(id: number, official: number): Promise<Cut[] | n
 }
 
 // ---- Medir una canción para la «Mejora inteligente»
-const measuring = new Map<string, Promise<SoundProfile | null>>();
 /** null: no se puede o no conviene (archivo enorme, silencio…). Se mide una sola vez. */
-export function measureTrack(track: Track): Promise<SoundProfile | null> {
-  const known = profileOf(track.id);
-  if (known) return Promise.resolve(known);
-  const running = measuring.get(track.id);
-  if (running) return running;
-  if (tooBig(track) || !(track.meta.duration > 5)) return Promise.resolve(null);
-  const job = (async () => {
-    const t0 = performance.now();
-    const buf = await decodeAll(track, track.meta.duration > 420 ? 22_050 : 44_100);
-    const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c).slice());
-    const id = ++last;
-    const w = getHelper();
-    const profile = await new Promise<SoundProfile | null>((resolve, reject) => {
-      const hear = ({ data }: MessageEvent<Out>) => {
-        if (data.id !== id) return;
-        w.removeEventListener("message", hear);
-        if ("profile" in data) resolve(data.profile);
-        else reject(new Error("error" in data ? data.error : ""));
-      };
-      w.addEventListener("message", hear);
-      w.postMessage({ id, channels, rate: buf.sampleRate }, channels.map((c) => c.buffer));
-    });
-    if (profile) rememberProfile(track.id, profile);
-    crumb(`mejora: medida en ${Math.round(performance.now() - t0)} ms (${profile?.lufs ?? "sin datos"} LUFS)`);
-    return profile;
-  })();
-  measuring.set(track.id, job);
-  void job.catch(() => undefined).finally(() => measuring.delete(track.id));
-  return job;
+export async function measureTrack(track: Track, signal: AbortSignal): Promise<SoundProfile | null> {
+  if (tooBig(track) || !(track.meta.duration > 5)) return null;
+  // Mientras hacía fila pudo haberse medido.
+  return profileOf(track.id) ?? inTurn(signal, async () => profileOf(track.id) ?? measureNow(track));
+}
+async function measureNow(track: Track): Promise<SoundProfile | null> {
+  const t0 = performance.now();
+  const buf = await decode(track, track.meta.duration > 420 ? 22_050 : 44_100);
+  const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c).slice());
+  const id = ++last;
+  const w = getHelper();
+  const profile = await new Promise<SoundProfile | null>((resolve, reject) => {
+    waiting.add(reject);
+    const hear = ({ data }: MessageEvent<Out>) => {
+      if (data.id !== id) return;
+      waiting.delete(reject);
+      w.removeEventListener("message", hear);
+      if ("profile" in data) resolve(data.profile);
+      else reject(new Error("error" in data ? data.error : ""));
+    };
+    w.addEventListener("message", hear);
+    w.postMessage({ id, channels, rate: buf.sampleRate }, channels.map((c) => c.buffer));
+  });
+  if (profile) rememberProfile(track.id, profile);
+  crumb(`mejora: medida en ${Math.round(performance.now() - t0)} ms (${profile?.lufs ?? "sin datos"} LUFS)`);
+  return profile;
 }

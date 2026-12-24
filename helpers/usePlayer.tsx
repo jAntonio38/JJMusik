@@ -2002,27 +2002,28 @@ export function usePlayer() {
   const comparedRef = useRef(false);
   useEffect(() => {
     if (!enhance.on || !currentId || station) return;
-    let gone = false;
+    const ctrl = new AbortController();
     const track = tracksRef.current.find((t) => t.id === currentId);
     if (!track) return;
     // Un respiro para que la canción empiece a sonar antes de ponerse a medir.
     const timer = window.setTimeout(
       () => {
-        measureTrack(track)
+        measureTrack(track, ctrl.signal)
           .catch(() => null)
           .then(() => {
-            if (!gone) setMeasured(currentId);
+            if (ctrl.signal.aborted) return;
+            setMeasured(currentId);
             // La que sigue se mide ya: así empieza con su ajuste puesto desde el primer segundo.
             const up = upNextRef.current.find((x) => x !== currentId);
             const list = playOrderRef.current;
             const after = up ? tracksRef.current.find((t) => t.id === up) : list[list.findIndex((t) => t.id === currentId) + 1];
-            if (!gone && after && !heavyDecode(after)) void measureTrack(after).catch(() => undefined);
+            if (after && !heavyDecode(after)) void measureTrack(after, ctrl.signal).catch(() => undefined);
           });
       },
       profileOf(currentId) ? 0 : 600,
     );
     return () => {
-      gone = true;
+      ctrl.abort();
       window.clearTimeout(timer);
     };
   }, [enhance.on, currentId, station]);
@@ -2062,7 +2063,9 @@ export function usePlayer() {
       );
       const id = currentIdRef.current;
       const mine = trimOf(id);
-      if (id && changes.some(([x]) => x === id) && mine && audio.readyState > 0 && audio.currentTime < mine.from) {
+      const at = audio.currentTime;
+      // Si estaba parada en algo que se acaba de quitar, vuelve al comienzo de la canción.
+      if (id && changes.some(([x]) => x === id) && mine && audio.readyState > 0 && (at < mine.from || at >= (mine.to ?? Infinity))) {
         audio.currentTime = mine.from;
         setCurrentTime(mine.from);
       }

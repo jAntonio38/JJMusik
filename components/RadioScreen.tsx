@@ -12,7 +12,6 @@ import {
   MapPin,
   Pause,
   Play,
-  Radio,
   Search,
   Star,
   Timer,
@@ -20,6 +19,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { RadioTower } from "./RadioTower";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
@@ -69,7 +69,7 @@ const Logo = ({ station, big }: { station: Station; big?: boolean }) => {
   useEffect(() => setBad(false), [station.favicon]);
   return (
     <span className={`${styles.logo} ${big ? styles.logoBig : ""}`} aria-hidden="true">
-      <Radio size={big ? 22 : 16} />
+      <RadioTower size={big ? 24 : 18} />
       {station.favicon && !bad && <img src={station.favicon} alt="" loading="lazy" onError={() => setBad(true)} />}
     </span>
   );

@@ -15,7 +15,6 @@ import {
   Pause,
   Play,
   Plus,
-  Radio,
   Repeat,
   Repeat1,
   Shuffle,
@@ -25,6 +24,7 @@ import {
   Square,
   Timer,
 } from "lucide-react";
+import { RadioTower } from "../components/RadioTower";
 import { Button } from "../components/Button";
 import { Badge } from "../components/Badge";
 import { WaveProgress } from "../components/WaveProgress";
@@ -531,7 +531,7 @@ export default function HomePage() {
             aria-label="Abrir radio"
             onClick={() => setRadioOpen(true)}
           >
-            <Radio size={21} />
+            <RadioTower size={29} onAir={player.radioState === "playing"} />
           </Button>
           <ThemePicker theme={theme} onTheme={setTheme} />
           <DesignPicker design={design} onDesign={setDesign} />
@@ -904,7 +904,7 @@ export default function HomePage() {
       {player.station && !radioOpen && (
         <div className={styles.radioBar} role="region" aria-label="Radio">
           <span className={styles.radioIcon}>
-            <Radio size={16} />
+            <RadioTower size={24} onAir={player.radioState === "playing"} />
           </span>
           <button type="button" className={styles.radioName} onClick={() => setRadioOpen(true)}>
             <small>

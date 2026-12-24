@@ -16,6 +16,7 @@ const summary = (b: Backup): string[] =>
     b.favorites.length && n(b.favorites.length, "favorita", "favoritas"),
     Object.keys(b.ratings).length && n(Object.keys(b.ratings).length, "canción puntuada", "canciones puntuadas"),
     Object.keys(b.tags).length && n(Object.keys(b.tags).length, "canción con etiquetas editadas", "canciones con etiquetas editadas"),
+    Object.keys(b.trims).length && n(Object.keys(b.trims).length, "canción recortada", "canciones recortadas"),
     b.stations.length && n(b.stations.length, "emisora", "emisoras"),
     Object.keys(b.history).length && `historial de ${n(Object.keys(b.history).length, "mes", "meses")}`,
   ].filter((x): x is string => !!x);

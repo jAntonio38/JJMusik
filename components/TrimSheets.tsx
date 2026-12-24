@@ -10,7 +10,8 @@ import { fromYoutube, markHeard, onTrimRequest } from "../helpers/trimRequests";
 import { cleanTrim, trimOf, type Trim } from "../helpers/trims";
 import { toast } from "../helpers/toast";
 import { onBackButton } from "../app/nativeShell";
-import { judgeWith, readableUrl, scanTrack } from "../app/soundIa";
+import { holdScreen } from "../app/widget";
+import { judgeWith, readableUrl, releaseIa, scanTrack } from "../app/soundIa";
 import type { Player, Track } from "../helpers/usePlayer";
 import styles from "./TrimSheets.module.css";
 
@@ -64,6 +65,11 @@ export const TrimSheets = ({ player }: { player: Player }) => {
     [],
   );
   useEffect(() => (open ? onBackButton(() => setOpen(false)) : undefined), [open]);
+  // Al cerrar, la IA suelta su memoria (después de que la hoja se despida).
+  useEffect(() => {
+    if (!open) return;
+    return () => void window.setTimeout(releaseIa, 400);
+  }, [open]);
   const track = ids?.length === 1 ? player.tracks.find((t) => t.id === ids[0]) : undefined;
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -543,6 +549,8 @@ const TrimList = ({ player }: { player: Player }) => {
   const [edit, setEdit] = useState<Found | null>(null);
   const ctrl = useRef<AbortController | null>(null);
   useEffect(() => () => ctrl.current?.abort(), []);
+  const listening = !!run;
+  useEffect(() => (listening ? holdScreen() : undefined), [listening]);
 
   const start = async () => {
     const c = new AbortController();

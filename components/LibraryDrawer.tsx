@@ -28,7 +28,6 @@ import {
   Play,
   Plus,
   PlusCircle,
-  Radio,
   Shuffle,
   Sparkles,
   ThumbsDown,
@@ -38,6 +37,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
+import { RadioTower } from "./RadioTower";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from "./Sheet";
 import { onBackButton } from "../app/nativeShell";
 import { hasWidget, pinWidget } from "../app/widget";
@@ -93,7 +93,7 @@ const CATS: { id: Cat; label: string; icon: React.ReactNode; color: string }[] =
   { id: "years", label: "Años", icon: <CalendarDays size={22} />, color: "#4a9fb5" },
   { id: "composers", label: "Compositores", icon: <PenLine size={22} />, color: "#2f7a52" },
   { id: "playlists", label: "Listas de reproducción", icon: <ListMusic size={22} />, color: "#8c4f4a" },
-  { id: "radio", label: "Radio del mundo", icon: <Radio size={22} />, color: "#5fae7a" },
+  { id: "radio", label: "Radio del mundo", icon: <RadioTower size={27} />, color: "#5fae7a" },
   { id: "queue", label: "Cola", icon: <ListOrdered size={22} />, color: "#8a8440" },
   { id: "mostPlayed", label: "Lo más reproducido", icon: <Trophy size={22} />, color: "#a27fc9" },
   { id: "best", label: "Mejor puntuado", icon: <ThumbsUp size={22} />, color: "#4f6d80" },
