@@ -384,13 +384,14 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
             <X size={18} />
           </SheetClose>
         </div>
+
+        <Enhance player={player} />
+
         <SheetDescription className={styles.desc}>
           {enabled
             ? "Desliza cada barra hacia arriba o abajo. Doble toque para dejarla en 0."
             : "Apagado: suena sin cambios. Tus ajustes se guardan para cuando lo enciendas."}
         </SheetDescription>
-
-        <Enhance player={player} />
 
         <div className={`${styles.graphBox} ${enabled ? "" : styles.dim}`}>
           <div className={styles.values}>

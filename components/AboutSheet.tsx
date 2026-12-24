@@ -13,6 +13,9 @@ interface Props {
 }
 
 const HELP = [
+  "Si una canción empieza con gente hablando o ruidos, mantenla presionada y elige «Quitar lo que sobra». Para revisar varias, usa «Quitar intros» en el menú (☰).",
+  "La IA reconoce bien voces, ruidos y silencios. Si la intro también es música, toca «Comparar con la canción original» o marca el corte tú.",
+  "La «Mejora inteligente» está en el botón «EQ». Mantén presionado «Mantén para comparar» y oirás el original.",
   "En los visualizadores Barras, Círculo y Carátula, el botón «Estilo» cambia cómo se ven las barras. Pruébalos también a pantalla completa.",
   "Para poner el widget, mantén presionado un espacio vacío de tu pantalla de inicio, toca «Widgets» y busca JJMusik. Puedes cambiarle el tamaño.",
   "La alarma está en el menú (☰), en «Herramientas», y en la radio. Necesita internet para la emisora; si no hay, suena un tono.",

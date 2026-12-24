@@ -18,6 +18,17 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "31",
+    date: "24 dic 2026",
+    notes: [
+      "Quitar lo que sobra: una IA escucha la canción y encuentra gente hablando, ruidos o silencio al principio y al final. Oyes cada corte, lo ajustas y decides. El archivo no se toca y siempre puedes volver a la canción completa.",
+      "Quitar intros: revisa de una vez las canciones que parecen de YouTube y te enseña las que traen algo de más.",
+      "La IA viene dentro de la app: funciona sin internet y tu música no sale del teléfono.",
+      "Mejora inteligente: mide cada canción y le ajusta volumen, graves y claridad a su medida, para que todas suenen parejas. Se enciende en «EQ» y puedes comparar con el original.",
+      "Las versiones nuevas se descargan e instalan desde la app, sin pasar por el navegador. Antes de instalar se comprueba que sea JJMusik y lleve la misma firma.",
+    ],
+  },
+  {
     version: "30",
     date: "24 dic 2026",
     notes: [

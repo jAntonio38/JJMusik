@@ -1989,8 +1989,15 @@ export function usePlayer() {
   }, []);
   /** Mientras se mantiene presionado «Oír original». */
   const [comparing, setComparing] = useState(false);
-  /** undefined: escuchándola todavía. null: esta canción se deja como está. */
-  const [recipe, setRecipe] = useState<{ id: string; r: Recipe | null | undefined } | null>(null);
+  /** Última canción que se terminó de medir (o que no se pudo). */
+  const [measured, setMeasured] = useState<string | null>(null);
+  /** undefined: midiéndola todavía. null: esta canción se deja como está. */
+  const recipe = useMemo((): Recipe | null | undefined => {
+    if (!enhance.on || !currentId) return undefined;
+    // Si ya se había medido, el ajuste está listo desde el primer instante.
+    const p = profileOf(currentId);
+    return p ? recipeFor(p, enhance.strength) : measured === currentId ? null : undefined;
+  }, [enhance, currentId, measured]);
   const appliedRef = useRef<string | null>(null);
   const comparedRef = useRef(false);
   useEffect(() => {
@@ -1998,14 +2005,13 @@ export function usePlayer() {
     let gone = false;
     const track = tracksRef.current.find((t) => t.id === currentId);
     if (!track) return;
-    setRecipe((r) => (r?.id === currentId && r.r ? r : { id: currentId, r: undefined }));
     // Un respiro para que la canción empiece a sonar antes de ponerse a medir.
     const timer = window.setTimeout(
       () => {
         measureTrack(track)
-          .then((p) => !gone && setRecipe({ id: currentId, r: p ? recipeFor(p, enhance.strength) : null }))
-          .catch(() => !gone && setRecipe({ id: currentId, r: null }))
+          .catch(() => null)
           .then(() => {
+            if (!gone) setMeasured(currentId);
             // La que sigue se mide ya: así empieza con su ajuste puesto desde el primer segundo.
             const up = upNextRef.current.find((x) => x !== currentId);
             const list = playOrderRef.current;
@@ -2019,18 +2025,17 @@ export function usePlayer() {
       gone = true;
       window.clearTimeout(timer);
     };
-  }, [enhance.on, enhance.strength, currentId, station]);
+  }, [enhance.on, currentId, station]);
   useEffect(() => {
     const chain = chainRef.current;
     if (!chain) return;
-    const mine = recipe && recipe.id === currentId ? recipe.r : undefined;
     const fresh = appliedRef.current !== currentId;
     appliedRef.current = currentId;
     if (!enhance.on || comparing) chain.set(null, 0.06);
     // Sin medir todavía, o si no conviene tocarla, suena tal cual.
-    else if (!mine) chain.set(null, fresh ? 0.08 : 0.8);
+    else if (!recipe) chain.set(null, fresh ? 0.08 : 0.8);
     // Al cambiar de canción el ajuste entra enseguida; si llega a media canción, poco a poco.
-    else chain.set(mine, fresh || chain.active || comparedRef.current ? 0.1 : 1.5);
+    else chain.set(recipe, fresh || chain.active || comparedRef.current ? 0.1 : 1.5);
     comparedRef.current = comparing;
   }, [enhance.on, comparing, recipe, currentId, analyser]);
 
@@ -2281,7 +2286,7 @@ export function usePlayer() {
     enhance,
     setEnhance,
     setComparing,
-    recipe: enhance.on && recipe?.id === currentId ? recipe.r : undefined,
+    recipe,
     applyTrims,
     positionFile,
     seekFile,
