@@ -222,7 +222,12 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
                 <div key={r.version} className={styles.release}>
                   <p className={styles.relHead}>
                     Versión {r.version}
-                    {r.date && <span className={styles.relDate}>{r.date}</span>}
+                    {/* En una versión de prueba (30.91), las notas de la 31 todavía no están publicadas. */}
+                    {!stable && Number(r.version) > Number(APP_VERSION) ? (
+                      <span className={styles.now}>En prueba</span>
+                    ) : (
+                      r.date && <span className={styles.relDate}>{r.date}</span>
+                    )}
                     {r.version === APP_VERSION && <span className={styles.now}>Esta versión</span>}
                   </p>
                   <ul>
