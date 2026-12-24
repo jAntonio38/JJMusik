@@ -33,6 +33,7 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  Scissors,
   Trophy,
   WandSparkles,
   X,
@@ -50,6 +51,8 @@ import { useSongMenu, type GoTo, type SongMenuExtra } from "./SongMenu";
 import { useLongPress } from "../helpers/useLongPress";
 import { AlphaIndex, firstOfLetter } from "./AlphaIndex";
 import { findSuspects, requestNameFix } from "../helpers/tagRequests";
+import { requestTrim } from "../helpers/trimRequests";
+import { trimOf, useTrims, viewLength } from "../helpers/trims";
 import styles from "./LibraryDrawer.module.css";
 
 type Cat =
@@ -209,6 +212,7 @@ export const LibraryDrawer = ({
   onOpenAlarm,
 }: Props) => {
   const profile = useProfile();
+  useTrims();
   // statsTick: se actualiza mientras escuchas.
   const monthMinutes = useMemo(
     () => Math.round((getMonth(monthKey())?.seconds ?? 0) / 60),
@@ -392,7 +396,7 @@ export const LibraryDrawer = ({
                   </span>
                 </span>
                 {favorites.includes(t.id) && <Heart size={13} className={styles.heart} fill="currentColor" />}
-                <span className={styles.dur}>{fmtTime(t.meta.duration)}</span>
+                <span className={styles.dur}>{fmtTime(viewLength(trimOf(t.id), t.meta.duration))}</span>
               </button>
             </li>
           ))}
@@ -648,6 +652,14 @@ export const LibraryDrawer = ({
               <span className={styles.tileText}>
                 <span className={styles.tileLabel}>Arreglar nombres</span>
                 {suspects.length > 0 && <span className={styles.tileCount}>{suspects.length}</span>}
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className={styles.tile} style={{ "--cat": "#3aa88a" } as React.CSSProperties} onClick={() => requestTrim(null)}>
+              <span className={styles.tileIcon}><Scissors size={20} /></span>
+              <span className={styles.tileText}>
+                <span className={styles.tileLabel}>Quitar intros</span>
               </span>
             </button>
           </li>

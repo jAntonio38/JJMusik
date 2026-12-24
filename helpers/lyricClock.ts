@@ -7,6 +7,8 @@ import { autoLatencyMs, getVizOffset } from "./vizSync";
 interface Source {
   /** Segundo exacto del reproductor (el que se está preparando, no el que se oye). */
   positionNow: () => number;
+  /** El segundo del archivo, sin recortes: con él van las letras que trae el propio archivo. */
+  positionFile: () => number;
   analyser: AnalyserNode | null;
   rate: number;
   /** En pausa no hay sonido en camino: lo que se ve es donde quedó. */
@@ -17,10 +19,12 @@ interface Source {
  * Función que da el segundo que se oye ahora. Usa el mismo retraso que los visualizadores
  * (el que calcula el teléfono más lo que el usuario haya calibrado).
  */
-export function useHeardTime({ positionNow, analyser, rate, isPlaying }: Source, lyrics: Lyrics | undefined) {
+export function useHeardTime({ positionNow, positionFile, analyser, rate, isPlaying }: Source, lyrics: Lyrics | undefined) {
   const bluetooth = useBluetoothOut(!!lyrics?.lines);
-  const latest = useRef({ positionNow, analyser, rate, isPlaying, bluetooth, shift: 0 });
-  latest.current = { positionNow, analyser, rate, isPlaying, bluetooth, shift: lyrics?.shift ?? 0 };
+  // Las de internet son de la canción original: van con lo que se ve, ya sin la intro.
+  const position = lyrics?.source === "lrclib" ? positionNow : positionFile;
+  const latest = useRef({ position, analyser, rate, isPlaying, bluetooth, shift: 0 });
+  latest.current = { position, analyser, rate, isPlaying, bluetooth, shift: lyrics?.shift ?? 0 };
   const delay = useRef({ ms: 0, at: -1e9 });
   const [now] = useState(() => () => {
     const c = latest.current;
@@ -30,7 +34,7 @@ export function useHeardTime({ positionNow, analyser, rate, isPlaying }: Source,
       const ms = c.analyser ? Math.max(0, autoLatencyMs(c.analyser.context, c.bluetooth) + getVizOffset(c.bluetooth)) : 0;
       delay.current = { ms, at: t };
     }
-    return heardTime(c.positionNow(), c.isPlaying ? delay.current.ms : 0, c.rate, c.shift);
+    return heardTime(c.position(), c.isPlaying ? delay.current.ms : 0, c.rate, c.shift);
   });
   return now;
 }

@@ -23,6 +23,7 @@ import {
   Check,
   Shuffle,
   Timer,
+  Scissors,
   Trash2,
   WandSparkles,
   X,
@@ -30,6 +31,7 @@ import {
 import { toast } from "../helpers/toast";
 import { requestCoverHd } from "../helpers/coverHd";
 import { requestNameFix, requestTagEdit } from "../helpers/tagRequests";
+import { requestTrim } from "../helpers/trimRequests";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { StarRating } from "./StarRating";
 import { RATES, SLEEP_OPTIONS, sleepLabel } from "../helpers/playOptions";
@@ -333,6 +335,18 @@ export const SongMenuProvider = ({ player, onGoTo, children }: ProviderProps) =>
                         }}
                       >
                         <WandSparkles size={18} /> Arreglar nombre (YouTube)
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        onClick={() => {
+                          close();
+                          requestTrim([track.id]);
+                        }}
+                      >
+                        <Scissors size={18} /> Quitar lo que sobra
                       </button>
                     </li>
                     <li>

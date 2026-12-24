@@ -20,6 +20,7 @@ import {
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { trimOf, useTrims, viewLength } from "../helpers/trims";
 import type { Player, Track } from "../helpers/usePlayer";
 import { useSongMenu } from "./SongMenu";
 import { useLongPress } from "../helpers/useLongPress";
@@ -56,6 +57,7 @@ interface QueuePanelProps {
 export const QueuePanel = ({ player, searchSignal = 0 }: QueuePanelProps) => {
   const { tracks, queue, playlists, activeList, current, loading, favorites, sortMode } = player;
   const [query, setQuery] = useState("");
+  useTrims();
   const [searchAll, setSearchAll] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -225,7 +227,7 @@ export const QueuePanel = ({ player, searchSignal = 0 }: QueuePanelProps) => {
                 <AlignLeft size={13} className={styles.hasLyrics} aria-label="Con letra sincronizada" />
               )}
               <span className={`${styles.rowFmt} ${isHiRes(t) ? styles.rowFmtHi : ""}`}>{t.meta.codec}</span>
-              <span className={styles.rowTime}>{t.meta.duration ? fmtTime(t.meta.duration) : "–:––"}</span>
+              <span className={styles.rowTime}>{t.meta.duration ? fmtTime(viewLength(trimOf(t.id), t.meta.duration)) : "–:––"}</span>
             </button>
             <button
               type="button"

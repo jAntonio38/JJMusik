@@ -4,6 +4,7 @@ import { exportHistory, mergeHistory, type MonthData } from "./listenHistory";
 import { getProfile } from "./profile";
 import { readRecent } from "./radioRecent";
 import { allEdits, readTags, type Tags } from "./tagEdits";
+import { allTrims, cleanTrim, type Trim } from "./trims";
 import type { ListenStats, Playlist, Station, Track, TrackStat } from "./usePlayer";
 
 export interface BackupSong {
@@ -23,6 +24,8 @@ export interface Backup {
   playlists: Playlist[];
   ratings: Record<string, number>;
   tags: Record<string, Tags>;
+  /** Partes que se saltan al reproducir. */
+  trims: Record<string, Trim>;
   stats: ListenStats;
   history: Record<string, MonthData>;
   stations: Station[];
@@ -70,11 +73,13 @@ export function buildBackup(p: Source): Backup {
     if (v !== null) settings[k] = v;
   }
   const tags = allEdits();
+  const trims = allTrims();
   const used = new Set([
     ...p.favorites,
     ...p.playlists.flatMap((l) => l.trackIds),
     ...Object.keys(p.ratings),
     ...Object.keys(tags),
+    ...Object.keys(trims),
     ...Object.keys(p.stats.tracks),
   ]);
   const songs: Record<string, BackupSong> = {};
@@ -88,6 +93,7 @@ export function buildBackup(p: Source): Backup {
     playlists: p.playlists,
     ratings: p.ratings,
     tags,
+    trims,
     stats: p.stats,
     history: exportHistory(),
     stations: p.savedStations,
@@ -113,6 +119,11 @@ export function parseBackup(text: string): Backup {
   if (isObj(o.tags)) for (const [id, t] of Object.entries(o.tags)) {
     const ok = readTags(t);
     if (ok) tags[id] = ok;
+  }
+  const trims: Backup["trims"] = {};
+  if (isObj(o.trims)) for (const [id, t] of Object.entries(o.trims)) {
+    const ok = cleanTrim(t);
+    if (ok) trims[id] = ok;
   }
   const ratings: Backup["ratings"] = {};
   if (isObj(o.ratings)) for (const [id, n] of Object.entries(o.ratings)) {
@@ -153,6 +164,7 @@ export function parseBackup(text: string): Backup {
       .map((l) => ({ id: String(l.id), name: String(l.name), trackIds: strings(l.trackIds) })),
     ratings,
     tags,
+    trims,
     stats,
     history: isObj(o.history) ? (o.history as Record<string, MonthData>) : {},
     stations: stations(o.stations),
@@ -199,6 +211,8 @@ export interface Pending {
   playlists: Playlist[];
   ratings: Backup["ratings"];
   tags: Backup["tags"];
+  /** Falta en lo que quedó pendiente desde una versión anterior. */
+  trims?: Backup["trims"];
   plays: Record<string, TrackStat>;
   /** Ids de la copia ya colocados. */
   done: string[];
@@ -213,19 +227,21 @@ export const toPending = (b: Backup): Pending => ({
   playlists: b.playlists,
   ratings: b.ratings,
   tags: b.tags,
+  trims: b.trims,
   plays: b.stats.tracks,
   done: [],
   made: [],
 });
 
 const idsOf = (p: Pending) =>
-  new Set([...p.favorites, ...p.playlists.flatMap((l) => l.trackIds), ...Object.keys(p.ratings), ...Object.keys(p.tags), ...Object.keys(p.plays)]);
+  new Set([...p.favorites, ...p.playlists.flatMap((l) => l.trackIds), ...Object.keys(p.ratings), ...Object.keys(p.tags), ...Object.keys(p.trims ?? {}), ...Object.keys(p.plays)]);
 
 export interface Placed {
   favorites: string[];
   playlists: Playlist[];
   ratings: Record<string, number>;
   tags: [string, Tags][];
+  trims: [string, Trim][];
   plays: [string, TrackStat][];
   pending: Pending | null;
   /** Canciones reconocidas en total y las que faltan. */
@@ -280,6 +296,7 @@ export function place(
     mine.trackIds = [...new Set([...order, ...mine.trackIds])];
   }
   const tags = Object.entries(p.tags).flatMap(([id, t]): [string, Tags][] => (fresh.has(id) ? [[fresh.get(id)!, t]] : []));
+  const trims = Object.entries(p.trims ?? {}).flatMap(([id, t]): [string, Trim][] => (fresh.has(id) ? [[fresh.get(id)!, t]] : []));
   const plays = Object.entries(p.plays).flatMap(([id, t]): [string, TrackStat][] => (fresh.has(id) ? [[fresh.get(id)!, t]] : []));
   const missing = all.length - map.size;
   return {
@@ -287,6 +304,7 @@ export function place(
     playlists,
     ratings,
     tags,
+    trims,
     plays,
     found: map.size,
     missing,

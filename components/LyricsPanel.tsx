@@ -55,6 +55,9 @@ interface Props {
   playing: boolean;
   analyser: AnalyserNode | null;
   positionNow: () => number;
+  positionFile: () => number;
+  /** Saltar a un segundo del archivo (letras que trae él mismo). */
+  onSeekFile: (t: number) => void;
   rate: number;
   /** Atrasa (+) o adelanta (−) la letra de esta canción, en ms. */
   onShift: (ms: number) => void;
@@ -103,6 +106,8 @@ export const LyricsPanel = ({
   playing,
   analyser,
   positionNow,
+  positionFile,
+  onSeekFile,
   rate,
   onShift,
   onToggle,
@@ -127,7 +132,7 @@ export const LyricsPanel = ({
 
   // La letra va con lo que se oye, no con lo que el teléfono está preparando: por Bluetooth
   // (y en muchos teléfonos también por la bocina) el sonido sale entre 0.1 y 0.5 s después.
-  const heard = useHeardTime({ positionNow, analyser, rate, isPlaying: playing }, lyrics);
+  const heard = useHeardTime({ positionNow, positionFile, analyser, rate, isPlaying: playing }, lyrics);
   const [active, setActive] = useState(-1);
   const fillRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -385,7 +390,7 @@ export const LyricsPanel = ({
                   className={`${styles.line} ${on ? styles.active : i < active ? styles.past : ""} ${near ? styles.near : ""}`}
                   onClick={() => {
                     userScrollUntil.current = 0;
-                    onSeek(Math.max(0, l.time + (lyrics.shift ?? 0) / 1000));
+                    (lyrics.source === "lrclib" ? onSeek : onSeekFile)(Math.max(0, l.time + (lyrics.shift ?? 0) / 1000));
                   }}
                 >
                   {l.text ? (

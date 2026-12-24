@@ -13,6 +13,7 @@ import {
   type MediaSessionAction as NativeAction,
 } from "@capgo/capacitor-media-session";
 import { crumb, nativeMediaAllowed } from "./diagnostics";
+import { mediaTrims, toView, viewLength } from "../helpers/trims";
 import { installWidget, widgetPlaying, widgetPosition, widgetSong } from "./widget";
 
 const SUPPORTED: readonly NativeAction[] = [
@@ -171,9 +172,10 @@ function followMediaElements(session: {
     const now = Date.now();
     if (!force && now - lastPos < 5000) return;
     lastPos = now;
+    const trim = mediaTrims.get(el)?.() ?? null;
     session.setPositionState({
-      duration: el.duration,
-      position: el.currentTime,
+      duration: viewLength(trim, el.duration),
+      position: toView(trim, el.currentTime),
       playbackRate: el.playbackRate || 1,
     });
   };

@@ -43,6 +43,7 @@ import { VinylStage } from "../components/VinylStage";
 import { AboutSheet } from "../components/AboutSheet";
 import { CoverHdSheet } from "../components/CoverHd";
 import { TagSheets } from "../components/TagSheets";
+import { TrimSheets } from "../components/TrimSheets";
 import { BackupSheet } from "../components/BackupSheet";
 import { AlarmSheet } from "../components/AlarmSheet";
 import { setWidgetFavorite, widgetFavorite, widgetReady } from "../app/widget";
@@ -771,6 +772,8 @@ export default function HomePage() {
                   playing={isPlaying}
                   analyser={player.analyser}
                   positionNow={player.positionNow}
+                  positionFile={player.positionFile}
+                  onSeekFile={player.seekFile}
                   rate={player.rate}
                   onShift={(ms) => current && player.shiftLyrics(current.id, ms)}
                   onToggle={togglePlay}
@@ -839,6 +842,7 @@ export default function HomePage() {
       <AboutSheet open={aboutOpen} onOpenChange={setAboutOpen} />
       <CoverHdSheet player={player} />
       <TagSheets player={player} />
+      <TrimSheets player={player} />
       <AlarmSheet player={player} open={alarmOpen} onOpenChange={setAlarmOpen} />
       <BackupSheet player={player} open={backupOpen} onOpenChange={setBackupOpen} />
       <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />

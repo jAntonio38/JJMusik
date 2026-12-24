@@ -13,6 +13,7 @@ import { lyricsFromText, type Lyrics } from "./parseLrc";
 import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps } from "./vizSync";
+import { mediaTrims, setTrims, stepOf, toFile, toView, trimOf, useTrims, viewLength, type Trim } from "./trims";
 import { crumb } from "../app/diagnostics";
 import { addListenPlay, addListenSeconds, clearHistory, renameInHistory, saveHistory } from "./listenHistory";
 
@@ -561,7 +562,7 @@ export function usePlayer() {
       midRetryRef.current.delete(id);
       currentIdRef.current = id;
       setCurrentId(id);
-      setCurrentTime(0);
+      setCurrentTime(trimOf(id)?.from ?? 0);
       setDuration(track.meta.duration);
       let url: string;
       if (needsNativeDecode(track)) {
@@ -584,6 +585,9 @@ export function usePlayer() {
       audio.src = url;
       audio.defaultPlaybackRate = rateRef.current;
       audio.playbackRate = rateRef.current;
+      // Con recorte, arranca directo donde empieza la canción (antes de cargar, vale como punto de inicio).
+      const trim = trimOf(id);
+      if (trim && trim.from > 0) audio.currentTime = trim.from;
       try {
         await audio.play();
       } catch {
@@ -617,7 +621,7 @@ export function usePlayer() {
       const el = tail.el;
       const fade = Math.max(
         1,
-        Math.min(crossfadeRef.current, (audio.duration || 0) - audio.currentTime),
+        Math.min(crossfadeRef.current, (trimOf(currentIdRef.current)?.to ?? (audio.duration || 0)) - audio.currentTime),
       );
       window.clearTimeout(tail.timer);
       if (tail.url && tail.url !== url) URL.revokeObjectURL(tail.url);
@@ -738,14 +742,23 @@ export function usePlayer() {
     return list[n].id;
   }, []);
 
+  /** ¿Seguirá otra canción sola al terminar esta? (sin tocar la cola) */
+  const peekNext = useCallback((): boolean => {
+    if (upNextRef.current.some((x) => x !== currentIdRef.current && tracksRef.current.some((t) => t.id === x))) return true;
+    const list = playOrderRef.current;
+    const i = list.findIndex((t) => t.id === currentIdRef.current);
+    return list.length > 0 && (i + 1 < list.length || repeatRef.current === "all");
+  }, []);
+
   const next = useCallback(() => {
     const id = pickNext(1, false);
     if (id) void playTrack(id);
   }, [pickNext, playTrack]);
 
   const previous = useCallback(() => {
-    if (audio.currentTime > 3) {
-      audio.currentTime = 0;
+    const start = trimOf(currentIdRef.current)?.from ?? 0;
+    if (audio.currentTime - start > 3) {
+      audio.currentTime = start;
       return;
     }
     const id = pickNext(-1, false);
@@ -803,11 +816,15 @@ export function usePlayer() {
   const seek = useCallback(
     (t: number) => {
       if (!Number.isFinite(t)) return;
-      audio.currentTime = t;
-      setCurrentTime(t);
+      // Lo que se ve empieza en 0:00 aunque el archivo traiga una intro que se salta.
+      const file = toFile(trimOf(currentIdRef.current), t);
+      audio.currentTime = file;
+      setCurrentTime(file);
     },
     [audio],
   );
+  /** Igual, pero con el segundo del archivo (las letras que vienen dentro de él). */
+  const seekFile = useCallback((t: number) => seek(toView(trimOf(currentIdRef.current), t)), [seek]);
 
   // ---- Audio element events
   useEffect(() => {
@@ -829,10 +846,45 @@ export function usePlayer() {
       setIsPlaying(false);
       if (listenRef.current.unsaved > 0) flushStats();
     };
+    // ---- Recortes: saltar lo que no es canción, justo a tiempo
+    let cutTimer = 0;
+    /** Devuelve true si acaba de saltar o de terminar la canción. */
+    const watchCuts = (id: string): boolean => {
+      window.clearTimeout(cutTimer);
+      const trim = trimOf(id);
+      if (!trim || audio.seeking || audio.readyState < 1) return false;
+      const step = stepOf(trim, audio.currentTime);
+      if ("jump" in step) {
+        audio.currentTime = step.jump;
+        setCurrentTime(step.jump);
+        return true;
+      }
+      if ("end" in step) {
+        // La cola de una transición ya la lleva el otro reproductor.
+        if (fadingRef.current && crossfadeRef.current > 0 && repeatRef.current !== "one" && tailRef.current?.url) return true;
+        const last = repeatRef.current !== "one" && (sleepTrackRef.current || !peekNext());
+        if (last) {
+          audio.pause();
+          audio.currentTime = trim.from;
+          setCurrentTime(trim.from);
+        }
+        onEnded();
+        return true;
+      }
+      // «timeupdate» llega unas cuatro veces por segundo: el corte se afina con un aviso exacto.
+      const wait = step.next / (audio.playbackRate || 1);
+      if (wait < 0.7) {
+        cutTimer = window.setTimeout(() => {
+          if (currentIdRef.current === id && !audio.paused) watchCuts(id);
+        }, wait * 1000);
+      }
+      return false;
+    };
     const onTime = () => {
+      const id = currentIdRef.current;
+      if (id && !audio.paused && watchCuts(id)) return;
       const now = audio.currentTime;
       setCurrentTime(now);
-      const id = currentIdRef.current;
       if (!id || audio.paused) return;
 
       // Count real listening time (seeks are ignored).
@@ -845,7 +897,7 @@ export function usePlayer() {
       }
       const delta = now - L.lastPos;
       L.lastPos = now;
-      const dur = audio.duration;
+      const dur = Math.min(audio.duration, trimOf(id)?.to ?? Infinity);
       if (delta > 0 && delta < 1.5) {
         const secs = delta / (audio.playbackRate || 1);
         L.listened += secs;
@@ -905,7 +957,7 @@ export function usePlayer() {
         return;
       }
       if (repeatRef.current === "one") {
-        audio.currentTime = 0;
+        audio.currentTime = trimOf(currentIdRef.current)?.from ?? 0;
         void audio.play().catch(() => undefined);
         return;
       }
@@ -998,6 +1050,7 @@ export function usePlayer() {
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
     return () => {
+      window.clearTimeout(cutTimer);
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("timeupdate", onTime);
@@ -1007,7 +1060,7 @@ export function usePlayer() {
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
     };
-  }, [audio, radio, pickNext, playTrack, startCrossfade, recordListen, flushStats]);
+  }, [audio, radio, pickNext, peekNext, playTrack, startCrossfade, recordListen, flushStats]);
 
   useEffect(() => {
     audio.volume = volume;
@@ -1258,7 +1311,7 @@ export function usePlayer() {
       } else if (saved.list && saved.list !== "ctx") {
         setActiveListState(saved.list);
       }
-      const at = Math.max(0, Math.min(saved.time ?? 0, (track.meta.duration || 0) - 2));
+      const at = Math.max(trimOf(track.id)?.from ?? 0, Math.min(saved.time ?? 0, (track.meta.duration || 0) - 2));
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
       const load = (url: string) => {
@@ -1431,6 +1484,8 @@ export function usePlayer() {
       }
       savePending(r.pending);
       // Lo que el usuario ya editó aquí manda sobre la copia.
+      const cuts = r.trims.filter(([id]) => !trimOf(id));
+      if (cuts.length) setTrims(cuts);
       const tags = r.tags.filter(([id]) => !tracksRef.current.find((x) => x.id === id)?.original);
       if (tags.length) void editTags(tags.map(([id, t]) => ({ id, tags: t })));
       else flushStats();
@@ -1906,7 +1961,42 @@ export function usePlayer() {
   }, [sleepEnd, audio, radio]);
 
   /** Segundo exacto en este instante (`currentTime` solo cambia unas cuatro veces por segundo). */
-  const positionNow = useCallback(() => audio.currentTime, [audio]);
+  const positionNow = useCallback(() => toView(trimOf(currentIdRef.current), audio.currentTime), [audio]);
+  /** Lo mismo, sin contar los recortes: el segundo del archivo. */
+  const positionFile = useCallback(() => audio.currentTime, [audio]);
+  mediaTrims.set(audio, () => trimOf(currentIdRef.current));
+
+  // ---- Recortes
+  const trims = useTrims();
+  const trim = currentId ? (trims[currentId] ?? null) : null;
+  /** Guarda recortes (null los quita). Las letras de internet van con la canción, así que se reajustan. */
+  const applyTrims = useCallback(
+    (changes: [string, Trim | null][]): boolean => {
+      const ok = setTrims(
+        changes.map(([id, next]): [string, Trim | null] => {
+          const lyrics = tracksRef.current.find((t) => t.id === id)?.meta.lyrics;
+          const before = trimOf(id);
+          if (lyrics?.source !== "lrclib") return [id, next];
+          // Quien ya había atrasado la letra a mano por culpa de la intro no debe quedar con doble ajuste.
+          if (next && !before && next.from > 0.5 && (lyrics.shift ?? 0) > 500) {
+            const rest = lyrics.shift! - next.from * 1000;
+            shiftLyrics(id, rest < 1500 ? 0 : rest);
+            return [id, { ...next, shift: lyrics.shift }];
+          }
+          if (!next && before?.shift) shiftLyrics(id, before.shift);
+          return [id, next && before?.shift ? { ...next, shift: before.shift } : next];
+        }),
+      );
+      const id = currentIdRef.current;
+      const mine = trimOf(id);
+      if (id && changes.some(([x]) => x === id) && mine && audio.readyState > 0 && audio.currentTime < mine.from) {
+        audio.currentTime = mine.from;
+        setCurrentTime(mine.from);
+      }
+      return ok;
+    },
+    [audio, shiftLyrics],
+  );
 
   // ---- Media Session (lock screen / headset controls)
   const current = tracks.find((t) => t.id === currentId) ?? null;
@@ -2116,8 +2206,13 @@ export function usePlayer() {
     resetStats,
     current,
     isPlaying,
-    currentTime,
-    duration,
+    /** Lo que ve el usuario: con recorte, la canción empieza en 0:00 y dura lo que dura sin lo que sobra. */
+    currentTime: toView(trim, currentTime),
+    duration: viewLength(trim, duration),
+    trim,
+    applyTrims,
+    positionFile,
+    seekFile,
     volume,
     muted,
     shuffle,

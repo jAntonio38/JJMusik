@@ -10,6 +10,8 @@ export interface SongMatch {
   cover?: string;
   thumb?: string;
   source: "iTunes" | "MusicBrainz";
+  /** Lo que dura la original, en segundos. */
+  secs?: number;
   /** 0 a 1. */
   score: number;
 }
@@ -68,6 +70,7 @@ async function itunes(title: string, artist: string, secs: number): Promise<Song
     best = {
       score,
       source: "iTunes",
+      secs: i.trackTimeMillis ? i.trackTimeMillis / 1000 : undefined,
       cover: i.artworkUrl100 ? big(i.artworkUrl100, 1500) : undefined,
       thumb: i.artworkUrl100 ? big(i.artworkUrl100, 200) : undefined,
       tags: {
@@ -112,6 +115,7 @@ async function musicBrainz(title: string, artist: string, secs: number): Promise
     best = {
       score,
       source: "MusicBrainz",
+      secs: x.length ? x.length / 1000 : undefined,
       cover: rel ? `https://coverartarchive.org/release/${rel.id}/front-1200` : undefined,
       thumb: rel ? `https://coverartarchive.org/release/${rel.id}/front-250` : undefined,
       tags: { title: [nice(x.title), mark].filter(Boolean).join(" "), artist: who, album: rel?.title ?? "", year: year > 1900 ? year : undefined },
