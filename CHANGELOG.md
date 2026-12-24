@@ -3,7 +3,7 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
-## Versión 30 · 23 dic 2026
+## Versión 30 · 24 dic 2026
 
 - Widget para la pantalla de inicio: un vinilo con tu portada y barras que se mueven a su alrededor mientras suena la música, progreso en ola, controles y botón de favorita. Cambia de forma según su tamaño.
 - Alarma para despertar con tu emisora favorita, aunque la app esté cerrada. Sube el volumen poco a poco y se puede posponer. Si la emisora no contesta, suena un tono mientras lo sigue intentando.
@@ -14,6 +14,8 @@ https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 - Estilos de barra para los visualizadores: Neón, Retro, Vintage, Espectro, Medianoche y más, 14 en total. Se eligen con el botón «Estilo» en Barras, Círculo y Carátula, y cada uno recuerda el suyo.
 - Visualizador «Carátula»: las ondas salen solo con los golpes fuertes.
 - Corregido: al apagar la radio, la notificación se quedaba con el nombre de la emisora.
+- Las ventanas que salen de abajo se cierran deslizando la rayita hacia abajo.
+- Primera versión estable: deja de decir «Beta».
 
 ## Versión 29 · 23 dic 2026
 

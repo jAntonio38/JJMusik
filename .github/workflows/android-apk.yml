@@ -85,7 +85,7 @@ jobs:
           gh release create ultima-version JJMusik.apk \
             --target "${{ github.sha }}" \
             --title "JJMusik (versión ${{ github.run_number }})" \
-            --notes "APK de prueba compilado el $(date -u +'%d/%m/%Y %H:%M') UTC. Descarga JJMusik.apk abajo, en Assets." \
+            --notes "Compilada el $(date -u +'%d/%m/%Y %H:%M') UTC. Descarga JJMusik.apk abajo, en Assets." \
             --latest
 
       - uses: actions/upload-artifact@v4

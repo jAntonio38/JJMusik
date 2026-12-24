@@ -36,6 +36,8 @@ const HELP = [
 /** Ventana «Acerca de»: se abre al tocar el logo de JJMusik. */
 export const AboutSheet = ({ open, onOpenChange }: Props) => {
   const version = APP_VERSION || "de desarrollo";
+  // Las publicadas llevan número entero ("30"); las de prueba, decimales ("29.93").
+  const stable = /^\d+$/.test(APP_VERSION);
   const [section, setSection] = useState<"changes" | "help" | "log" | null>(null);
   const [allChanges, setAllChanges] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -86,10 +88,15 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
           </SheetTitle>
           <p className={styles.version}>
             Versión {version}
-            <span className={styles.beta}>Beta</span>
+            <span className={styles.beta}>{stable ? "Estable" : "Beta"}</span>
           </p>
         </div>
 
+        {stable ? (
+          <SheetDescription className={styles.stable}>
+            Si ves algún fallo, avisa con una captura o un video para arreglarlo en la siguiente versión.
+          </SheetDescription>
+        ) : (
         <SheetDescription asChild>
           <div className={styles.test}>
             <FlaskConical size={20} className={styles.testIcon} />
@@ -105,6 +112,7 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
             </div>
           </div>
         </SheetDescription>
+        )}
 
         <div className={`${styles.update} ${upd.s === "new" ? styles.updateNew : ""}`} aria-live="polite">
           {upd.s === "new" ? (

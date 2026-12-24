@@ -270,7 +270,7 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" hideClose className={styles.sheet} ref={content}>
+      <SheetContent side="bottom" hideClose dragToClose={false} className={styles.sheet} ref={content}>
         <div
           className={styles.grabZone}
           onPointerDown={onGrabDown}

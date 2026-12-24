@@ -75,6 +75,21 @@
       cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  /* Zona para agarrar la rayita: más grande que ella, sin tapar los botones de las esquinas.
+     Quien la usa pone .grab debajo; aquí solo está el área que siente el dedo. */
+  .handle {
+    position: absolute;
+    top: 0;
+    left: 24%;
+    right: 24%;
+    height: 38px;
+    z-index: 2;
+    touch-action: none;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .handle:active { cursor: grabbing; }
+
   .close {
     position: absolute;
     top: 14px;

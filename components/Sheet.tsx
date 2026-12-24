@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
+import { useSheetDrag } from "../helpers/useSheetDrag"
 import styles from "./Sheet.module.css"
 
 const Sheet = SheetPrimitive.Root
@@ -34,19 +35,40 @@ interface SheetContentProps
   >["container"];
   /** Hide the built-in close button (when the sheet draws its own). */
   hideClose?: boolean;
+  /** Bottom sheets with their own handle close by dragging it down. Off when the sheet does it itself. */
+  dragToClose?: boolean;
 }
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, container, hideClose, ...props }, ref) => (
+>(({ side = "right", className, children, container, hideClose, dragToClose = true, ...props }, ref) => {
+  const sheet = React.useRef<HTMLDivElement | null>(null)
+  const overlay = React.useRef<HTMLDivElement>(null)
+  const closer = React.useRef<HTMLButtonElement>(null)
+  const drag = useSheetDrag(sheet, overlay, () => closer.current?.click())
+  const setRef = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      sheet.current = el
+      if (typeof ref === "function") ref(el)
+      else if (ref) ref.current = el
+    },
+    [ref],
+  )
+  return (
   <SheetPortal container={container}>
-    <SheetOverlay />
+    <SheetOverlay ref={overlay} />
     <SheetPrimitive.Content
-      ref={ref}
+      ref={setRef}
       className={`${styles.content} ${styles[side]} ${className ?? ""}`}
       {...props}
     >
+      {side === "bottom" && hideClose && dragToClose && (
+        <>
+          <div className={styles.handle} data-sheet-handle="" aria-hidden="true" {...drag} />
+          <SheetPrimitive.Close ref={closer} hidden tabIndex={-1} aria-hidden="true" />
+        </>
+      )}
       {children}
       {!hideClose && (
         <SheetPrimitive.Close className={styles.close}>
@@ -55,7 +77,8 @@ const SheetContent = React.forwardRef<
       )}
     </SheetPrimitive.Content>
   </SheetPortal>
-))
+  )
+})
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({
