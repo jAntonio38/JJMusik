@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 30
     env:
       # Entre la 29 y la 30: se instala encima de la publicada y la definitiva, encima de esta.
-      JJ_VERSION: "29.91"
+      JJ_VERSION: "29.92"
     steps:
       - uses: actions/checkout@v5
 

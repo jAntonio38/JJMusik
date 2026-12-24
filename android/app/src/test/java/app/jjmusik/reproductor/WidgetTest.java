@@ -2,13 +2,17 @@ package app.jjmusik.reproductor;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import android.animation.Animator;
-import android.animation.AnimatorSet;
-import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.appwidget.AppWidgetHostView;
+import android.appwidget.AppWidgetProviderInfo;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -16,7 +20,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.drawable.Animatable;
-import android.graphics.drawable.Drawable;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
@@ -25,17 +29,34 @@ import android.widget.TextView;
 import androidx.test.core.app.ApplicationProvider;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowApplication;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowViewGroup;
 import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 35, qualifiers = "w411dp-h900dp-xxhdpi")
+@Config(sdk = 35, qualifiers = "w411dp-h900dp-xxhdpi", shadows = WidgetTest.RealHost.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class WidgetTest {
+
+    /** Robolectric trae un contenedor de widgets simplificado: vacío este, corre el de Android. */
+    @Implements(AppWidgetHostView.class)
+    public static class RealHost extends ShadowViewGroup {}
 
     private final Context app = ApplicationProvider.getApplicationContext();
 
@@ -69,15 +90,15 @@ public class WidgetTest {
     @Test
     public void nothingIsCutOff() throws Exception {
         // En el tamaño más pequeño de cada disposición, los botones caben enteros.
-        int[][] tight = { { R.layout.widget_big, 330, 150 }, { R.layout.widget_poster, 230, 250 }, { R.layout.widget_row, 240, 64 }, { R.layout.widget_square, 100, 118 }, { R.layout.widget_mini, 100, 47 } };
-        for (int[] s : tight) {
+        for (int[] s : PlayerWidget.SIZES) {
+            if (s[0] == R.layout.widget_mini) s = new int[] { s[0], 100, 47 };
             View v = apply(PlayerWidget.views(app, state(true, false, true), s[0]), s[1], s[2], "justo-" + app.getResources().getResourceEntryName(s[0]));
-            for (int id : new int[] { R.id.play, R.id.prev, R.id.next, R.id.fav }) {
+            for (int id : new int[] { R.id.play, R.id.prev, R.id.next, R.id.fav, R.id.ring }) {
                 View b = v.findViewById(id);
                 if (b == null) continue;
                 android.graphics.Rect r = new android.graphics.Rect();
                 assertTrue(b.getGlobalVisibleRect(r));
-                assertEquals(app.getResources().getResourceEntryName(s[0]) + " " + app.getResources().getResourceEntryName(id), b.getLayoutParams().width + "x" + b.getLayoutParams().height, r.width() + "x" + r.height());
+                assertEquals(app.getResources().getResourceEntryName(s[0]) + " " + app.getResources().getResourceEntryName(id), id == R.id.ring ? b.getWidth() + "x" + b.getWidth() : b.getLayoutParams().width + "x" + b.getLayoutParams().height, r.width() + "x" + r.height());
             }
         }
     }
@@ -108,13 +129,14 @@ public class WidgetTest {
         int[][] sizes = {
             { R.layout.widget_big, 360, 170 },
             { R.layout.widget_big, 330, 150 },
-            { R.layout.widget_poster, 360, 370 },
-            { R.layout.widget_poster, 230, 250 },
+            { R.layout.widget_poster_l, 360, 370 },
+            { R.layout.widget_poster_m, 300, 330 },
+            { R.layout.widget_poster, 230, 284 },
             { R.layout.widget_row, 360, 74 },
             { R.layout.widget_row, 240, 64 },
             { R.layout.widget_row, 360, 120 },
-            { R.layout.widget_square, 165, 170 },
-            { R.layout.widget_square, 260, 170 },
+            { R.layout.widget_square_l, 165, 170 },
+            { R.layout.widget_square_l, 260, 170 },
             { R.layout.widget_square, 120, 118 },
             { R.layout.widget_mini, 165, 74 },
             { R.layout.widget_mini, 110, 48 },
@@ -149,46 +171,135 @@ public class WidgetTest {
         assertEquals("JJMusik", ((TextView) v.findViewById(R.id.title)).getText().toString());
     }
 
-    private Bitmap frame(Drawable d) {
-        Bitmap b = Bitmap.createBitmap(192, d.getIntrinsicHeight() == d.getIntrinsicWidth() ? 192 : 88, Bitmap.Config.ARGB_8888);
-        d.setBounds(0, 0, b.getWidth(), b.getHeight());
-        d.draw(new Canvas(b));
-        return b;
+    private static void pass(int ms) {
+        ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(ms));
     }
 
-    /**
-     * En un teléfono la anima el hilo gráfico, que aquí no existe: se avanza el tiempo a mano.
-     * Que se repita sin fin se mira en el recurso (Robolectric lo recorta a una vuelta).
-     */
-    @Test
-    public void barsMoveForever() throws Exception {
-        for (int id : new int[] { R.drawable.widget_bars_1, R.drawable.widget_bars_2, R.drawable.widget_bars_3, R.drawable.widget_ring }) {
-            Drawable d = app.getDrawable(id);
-            ReflectionHelpers.callInstanceMethod(d, "forceAnimationOnUI");
-            ((Animatable) d).start();
-            AnimatorSet set = ReflectionHelpers.getField(ReflectionHelpers.getField(d, "mAnimatorSet"), "mSet");
-            boolean ring = id == R.drawable.widget_ring;
-            assertEquals(ring ? 42 : 8, set.getChildAnimations().size());
-            Bitmap last = null;
-            for (int t = 0; t <= 1500; t += 250) {
-                for (Animator a : set.getChildAnimations()) {
-                    // Uno de los del aro es un grupo (crece a lo ancho y a lo alto).
-                    if (a instanceof AnimatorSet) for (Animator x : ((AnimatorSet) a).getChildAnimations()) ((ValueAnimator) x).setCurrentPlayTime(t);
-                    else ((ValueAnimator) a).setCurrentPlayTime(t);
-                }
-                Bitmap now = frame(d);
-                if (last != null) assertFalse("se mueven en " + t + " ms", last.sameAs(now));
-                last = now;
-                String out = System.getProperty("jj.capturas", "");
-                if (!out.isEmpty()) {
-                    try (FileOutputStream f = new FileOutputStream(new File(out, "mov-" + app.getResources().getResourceEntryName(id).substring(7) + "-" + t + ".png"))) {
-                        now.compress(Bitmap.CompressFormat.PNG, 100, f);
-                    }
-                }
-            }
+    /** Cuántas imágenes distintas se ven del aro (o las barras) en ese rato, mirando cada 75 ms. */
+    private int distinct(ProgressBar bar, int ms) {
+        List<Bitmap> seen = new ArrayList<>();
+        for (int t = 0; t < ms; t += 75) {
+            pass(75);
+            Bitmap b = Bitmap.createBitmap(bar.getWidth(), bar.getHeight(), Bitmap.Config.ARGB_8888);
+            bar.draw(new Canvas(b));
+            boolean known = false;
+            for (Bitmap x : seen) known |= x.sameAs(b);
+            if (!known) seen.add(b);
         }
-        try (java.util.Scanner s = new java.util.Scanner(new File("src/main/res/drawable/widget_bars_1.xml"), "UTF-8")) {
-            assertEquals(9, s.useDelimiter("\\A").next().split("repeatCount=\"infinite\"", -1).length);
+        return seen.size();
+    }
+
+    /** Un launcher de mentira: el contenedor de widgets de Android dentro de una pantalla de verdad. */
+    private AppWidgetHostView host(ActivityController<Activity> c, int wDp, int hDp) {
+        float d = app.getResources().getDisplayMetrics().density;
+        AppWidgetHostView h = new AppWidgetHostView(c.get());
+        AppWidgetProviderInfo info = new AppWidgetProviderInfo();
+        info.provider = new ComponentName(app, PlayerWidget.class);
+        ActivityInfo ai = new ActivityInfo();
+        ai.applicationInfo = app.getApplicationInfo();
+        ai.packageName = app.getPackageName();
+        ai.name = PlayerWidget.class.getName();
+        ai.nonLocalizedLabel = "JJMusik";
+        ReflectionHelpers.setField(info, "providerInfo", ai);
+        h.setAppWidget(1, info);
+        c.get().setContentView(h, new FrameLayout.LayoutParams(Math.round(wDp * d), Math.round(hDp * d)));
+        return h;
+    }
+
+    private RemoteViews full(PlayerWidget.State s) {
+        Map<SizeF, RemoteViews> m = new LinkedHashMap<>();
+        for (int[] z : PlayerWidget.SIZES) m.put(new SizeF(z[1], z[2]), PlayerWidget.views(app, s, z[0]));
+        return new RemoteViews(m);
+    }
+
+    /** El fallo del video: suena, pero las barras quietas; sobre todo al volver de otra app. */
+    @Test
+    public void moveByThemselvesAndAfterComingBack() {
+        for (int[] size : new int[][] { { 360, 370 }, { 360, 170 }, { 165, 170 }, { 360, 74 } }) {
+            ActivityController<Activity> c = Robolectric.buildActivity(Activity.class).setup();
+            AppWidgetHostView h = host(c, size[0], size[1]);
+            h.updateAppWidget(full(state(true, false, true)));
+            pass(100);
+            int id = h.findViewById(R.id.ring) != null ? R.id.ring : R.id.bars1;
+            String where = size[0] + "x" + size[1];
+            assertTrue(where + " se mueven solas", distinct(h.findViewById(id), 1500) > 12);
+            // Se abre otra app y se vuelve.
+            c.pause().stop();
+            pass(5000);
+            c.restart().start().resume();
+            pass(100);
+            assertTrue(where + " siguen al volver", distinct(h.findViewById(id), 1500) > 12);
+            // Llegan actualizaciones completas (cambia la canción) y parciales (cada segundo).
+            h.updateAppWidget(full(state(true, false, false)));
+            for (int i = 0; i < 3; i++) {
+                h.updateAppWidget(PlayerWidget.tickViews(app, state(true, false, true)));
+                pass(300);
+            }
+            assertTrue(where + " y tras las actualizaciones", distinct(h.findViewById(id), 1500) > 12);
+            // En pausa, quietas.
+            h.updateAppWidget(full(state(false, false, true)));
+            pass(100);
+            assertEquals(View.GONE, h.findViewById(id).getVisibility());
+            c.pause().stop().destroy();
+        }
+    }
+
+    @Test
+    public void tickMovesOnlyTheLine() {
+        ActivityController<Activity> c = Robolectric.buildActivity(Activity.class).setup();
+        AppWidgetHostView h = host(c, 360, 370);
+        PlayerWidget.State s = state(true, false, true);
+        RemoteViews stored = full(s);
+        h.updateAppWidget(stored);
+        pass(50);
+        View title = h.findViewById(R.id.title);
+        ProgressBar line = h.findViewById(R.id.progress);
+        int before = line.getProgress();
+        int last = before;
+        for (int sec = 1; sec <= 5; sec++) {
+            s.position += 1000;
+            s.at = android.os.SystemClock.elapsedRealtime();
+            h.updateAppWidget(PlayerWidget.tickViews(app, s));
+            pass(20);
+            assertTrue("avanza cada segundo", line.getProgress() > last);
+            assertTrue("sin saltos", line.getProgress() - last < 40);
+            last = line.getProgress();
+        }
+        assertTrue("es el mismo widget, no uno nuevo", title == h.findViewById(R.id.title));
+        assertEquals(s.title, ((TextView) title).getText().toString());
+        // Lo que Android guarda (para cuando se reinicia el launcher) sigue completo.
+        ReflectionHelpers.callInstanceMethod(stored, "mergeRemoteViews", ClassParameter.from(RemoteViews.class, PlayerWidget.tickViews(app, s)));
+        AppWidgetHostView again = host(c, 360, 370);
+        again.updateAppWidget(stored);
+        pass(50);
+        assertEquals(s.title, ((TextView) again.findViewById(R.id.title)).getText().toString());
+    }
+
+    /** Con la app viva, los botones van directo (sin pasar por una pantalla que tu teléfono anima). */
+    @Test
+    public void buttonsDoNotOpenAScreenWhileTheAppIsAlive() {
+        for (boolean playing : new boolean[] { true, false }) {
+            PlayerWidget.State s = state(playing, false, true);
+            for (boolean alive : new boolean[] { true, false }) {
+                s.alive = alive;
+                ActivityController<Activity> c = Robolectric.buildActivity(Activity.class).setup();
+                AppWidgetHostView h = host(c, 360, 170);
+                h.updateAppWidget(full(s));
+                pass(50);
+                ShadowApplication sa = Shadow.extract(app);
+                sa.clearBroadcastIntents();
+                while (sa.getNextStartedActivity() != null) {}
+                h.findViewById(R.id.play).performClick();
+                pass(50);
+                Intent opened = sa.getNextStartedActivity();
+                if (alive) {
+                    assertNull("no abre nada", opened);
+                    assertEquals(playing ? "pause" : "play", sa.getBroadcastIntents().get(0).getStringExtra(PlayerWidget.EXTRA));
+                } else {
+                    assertEquals(WidgetTapActivity.class.getName(), opened.getComponent().getClassName());
+                }
+                c.pause().stop().destroy();
+            }
         }
     }
 

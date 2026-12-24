@@ -1,15 +1,20 @@
 package app.jjmusik.reproductor;
 
 import android.appwidget.AppWidgetManager;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.view.WindowManager;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -28,12 +33,13 @@ public class WidgetPlugin extends Plugin {
     /** Ya hay página escuchando los botones. */
     private boolean listening = false;
 
-    private long drawnAt = 0;
-
     @Override
     public void load() {
         super.load();
         current = new WeakReference<>(this);
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        ContextCompat.registerReceiver(getContext(), screen, f, ContextCompat.RECEIVER_NOT_EXPORTED);
         // Recién abierta no suena nada, aunque el widget se hubiera quedado en "sonando".
         prefs().edit().putBoolean("playing", false).apply();
         PlayerWidget.render(getContext());
@@ -41,6 +47,12 @@ public class WidgetPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        main.removeCallbacks(tick);
+        try {
+            getContext().unregisterReceiver(screen);
+        } catch (IllegalArgumentException ignored) {
+            // No estaba puesto.
+        }
         if (current.get() == this) current = new WeakReference<>(null);
         prefs().edit().putBoolean("playing", false).apply();
         PlayerWidget.render(getContext());
@@ -114,13 +126,56 @@ public class WidgetPlugin extends Plugin {
         }
         e.apply();
         boolean onlyTime = !d.has("title") && !d.has("cover") && !d.has("c1") && !d.has("fav") && !d.has("playing");
-        // Para mover solo la barra de progreso basta de vez en cuando, y nunca con la pantalla apagada
-        // (el tiempo avanza solo).
-        if (!onlyTime || (screenOn() && SystemClock.elapsedRealtime() - drawnAt >= 9000)) {
-            drawnAt = SystemClock.elapsedRealtime();
-            PlayerWidget.render(getContext());
-        }
+        // La posición sola no necesita volver a dibujar todo: la línea avanza con su propio reloj.
+        // Salvo que haya saltado a otro punto, porque el cronómetro cuenta desde donde estaba.
+        boolean jumped = Boolean.TRUE.equals(call.getBoolean("now", false));
+        if (!onlyTime || jumped) PlayerWidget.render(getContext());
+        clock();
         call.resolve();
+    }
+
+    // ---- Reloj de la línea de progreso: un segundo sí y otro también, pero solo cuando alguien puede
+    // verla (suena música, la pantalla está encendida y JJMusik no está delante).
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private boolean front = true;
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (!watching()) return;
+            PlayerWidget.tick(getContext());
+            main.postDelayed(this, 1000);
+        }
+    };
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            clock();
+        }
+    };
+
+    private boolean watching() {
+        return !front && prefs().getBoolean("playing", false) && screenOn();
+    }
+
+    private void clock() {
+        main.removeCallbacks(tick);
+        if (watching()) main.post(tick);
+    }
+
+    @Override
+    protected void handleOnStart() {
+        super.handleOnStart();
+        front = true;
+        clock();
+    }
+
+    @Override
+    protected void handleOnStop() {
+        super.handleOnStop();
+        front = false;
+        // Es cuando se va a ver el widget: que esté al día.
+        PlayerWidget.render(getContext());
+        clock();
     }
 
     private boolean screenOn() {

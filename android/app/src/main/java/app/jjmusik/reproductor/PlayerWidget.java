@@ -28,6 +28,7 @@ import android.os.SystemClock;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
+import android.widget.Toast;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -63,11 +64,31 @@ public class PlayerWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (ACTION.equals(intent.getAction())) {
-            // La app se cerró sin avisar: el widget se pone al día y el siguiente toque la abre.
-            if (!WidgetPlugin.send(intent.getStringExtra(EXTRA))) render(context);
+            if (WidgetPlugin.send(intent.getStringExtra(EXTRA))) return;
+            // Android cerró la app sin avisar: el widget se pone al día y el siguiente toque la abre.
+            render(context);
+            Toast.makeText(context, "Toca otra vez para abrir JJMusik", Toast.LENGTH_SHORT).show();
             return;
         }
         super.onReceive(context, intent);
+    }
+
+    /** Disposición, ancho y alto mínimos (dp): se usa la más grande que quepa, como hace Android. */
+    static final int[][] SIZES = {
+        { R.layout.widget_mini, 100, 38 },
+        { R.layout.widget_row, 240, 64 },
+        { R.layout.widget_square, 100, 118 },
+        // En 3×2 luce más el disco que la fila.
+        { R.layout.widget_square_l, 130, 156 },
+        { R.layout.widget_big, 330, 150 },
+        { R.layout.widget_poster, 230, 284 },
+        { R.layout.widget_poster_m, 280, 322 },
+        { R.layout.widget_poster_l, 280, 364 },
+    };
+
+    private static boolean full(int layout) {
+        return layout == R.layout.widget_big || layout == R.layout.widget_poster
+            || layout == R.layout.widget_poster_m || layout == R.layout.widget_poster_l;
     }
 
     /** La portada ya leída, para no abrir el archivo en cada cambio. */
@@ -100,13 +121,7 @@ public class PlayerWidget extends AppWidgetProvider {
             State s = State.load(context, WidgetPlugin.alive());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
-                sizes.put(new SizeF(100, 38), views(context, s, R.layout.widget_mini));
-                sizes.put(new SizeF(240, 64), views(context, s, R.layout.widget_row));
-                sizes.put(new SizeF(100, 118), views(context, s, R.layout.widget_square));
-                // En 3×2 también luce más el disco que la fila.
-                sizes.put(new SizeF(190, 140), views(context, s, R.layout.widget_square));
-                sizes.put(new SizeF(330, 150), views(context, s, R.layout.widget_big));
-                sizes.put(new SizeF(230, 250), views(context, s, R.layout.widget_poster));
+                for (int[] z : SIZES) sizes.put(new SizeF(z[1], z[2]), views(context, s, z[0]));
                 manager.updateAppWidget(ids, new RemoteViews(sizes));
             } else {
                 for (int id : ids) manager.updateAppWidget(id, views(context, s, pick(manager.getAppWidgetOptions(id))));
@@ -120,17 +135,62 @@ public class PlayerWidget extends AppWidgetProvider {
     private static int pick(Bundle o) {
         int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
         int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 60);
-        if (w >= 230 && h >= 250) return R.layout.widget_poster;
-        if (w >= 330 && h >= 150) return R.layout.widget_big;
-        if (w >= 100 && h >= (w >= 240 ? 140 : 118)) return R.layout.widget_square;
-        return w >= 240 && h >= 64 ? R.layout.widget_row : R.layout.widget_mini;
+        int best = R.layout.widget_mini;
+        int area = 0;
+        for (int[] z : SIZES) {
+            if (z[1] <= w && z[2] <= h && z[1] * z[2] > area) {
+                best = z[0];
+                area = z[1] * z[2];
+            }
+        }
+        return best;
     }
+
+    /**
+     * Mueve solo el tiempo y la línea, un par de números: se manda cada segundo mientras suena y la
+     * pantalla está encendida. Va con las mismas disposiciones que el widget completo; si no, Android
+     * lo tomaría por un widget distinto y lo dejaría en blanco.
+     */
+    static void tick(Context context) {
+        try {
+            int[] ids = ids(context);
+            if (ids.length == 0) return;
+            State s = State.load(context, true);
+            if (!s.playing || s.live || s.duration <= 0) return;
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                manager.partiallyUpdateAppWidget(ids, tickViews(context, s));
+                return;
+            }
+            for (int id : ids) {
+                int layout = pick(manager.getAppWidgetOptions(id));
+                if (full(layout)) manager.partiallyUpdateAppWidget(id, tickView(context, s, layout));
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("JJWidget", "Sin progreso", e);
+        }
+    }
+
+    static RemoteViews tickViews(Context context, State s) {
+        Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
+        for (int[] z : SIZES) sizes.put(new SizeF(z[1], z[2]), tickView(context, s, z[0]));
+        return new RemoteViews(sizes);
+    }
+
+    private static RemoteViews tickView(Context context, State s, int layout) {
+        RemoteViews v = new RemoteViews(context.getPackageName(), layout);
+        if (full(layout)) v.setProgressBar(R.id.progress, STEPS, s.step(), false);
+        return v;
+    }
+
+    /** Divisiones de la línea de progreso: tantas que cada segundo avanza menos de un punto. */
+    private static final int STEPS = 4000;
 
     static RemoteViews views(Context context, State s, int layout) {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
         boolean empty = s.title.isEmpty();
-        boolean full = layout == R.layout.widget_big || layout == R.layout.widget_poster;
-        boolean withDisc = full || layout == R.layout.widget_square;
+        boolean full = full(layout);
+        boolean withDisc = full || layout == R.layout.widget_square || layout == R.layout.widget_square_l;
         v.setTextViewText(R.id.title, empty ? "JJMusik" : s.title);
         if (layout != R.layout.widget_mini) v.setTextViewText(R.id.artist, empty ? "Toca para escuchar" : s.artist);
         v.setImageViewBitmap(R.id.back, s.back());
@@ -195,7 +255,7 @@ public class PlayerWidget extends AppWidgetProvider {
         // En reproducción el cronómetro avanza solo, sin que la app haga nada.
         v.setChronometer(R.id.elapsed, SystemClock.elapsedRealtime() - now, null, s.playing && timed && s.rate == 1f);
         v.setTextViewText(R.id.total, timed ? " / " + clock(s.duration) : "");
-        v.setProgressBar(R.id.progress, 1000, timed ? (int) Math.min(1000, (now * 1000) / s.duration) : 0, false);
+        v.setProgressBar(R.id.progress, STEPS, timed ? s.step() : 0, false);
         v.setViewVisibility(R.id.progress, timed ? View.VISIBLE : View.INVISIBLE);
         tint(v, R.id.progress, "setProgressTintList", accent);
     }
@@ -208,14 +268,17 @@ public class PlayerWidget extends AppWidgetProvider {
     }
 
     /**
-     * Sonando, la app está viva y basta un aviso. En pausa Android pudo cerrarla: el toque pasa
-     * por una pantalla invisible, que sí tiene permiso para volver a abrirla.
+     * Con la app viva (sonando o en pausa) basta un aviso: responde al instante y no se ve nada raro.
+     * Si está cerrada, el toque pasa por una pantalla invisible, que sí tiene permiso para abrirla.
      */
     private static PendingIntent tap(Context context, State s, String action, int code) {
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
-        if (s.playing) {
-            Intent i = new Intent(context, PlayerWidget.class).setAction(ACTION).putExtra(EXTRA, action);
-            // Acción distinta por botón: si no, Android los toma por el mismo aviso.
+        if (s.alive) {
+            Intent i = new Intent(context, PlayerWidget.class)
+                .setAction(ACTION)
+                .putExtra(EXTRA, action)
+                // Prioridad normal de toque: sin esto Android puede hacer esperar el aviso.
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
             return PendingIntent.getBroadcast(context, code + ("pause".equals(action) ? 20 : 0), i, flags);
         }
         Intent i = new Intent(context, WidgetTapActivity.class)
@@ -239,6 +302,8 @@ public class PlayerWidget extends AppWidgetProvider {
         String title = "";
         String artist = "";
         boolean playing;
+        /** La app está abierta y puede recibir los botones. */
+        boolean alive;
         boolean live;
         boolean fav;
         long duration;
@@ -254,6 +319,7 @@ public class PlayerWidget extends AppWidgetProvider {
             State s = new State();
             s.title = p.getString("title", "");
             s.artist = p.getString("artist", "");
+            s.alive = alive;
             // Si la app no está viva, no puede estar sonando.
             s.playing = alive && p.getBoolean("playing", false);
             s.live = p.getBoolean("live", false);
@@ -266,6 +332,10 @@ public class PlayerWidget extends AppWidgetProvider {
             s.c2 = p.getInt("c2", s.c2);
             if (p.getBoolean("cover", false)) s.cover = cover(context);
             return s;
+        }
+
+        int step() {
+            return duration <= 0 ? 0 : (int) Math.min(STEPS, (positionNow() * STEPS) / duration);
         }
 
         long positionNow() {
