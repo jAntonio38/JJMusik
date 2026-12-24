@@ -146,17 +146,16 @@ public class DiagPlugin extends Plugin {
         final boolean offerBattery = wantsBackground && !isUnrestricted();
         // Ya sin restricciones y aun así la cerró: en OnePlus falta «Permitir actividad en segundo plano».
         final boolean offerSettings = wantsBackground && !offerBattery;
+        final JSObject answer = new JSObject();
         getActivity()
             .runOnUiThread(() -> {
                 AlertDialog.Builder b = new AlertDialog.Builder(getActivity())
                     .setTitle(title)
                     .setMessage(message)
-                    .setPositiveButton("Reportar", (d, w) -> {
-                        JSObject ret = new JSObject();
-                        ret.put("action", "report");
-                        call.resolve(ret);
-                    })
-                    .setNegativeButton("Cerrar", null);
+                    .setPositiveButton("Reportar", (d, w) -> answer.put("action", "report"))
+                    .setNegativeButton("Cerrar", null)
+                    // Se responde una sola vez, se cierre como se cierre.
+                    .setOnDismissListener((d) -> call.resolve(answer));
                 if (offerBattery) b.setNeutralButton("Permitir segundo plano", (d, w) -> openBatteryExemption());
                 else if (offerSettings) b.setNeutralButton("Ajustes de JJMusik", (d, w) -> openAppSettings());
                 b.show();

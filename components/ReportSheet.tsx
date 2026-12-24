@@ -48,16 +48,20 @@ export const ReportSheet = ({ player, design, theme }: { player: Player; design:
       log: withLog ? [...(log.before.length ? ["(la vez anterior)", ...log.before.slice(-25), "(esta vez)"] : []), ...log.now.slice(-60)] : undefined,
     };
   }, [open, what, crash, withLog, player.tracks.length, player.playlists.length, player.crossfade, player.enhance, design, theme]);
-  if (!data) return null;
+  // Al cerrar se queda con lo último, para que la hoja se despida con calma.
+  const last = useRef<ReportData | null>(null);
+  if (data) last.current = data;
+  if (!last.current) return null;
+  const shown = last.current;
 
-  const full = fullReport(data);
-  const subject = `JJMusik ${data.version}: ${what.trim().split("\n")[0].slice(0, 60) || "la app se cerró"}`;
+  const full = fullReport(shown);
+  const subject = `JJMusik ${shown.version}: ${what.trim().split("\n")[0].slice(0, 60) || "la app se cerró"}`;
   const ready = !busy && (what.trim().length > 2 || !!crash);
 
   const send = async (by: "share" | "email") => {
     setBusy(true);
     try {
-      const sent = await sendReport({ text: by === "share" && photo ? shortReport(data) : full, subject, image: photo?.base64 }, by);
+      const sent = await sendReport({ text: by === "share" && photo ? shortReport(shown) : full, subject, image: photo?.base64 }, by);
       if (sent) {
         setOpen(false);
         setWhat("");

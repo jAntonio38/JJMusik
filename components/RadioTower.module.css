@@ -1,19 +1,19 @@
-.tower { display: block; overflow: visible; }
-.waves { opacity: 0.55; }
+.tower { position: relative; display: block; flex: none; }
+.tower > svg { position: absolute; inset: 0; overflow: visible; }
+.wave { opacity: 0.55; }
 .lamp { fill: #ff2b3d; stroke: #fff; stroke-width: 0.7; }
-.halo { fill: #ff2b3d; stroke: none; opacity: 0.32; transform-origin: 12px 5.3px; animation: baliza 2.4s ease-in-out infinite; }
+.halo { opacity: 0.32; transform-origin: 50% 22.08%; will-change: opacity, transform; animation: baliza 2.4s ease-in-out infinite; }
 /* Como la baliza de una torre: se enciende rápido y se apaga despacio. */
 @keyframes baliza {
   0%, 100% { opacity: 0.08; transform: scale(0.75); }
   28%, 46% { opacity: 0.6; transform: scale(1.15); }
 }
-.onAir .waves { opacity: 1; }
-.onAir .waves path { animation: onda 1.8s ease-in-out infinite; }
-.onAir .waves path:nth-child(2) { animation-delay: 0.35s; }
+.onAir .wave { animation: onda 1.8s ease-in-out infinite; }
+.onAir .wave:nth-child(2) { animation-delay: 0.35s; }
 @keyframes onda {
   0%, 70%, 100% { opacity: 0.25; }
   30% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .halo, .onAir .waves path { animation: none; }
+  .tower > .halo, .onAir .wave { animation: none; }
 }

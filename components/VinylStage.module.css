@@ -221,7 +221,9 @@
   box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--amb-accent) 70%, transparent);
 }
 .play:hover { background: color-mix(in srgb, var(--amb-accent) 88%, #fff); }
-.playing .play { animation: halo 2.4s ease-in-out infinite; }
+.play { position: relative; }
+/* Aro aparte: crece y se desvanece en el chip gráfico, sin redibujar el botón. */
+.playing .play::after { content: ""; position: absolute; inset: -1px; border: 4px solid color-mix(in srgb, var(--amb-accent) 45%, transparent); border-radius: inherit; pointer-events: none; will-change: opacity, transform; animation: halo 2.4s ease-in-out infinite; }
 
 .lower {
   position: relative;
@@ -295,10 +297,10 @@
   50% { opacity: 1; }
 }
 @keyframes halo {
-  0%, 100% { box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--amb-accent) 70%, transparent), 0 0 0 0 color-mix(in srgb, var(--amb-accent) 35%, transparent); }
-  50% { box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--amb-accent) 70%, transparent), 0 0 0 8px color-mix(in srgb, var(--amb-accent) 0%, transparent); }
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 0; transform: scale(1.26); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .playing .ring, .playing .play { animation: none; }
+  .playing .ring, .playing .play::after { animation: none; }
   .armG { transition: none; }
 }

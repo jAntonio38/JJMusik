@@ -43,25 +43,39 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: jjGlow 3.6s ease-in-out infinite;
 }
 .musik {
   font-weight: 700;
   color: var(--foreground);
   opacity: 0.92;
 }
+/* El brillo es una segunda capa ya dibujada, que aparece y desaparece. Así lo anima el chip
+   gráfico: volver a calcular el resplandor en cada cuadro gastaba batería hasta en pausa. */
+.jj, .lens { filter: brightness(0.95) drop-shadow(0 0 2px color-mix(in srgb, var(--primary) 30%, transparent)); }
+.jj::after {
+  content: "JJ";
+  text-align: left;
+  position: absolute;
+  inset: 0;
+  background: var(--signal-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.jj::after, .lensLit {
+  filter: brightness(1.45) saturate(1.2)
+    drop-shadow(0 0 7px color-mix(in srgb, var(--primary) 95%, transparent))
+    drop-shadow(0 0 20px color-mix(in srgb, var(--accent, var(--primary)) 70%, transparent));
+  opacity: 0;
+  will-change: opacity;
+  animation: jjGlow 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
 @keyframes jjGlow {
-  0%, 100% {
-    filter: brightness(0.95) drop-shadow(0 0 2px color-mix(in srgb, var(--primary) 30%, transparent));
-  }
-  50% {
-    filter: brightness(1.45) saturate(1.2)
-      drop-shadow(0 0 7px color-mix(in srgb, var(--primary) 95%, transparent))
-      drop-shadow(0 0 20px color-mix(in srgb, var(--accent, var(--primary)) 70%, transparent));
-  }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jj, .lens { animation: none; }
+  .jj::after, .lensLit { animation: none; }
 }
 /* Sobre la portada (diseño Ambiente) se le da una sombra para que se lea. */
 .appAmbient .musik { text-shadow: 0 1px 10px rgb(0 0 0 / 0.45); }
@@ -74,7 +88,8 @@
 .headerActions > .radioOn { background: var(--signal-gradient); color: var(--on-signal); }
 .defs { position: absolute; }
 /* Mismo brillo y mismo ritmo que «JJ». */
-.lens { display: grid; animation: jjGlow 3.6s ease-in-out infinite; }
+.lens { position: relative; display: grid; }
+.lensLit { position: absolute; inset: 0; display: grid; }
 
 /* ---------- layout: player + side panel */
 .shell {

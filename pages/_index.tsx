@@ -90,7 +90,7 @@ const DESIGN_IDS: PlayerDesign[] = ["classic", "ambient", "vinyl", "cassette", "
 /** El logo y la lupa brillan a la vez, aunque aparezcan en momentos distintos. */
 const glowInStep = (el: HTMLElement | null) => {
   requestAnimationFrame(() => {
-    for (const a of el?.getAnimations?.() ?? []) a.startTime = 0;
+    for (const a of el?.getAnimations?.({ subtree: true }) ?? []) a.startTime = 0;
   });
 };
 
@@ -522,6 +522,9 @@ export default function HomePage() {
               </svg>
               <span className={styles.lens} ref={glowInStep}>
                 <Search size={23} stroke="url(#jj-lupa)" strokeWidth={2.8} />
+                <span className={styles.lensLit}>
+                  <Search size={23} stroke="url(#jj-lupa)" strokeWidth={2.8} />
+                </span>
               </span>
             </Button>
           )}
