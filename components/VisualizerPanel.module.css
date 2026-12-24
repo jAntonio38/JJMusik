@@ -106,6 +106,13 @@
 .chip:active { transform: scale(0.95); }
 .chipOn { background: #fff; color: #14101c; }
 
+/* Los estilos se pensaron sobre negro: a pantalla completa no toman el fondo del tema claro. */
+.darkFull, .darkFull:fullscreen { background: radial-gradient(120% 90% at 50% 100%, #14101d, #060509 75%); }
+.styleBtn { flex: none; display: flex; align-items: center; gap: 9px; min-height: 3rem; padding: 0 16px; border: none; border-radius: 999px; background: rgb(255 255 255 / 0.12); color: #fff; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.styleBtn b { flex: 1; min-width: 0; text-align: right; font-weight: 700; }
+.styleBtn svg { flex: none; opacity: 0.85; }
+.styleBtn:active { background: rgb(255 255 255 / 0.2); }
+
 /* Tarjeta de sincronía */
 .sync {
   display: flex;

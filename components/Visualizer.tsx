@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createAccent } from "../helpers/accent";
+import { barTint, createBarPainter, type BarStyleId } from "../helpers/barStyles";
 import styles from "./Visualizer.module.css";
 import { MAX_LATENCY_MS, autoLatencyMs, bassTaps } from "../helpers/vizSync";
 
@@ -33,6 +34,8 @@ interface Props {
   bluetooth?: boolean;
   /** Ajuste manual de sincronía en ms (+ retrasa las figuras). */
   syncMs?: number;
+  /** Estilo de las barras (Barras, Círculo y Carátula). Cambia sin reiniciar la animación. */
+  barStyle?: BarStyleId;
 }
 
 interface Particle {
@@ -95,9 +98,12 @@ export const Visualizer = ({
   className,
   bluetooth = false,
   syncMs = 0,
+  barStyle = "clasico",
 }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Se leen en cada cuadro sin reiniciar la animación.
+  const barRef = useRef(barStyle);
+  barRef.current = barStyle;
   const syncRef = useRef({ bluetooth, syncMs });
   syncRef.current = { bluetooth, syncMs };
 
@@ -107,7 +113,9 @@ export const Visualizer = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const paintBars = createBarPainter(ctx);
     let raf = 0;
+    let ratio = 1;
     let width = 0;
     let height = 0;
     const style = getComputedStyle(canvas);
@@ -181,6 +189,7 @@ export const Visualizer = ({
     const resize = () => {
       // Más de 2× no se nota y baja los cuadros por segundo en móviles.
       const dpr = Math.min(2, window.devicePixelRatio || 1);
+      ratio = dpr;
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -241,10 +250,10 @@ export const Visualizer = ({
     };
 
     /** Ondas que salen del centro, solo con los golpes fuertes. */
-    const drawRipples = (f: Frame, r0: number, max: number) => {
+    const drawRipples = (f: Frame, r0: number, max: number, stroke: string | CanvasGradient = f.grad) => {
       if (f.strong) rings.push({ r: r0, a: 1 });
       while (rings.length > 6) rings.shift();
-      ctx.strokeStyle = f.grad;
+      ctx.strokeStyle = stroke;
       for (let i = rings.length - 1; i >= 0; i--) {
         const g = rings[i];
         g.r += f.dt * max * 0.62;
@@ -352,6 +361,29 @@ export const Visualizer = ({
         ctx.arc(x, y, d, 0, Math.PI * 2);
       }
       ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+
+    /** Círculo con otro estilo de barra: el mismo aro que gira, con las barras hacia los dos lados. */
+    const drawStyledCircle = (f: Frame, id: Exclude<BarStyleId, "clasico">) => {
+      const cx = f.w / 2;
+      const cy = f.h / 2;
+      const min = Math.min(f.w, f.h);
+      const base = min * 0.225 * (1 + f.pulse * 0.1 + f.bass * 0.05);
+      angle += f.dt * (0.1 + f.mid * 0.35);
+      paintBars(id, f, { kind: "ring", w: f.w, h: f.h, dpr: ratio, cx, cy, r: base, up: min * 0.485 - base, down: base * 0.42, angle });
+      const [t1, t2] = barTint(id)!;
+      ctx.globalCompositeOperation = "destination-over";
+      const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, base * 1.9);
+      halo.addColorStop(0, t1);
+      halo.addColorStop(0.6, t2);
+      halo.addColorStop(1, "transparent");
+      ctx.globalAlpha = 0.08 + f.pulse * 0.16;
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, base * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
     };
 
@@ -510,14 +542,30 @@ export const Visualizer = ({
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, f.w, f.h);
 
-      drawRipples(f, rim, min * 0.5);
+      const styled = barRef.current;
+      const tint = barTint(styled);
+      if (styled !== "clasico" && tint) {
+        // Las barras primero: algunos estilos las cortan borrando, y no deben borrar lo demás.
+        ctx.clearRect(0, 0, f.w, f.h);
+        paintBars(styled, f, { kind: "ring", w: f.w, h: f.h, dpr: ratio, cx, cy, r: rim * 1.05, up: Math.max(8, min * 0.49 - rim * 1.05), down: 0, angle: 0 });
+        ctx.globalCompositeOperation = "destination-over";
+        drawRipples(f, rim, min * 0.5, tint[1]);
+        const halo = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, min * 0.62);
+        halo.addColorStop(0, tint[0]);
+        halo.addColorStop(1, "transparent");
+        ctx.globalAlpha = 0.13 + f.pulse * 0.2;
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, f.w, f.h);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      } else drawRipples(f, rim, min * 0.5);
 
       // Barras redondeadas; el color va dando la vuelta.
-      const count = 84;
+      const count = tint ? 0 : 84;
       const r0 = rim * 1.06;
       const room = Math.max(6, min * 0.495 - r0);
       ctx.lineCap = "round";
-      ctx.lineWidth = Math.max(2.4, ((Math.PI * 2 * r0) / count) * 0.5);
+      ctx.lineWidth = Math.max(2.4, ((Math.PI * 2 * r0) / 84) * 0.5);
       for (const side of [0, 1]) {
         ctx.strokeStyle = side ? f.c2 : f.c1;
         ctx.globalAlpha = 0.92;
@@ -602,7 +650,7 @@ export const Visualizer = ({
         p.x += p.vx * f.dt * p.life;
         p.y += p.vy * f.dt * p.life;
         ctx.globalAlpha = p.life;
-        ctx.fillStyle = p.mix > 0.6 ? "#fff" : p.mix > 0.3 ? f.c1 : f.c2;
+        ctx.fillStyle = p.mix > 0.6 ? "#fff" : p.mix > 0.3 ? tint?.[0] ?? f.c1 : tint?.[1] ?? f.c2;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size * p.life + 0.4, 0, Math.PI * 2);
         ctx.fill();
@@ -1051,9 +1099,15 @@ export const Visualizer = ({
       };
 
       switch (mode) {
-        case "bars": drawBars(frame); break;
+        case "bars":
+          if (barRef.current === "clasico") drawBars(frame);
+          else paintBars(barRef.current, frame, { kind: "line", w: width, h: height, dpr: ratio });
+          break;
         case "wave": drawWave(frame); break;
-        case "circle": drawCircle(frame); break;
+        case "circle":
+          if (barRef.current === "clasico") drawCircle(frame);
+          else drawStyledCircle(frame, barRef.current);
+          break;
         case "particles": drawParticles(frame); break;
         case "mountains": drawMountains(frame); break;
         case "tunnel": drawTunnel(frame); break;

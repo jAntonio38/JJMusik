@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { AudioWaveform, Bluetooth, Headphones, Maximize2, Minimize2, Minus, Plus, Timer } from "lucide-react";
+import { AudioWaveform, Bluetooth, ChevronDown, Headphones, Maximize2, Minimize2, Minus, Palette, Plus, Timer } from "lucide-react";
 import { onBackButton } from "../app/nativeShell";
 import { useNativeAudioInfo } from "../app/audioOut";
 import { autoLatencyMs, getVizOffset, setVizOffset } from "../helpers/vizSync";
+import { BAR_STYLE_KEY, BAR_STYLES, isBarMode, parseBarChoice, type BarMode, type BarStyleId } from "../helpers/barStyles";
+import { BarStyleSheet } from "./BarStyleSheet";
 import { useKeepScreenOn } from "../helpers/useKeepScreenOn";
 import { VizCalibrate } from "./VizCalibrate";
 import { Visualizer, type VisualizerMode } from "./Visualizer";
@@ -49,6 +51,27 @@ export const VisualizerPanel = ({
   resumeMusic,
 }: Props) => {
   const [calibrate, setCalibrate] = useState(false);
+  const [choice, setChoice] = useState(() => {
+    try {
+      return parseBarChoice(localStorage.getItem(BAR_STYLE_KEY));
+    } catch {
+      return parseBarChoice(null);
+    }
+  });
+  const [stylesOpen, setStylesOpen] = useState(false);
+  const barMode: BarMode | null = isBarMode(mode) ? mode : null;
+  const barStyle: BarStyleId = barMode ? choice[barMode] : "clasico";
+  const barLabel = BAR_STYLES.find((s) => s.id === barStyle)?.label ?? "";
+  const pickStyle = (id: BarStyleId) => {
+    if (!barMode) return;
+    const next = { ...choice, [barMode]: id };
+    setChoice(next);
+    try {
+      localStorage.setItem(BAR_STYLE_KEY, JSON.stringify(next));
+    } catch {
+      // Sin espacio: el estilo dura hasta cerrar la app.
+    }
+  };
   const box = useRef<HTMLDivElement>(null);
   const [nat] = useNativeAudioInfo();
   const bluetooth =
@@ -116,7 +139,7 @@ export const VisualizerPanel = ({
 
   return (
     <div className={styles.panel}>
-      <div className={`${styles.viz} ${full !== "none" ? styles.isFull : ""} ${full === "css" ? styles.cssFull : ""}`} ref={box}>
+      <div className={`${styles.viz} ${full !== "none" ? styles.isFull : ""} ${full === "css" ? styles.cssFull : ""} ${full !== "none" && barStyle !== "clasico" ? styles.darkFull : ""}`} ref={box}>
         <Visualizer
           analyser={analyser}
           playing={playing}
@@ -126,6 +149,7 @@ export const VisualizerPanel = ({
           themeKey={themeKey}
           bluetooth={bluetooth}
           syncMs={sync}
+          barStyle={barStyle}
         />
         {full === "none" && (
           <span className={styles.modePill}>
@@ -161,6 +185,15 @@ export const VisualizerPanel = ({
           </button>
         ))}
       </div>
+
+      {barMode && (
+        <button type="button" className={styles.styleBtn} onClick={() => setStylesOpen(true)} aria-haspopup="dialog">
+          <Palette size={17} />
+          <span>Estilo</span>
+          <b>{barLabel}</b>
+          <ChevronDown size={17} />
+        </button>
+      )}
 
       <section className={styles.sync}>
         <div className={styles.syncHead}>
@@ -198,6 +231,9 @@ export const VisualizerPanel = ({
         </button>
       </section>
 
+      {barMode && (
+        <BarStyleSheet open={stylesOpen} onOpenChange={setStylesOpen} mode={barMode} value={barStyle} onPick={pickStyle} colors={colors} />
+      )}
       <VizCalibrate
         open={calibrate}
         onOpenChange={setCalibrate}

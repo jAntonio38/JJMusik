@@ -37,6 +37,7 @@ const SETTINGS = [
   "reproductor-theme",
   "reproductor-design",
   "reproductor-viz",
+  "jjmusik-viz-estilos",
   "reproductor-lang",
   "jjmusik-orden",
   "jjmusik-eq-apagado",

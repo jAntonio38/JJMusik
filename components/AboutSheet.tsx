@@ -13,6 +13,7 @@ interface Props {
 }
 
 const HELP = [
+  "En los visualizadores Barras, Círculo y Carátula, el botón «Estilo» cambia cómo se ven las barras. Pruébalos también a pantalla completa.",
   "Para poner el widget, mantén presionado un espacio vacío de tu pantalla de inicio, toca «Widgets» y busca JJMusik. Puedes cambiarle el tamaño.",
   "La alarma está en el menú (☰), en «Herramientas», y en la radio. Necesita internet para la emisora; si no hay, suena un tono.",
   "Si una letra va a destiempo, toca «···» debajo de ella y ajústala con − y +.",

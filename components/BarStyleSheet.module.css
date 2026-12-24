@@ -1,0 +1,35 @@
+.sheet {
+  height: auto !important;
+  max-height: min(74dvh, 680px) !important;
+  overflow: hidden !important;
+  gap: var(--spacing-3);
+  padding: 8px 0 0 !important;
+  border-top-left-radius: 22px !important;
+  border-top-right-radius: 22px !important;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 700px) {
+  .sheet { width: 560px; margin: 0 auto; }
+}
+.sheet > * { flex: none; }
+.grab { width: 40px; height: 4px; margin: 0 auto 2px; border-radius: 999px; background: var(--muted-foreground); opacity: 0.35; }
+.head { display: flex; align-items: center; gap: 10px; padding: 0 var(--spacing-4); }
+.head > div { flex: 1; min-width: 0; }
+.title { margin: 0; font-family: var(--font-family-display); font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+.text { margin: 2px 0 0; font-size: 0.86rem; color: var(--muted-foreground); }
+.close { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: none; border-radius: 50%; background: var(--muted); color: var(--foreground); cursor: pointer; }
+.sheet > .grid { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 12px; padding: 4px var(--spacing-4) calc(var(--safe-bottom, 0px) + var(--spacing-6)); }
+@media (min-width: 560px) {
+  .sheet > .grid { grid-template-columns: repeat(3, 1fr); }
+}
+.card { display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.frame { position: relative; display: block; aspect-ratio: 1.5; margin-bottom: 7px; border-radius: 18px; overflow: hidden; background: #08070c; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); transition: transform 0.15s; }
+.card:active .frame { transform: scale(0.97); }
+.card[aria-pressed="true"] .frame { outline: 3px solid var(--primary); outline-offset: 2px; }
+.card:focus-visible { outline: none; }
+.card:focus-visible .frame { outline: 3px solid var(--foreground); outline-offset: 2px; }
+.preview { display: block; width: 100%; height: 100%; }
+.on { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--primary); color: #fff; }
+.card strong { font-size: 0.95rem; }
+.card small { font-size: 0.8rem; color: var(--muted-foreground); }

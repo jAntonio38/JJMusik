@@ -27,6 +27,7 @@ export const CHANGELOG: Release[] = [
       "Si la letra de una canción sigue a destiempo, puedes atrasarla o adelantarla desde sus opciones (···). Se guarda para esa canción.",
       "Al buscar una letra en internet se elige la versión que dura lo mismo que tu canción.",
       "La pantalla ya no se apaga mientras miras la letra o el visualizador con música sonando.",
+      "Estilos de barra para los visualizadores: Neón, Retro, Vintage, Espectro, Medianoche y más, 14 en total. Se eligen con el botón «Estilo» en Barras, Círculo y Carátula, y cada uno recuerda el suyo.",
       "Visualizador «Carátula»: las ondas salen solo con los golpes fuertes.",
       "Corregido: al apagar la radio, la notificación se quedaba con el nombre de la emisora.",
     ],
