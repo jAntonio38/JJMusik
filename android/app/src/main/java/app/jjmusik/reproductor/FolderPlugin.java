@@ -139,10 +139,21 @@ public class FolderPlugin extends Plugin {
 
     @PluginMethod
     public void saveText(PluginCall call) {
-        if (call.getString("text") == null) {
+        String text = call.getString("text");
+        if (text == null) {
             call.reject("Falta el contenido");
             return;
         }
+        // Mientras se elige la carpeta, Android guarda los datos de esta llamada y solo admite 1 MB:
+        // con una copia grande cerraba la app. El contenido espera en un archivo privado.
+        try (OutputStream out = new java.io.FileOutputStream(waiting())) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            waiting().delete();
+            call.reject("No hay espacio para preparar el archivo");
+            return;
+        }
+        call.getData().remove("text");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(call.getString("mime", "application/json"));
@@ -150,13 +161,26 @@ public class FolderPlugin extends Plugin {
         try {
             startActivityForResult(call, intent, "textSaved");
         } catch (android.content.ActivityNotFoundException e) {
+            waiting().delete();
             call.reject("Este teléfono no tiene un selector de archivos");
         }
     }
 
+    private java.io.File waiting() {
+        return new java.io.File(getContext().getCacheDir(), "texto-por-guardar");
+    }
+
     @ActivityCallback
-    private void textSaved(PluginCall call, ActivityResult result) {
+    void textSaved(PluginCall call, ActivityResult result) {
         if (call == null) return;
+        try {
+            finishSave(call, result);
+        } finally {
+            waiting().delete();
+        }
+    }
+
+    private void finishSave(PluginCall call, ActivityResult result) {
         JSObject ret = new JSObject();
         Intent data = result.getData();
         if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
@@ -165,11 +189,16 @@ public class FolderPlugin extends Plugin {
             return;
         }
         Uri uri = data.getData();
-        byte[] bytes = call.getString("text", "").getBytes(StandardCharsets.UTF_8);
+        java.io.File from = waiting();
+        // Nunca se da por buena una copia vacía.
+        if (from.length() == 0) {
+            call.reject("El contenido se perdió. Inténtalo otra vez");
+            return;
+        }
         // "wt": si se eligió un archivo que ya existía, se vacía antes (si no, quedarían restos).
         try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "wt")) {
             if (out == null) throw new java.io.IOException("sin acceso");
-            out.write(bytes);
+            java.nio.file.Files.copy(from.toPath(), out);
             out.flush();
         } catch (Exception e) {
             call.reject("No se pudo guardar el archivo");
