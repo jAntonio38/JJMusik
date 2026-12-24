@@ -5,7 +5,7 @@ https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
 ## Versión 32 · 24 dic 2026
 
-- Reportar un fallo: toca el logo de JJMusik, escribe qué pasó, agrega una captura si quieres y envíalo por WhatsApp o la app que prefieras. Lleva la versión, tu modelo de teléfono y los últimos pasos de la app; antes de enviar ves todo.
+- Reportar un fallo: toca el logo de JJMusik, escribe qué pasó, agrega una captura si quieres y envíalo por WhatsApp, por correo o por la app que prefieras. Lleva la versión, tu modelo de teléfono y los últimos pasos de la app; antes de enviar ves todo.
 - Si la app se cierra sola, el aviso trae un botón para reportarlo con el informe incluido.
 
 ## Versión 31 · 24 dic 2026

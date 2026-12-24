@@ -2,8 +2,8 @@
 // Nada se envía solo: siempre se abre la otra app con el mensaje listo y el usuario decide.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
-/** Correo público de JJMusik para reportes. Vacío: el botón de correo no aparece. */
-export const REPORT_EMAIL = "";
+/** Correo público de JJMusik para reportes. Está a la vista de todos a propósito: es solo para esto. */
+export const REPORT_EMAIL = "JJmusikreportes@gmail.com";
 
 interface ReportPlugin {
   /** `email`: abre una app de correo dirigida a él. `image`: JPEG en base64. */
