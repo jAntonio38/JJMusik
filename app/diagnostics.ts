@@ -9,11 +9,12 @@
 //   nivel 2: además sin los controles nativos de la pantalla de bloqueo.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { toast } from "../helpers/toast";
+import { requestReport } from "./report";
 
 interface DiagPlugin {
   log(o: { msg: string }): Promise<void>;
   getReport(): Promise<{ crashed: boolean; exits: string; javaError: string; crumbs: string; device: string }>;
-  alert(o: { title: string; message: string; offerBattery?: boolean }): Promise<void>;
+  alert(o: { title: string; message: string; offerBattery?: boolean }): Promise<{ action?: "report" }>;
   battery(): Promise<{ unrestricted: boolean; notifications?: boolean; maker?: string }>;
   allowBackground(): Promise<void>;
   notifications(): Promise<{ granted: boolean }>;
@@ -50,6 +51,9 @@ export const nativeMediaAllowed = () => level < 2;
 const LOG_MAX = 80;
 const sessionLog: string[] = [];
 let previousLog: string[] = [];
+let device = "";
+/** Modelo del teléfono, Android y motor de la página. */
+export const deviceInfo = () => device || navigator.userAgent;
 
 /** Apunta un paso. En Android se guarda en un archivo al momento, por si la app se cierra justo después. */
 export function crumb(msg: string) {
@@ -157,6 +161,7 @@ async function checkLastRun() {
   }
   const lines = (r.crumbs ?? "").trim().split("\n").filter(Boolean);
   previousLog = lines.slice(-40);
+  device = r.device ?? "";
   if (!r.crashed) return;
 
   const last = (a: string, b: string) => {
@@ -211,7 +216,7 @@ async function checkLastRun() {
       : level > 0
         ? LEVEL_TEXT[level]
         : "",
-    "Si vuelve a cerrarse, abre la app y manda una captura de este mensaje.",
+    "Toca «Reportar» para enviarlo y que se pueda arreglar.",
   ]
     .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
     .join("\n");
@@ -221,7 +226,9 @@ async function checkLastRun() {
     title: inBackground && wasPlaying ? "La música se detuvo" : "JJMusik tuvo un problema",
     message,
     offerBattery: inBackground,
-  }).catch(() => undefined);
+  })
+    .then((a) => a?.action === "report" && requestReport({ crash: message }))
+    .catch(() => undefined);
 }
 
 // La primera vez que suena música, pide permiso para seguir sonando con la app cerrada

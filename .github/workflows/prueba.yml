@@ -4,7 +4,7 @@ name: APK de prueba (sin publicar)
 # No crea ninguna versión en "Releases": el APK queda solo en la página de esta compilación.
 on:
   push:
-    branches: [version-31]
+    branches: [version-32]
 
 permissions:
   contents: read
@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Entre la 30 y la 31: se instala encima de la publicada y la definitiva, encima de esta.
-      JJ_VERSION: "30.91"
+      # Entre la 31 y la 32: se instala encima de la publicada y la definitiva, encima de esta.
+      JJ_VERSION: "31.9"
     steps:
       - uses: actions/checkout@v5
 
@@ -61,19 +61,19 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          GITHUB_RUN_NUMBER=30 ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../JJMusik-prueba-31.apk
+          GITHUB_RUN_NUMBER=31 ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../JJMusik-prueba-32.apk
 
       - name: La firma debe ser la misma que la de la versión publicada
         run: |
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           curl -fsSL -o publicada.apk "https://github.com/${{ github.repository }}/releases/latest/download/JJMusik.apk"
           huella() { "$APKSIGNER" verify --print-certs "$1" | grep -i "certificate SHA-256" | head -1 | grep -oE "[0-9a-f]{64}"; }
-          [ -n "$(huella publicada.apk)" ] && [ "$(huella publicada.apk)" = "$(huella JJMusik-prueba-31.apk)" ] || { echo "::error::La firma no coincide"; exit 1; }
+          [ -n "$(huella publicada.apk)" ] && [ "$(huella publicada.apk)" = "$(huella JJMusik-prueba-32.apk)" ] || { echo "::error::La firma no coincide"; exit 1; }
           echo "firma igual a la publicada: sí"
 
       - uses: actions/upload-artifact@v7
         with:
-          path: JJMusik-prueba-31.apk
+          path: JJMusik-prueba-32.apk
           archive: false
           retention-days: 14

@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -33,6 +34,11 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public class UpdateTest {
+
+    @Before
+    public void fresh() throws Exception {
+        FreshFiles.forget();
+    }
 
     private static PackageInfo info(String name, int code, String sign) {
         PackageInfo i = new PackageInfo();

@@ -45,6 +45,7 @@ import { onShowUpdate } from "../app/updates";
 import { CoverHdSheet } from "../components/CoverHd";
 import { TagSheets } from "../components/TagSheets";
 import { TrimSheets } from "../components/TrimSheets";
+import { ReportSheet } from "../components/ReportSheet";
 import { BackupSheet } from "../components/BackupSheet";
 import { AlarmSheet } from "../components/AlarmSheet";
 import { setWidgetFavorite, widgetFavorite, widgetReady } from "../app/widget";
@@ -846,6 +847,7 @@ export default function HomePage() {
       <CoverHdSheet player={player} />
       <TagSheets player={player} />
       <TrimSheets player={player} />
+      <ReportSheet player={player} design={design} theme={theme} />
       <AlarmSheet player={player} open={alarmOpen} onOpenChange={setAlarmOpen} />
       <BackupSheet player={player} open={backupOpen} onOpenChange={setBackupOpen} />
       <EqSheet open={eqOpen} onOpenChange={setEqOpen} player={player} />

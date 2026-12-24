@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Check, ChevronDown, Copy, Download, FileText, FlaskConical, History, LifeBuoy, Loader2, RefreshCw, X } from "lucide-react";
+import { Bug, Check, ChevronDown, ChevronRight, Copy, Download, FileText, FlaskConical, History, LifeBuoy, Loader2, RefreshCw, X } from "lucide-react";
 import { appLog } from "../app/diagnostics";
+import { requestReport } from "../app/report";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { APP_BUILT, APP_COMMIT, APP_VERSION, CHANGELOG } from "../app/version";
 import { cancelUpdate, checkForUpdate, downloadInBrowser, downloadUpdate, installUpdate, native, useUpdateStep } from "../app/updates";
@@ -31,9 +32,9 @@ const HELP = [
   "Mantén presionada una canción para ver sus opciones: reproducir a continuación, añadir a la cola, ver información y más.",
   "En el diseño Vinilo puedes girar el disco con el dedo para avanzar o retroceder.",
   "Si las figuras del visualizador no van al golpe (pasa con audífonos Bluetooth), en la pestaña Visual toca «Calibrar con un clic».",
-  "Si algo falla, en esta ventana abre «Registro de la app» y copia el detalle.",
+  "Si algo falla, en esta ventana toca «Reportar un fallo»: escribe qué pasó, agrega una captura si quieres y elige por dónde enviarlo.",
   "Para que la música siga con la pantalla apagada, permite las notificaciones y la actividad en segundo plano de JJMusik.",
-  "Si la app se cierra sola, al abrirla verás un informe: mándale una captura a quien te pasó la app.",
+  "Si la app se cierra sola, al abrirla verás un informe: toca «Reportar» para enviarlo.",
 ];
 
 const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",");
@@ -100,7 +101,7 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
 
         {stable ? (
           <SheetDescription className={styles.stable}>
-            Si ves algún fallo, avisa con una captura o un video para arreglarlo en la siguiente versión.
+            ¿Algo no funciona bien? Toca «Reportar un fallo» y lo arreglamos en la siguiente versión.
           </SheetDescription>
         ) : (
         <SheetDescription asChild>
@@ -112,8 +113,8 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
                 App en proceso de prueba
               </strong>
               <span>
-                Estás usando una versión de prueba de JJMusik. Puede tener fallos: si ves alguno, avisa
-                con una captura o un video para arreglarlo en la siguiente versión.
+                Estás usando una versión de prueba de JJMusik. Puede tener fallos: si ves alguno, toca
+                «Reportar un fallo» para arreglarlo en la siguiente versión.
               </span>
             </div>
           </div>
@@ -209,6 +210,19 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
           <button
             type="button"
             className={styles.row}
+            onClick={() => {
+              onOpenChange(false);
+              // Una hoja se despide y luego entra la otra.
+              window.setTimeout(() => requestReport(), 180);
+            }}
+          >
+            <Bug size={19} />
+            <span>Reportar un fallo</span>
+            <ChevronRight size={18} />
+          </button>
+          <button
+            type="button"
+            className={styles.row}
             aria-expanded={section === "changes"}
             onClick={() => toggle("changes")}
           >
@@ -278,8 +292,7 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
           {section === "log" && (
             <div className={styles.panel}>
               <p className={styles.logHint}>
-                Lo que hizo la app (sin datos personales). Si algo falla, cópialo o mándale una captura a
-                quien te pasó la app.
+                Lo que hizo la app (sin datos personales). «Reportar un fallo» lo envía por ti.
               </p>
               <pre className={styles.log}>{logText}</pre>
               <button type="button" className={styles.more} onClick={copyLog}>

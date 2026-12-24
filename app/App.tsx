@@ -7,7 +7,10 @@ import "../base.css";
 import { GlobalContextProviders } from "../components/_globalContextProviders";
 import Page from "../pages/_index";
 import { JJStudioIntro } from "../components/JJStudio";
-import { crumb } from "./diagnostics";
+import { appLog, crumb, deviceInfo } from "./diagnostics";
+import { sendReport } from "./report";
+import { APP_VERSION } from "./version";
+import { fullReport } from "../helpers/reportText";
 
 /**
  * Si algo falla al dibujar la pantalla, React la deja vacía (en negro).
@@ -62,6 +65,28 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
             }}
           >
             Reintentar
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void sendReport(
+                {
+                  subject: `JJMusik ${APP_VERSION}: pantalla rota`,
+                  text: fullReport({
+                    what: "Apareció «Algo salió mal».",
+                    version: APP_VERSION,
+                    device: deviceInfo(),
+                    facts: [],
+                    crash: `${error.name}: ${error.message}\n${(error.stack ?? "").slice(0, 1500)}`,
+                    log: appLog().now.slice(-40),
+                  }),
+                },
+                "share",
+              ).catch(() => undefined)
+            }
+            style={{ display: "block", margin: "14px auto 0", padding: "10px 20px", border: "none", background: "none", color: "inherit", font: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}
+          >
+            Reportar este fallo
           </button>
         </div>
       </div>

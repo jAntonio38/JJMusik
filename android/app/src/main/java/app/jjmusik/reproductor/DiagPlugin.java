@@ -3,8 +3,6 @@ package app.jjmusik.reproductor;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.ApplicationExitInfo;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -37,7 +35,7 @@ import java.util.Locale;
  * - log(): la página va apuntando cada paso (tocar play, cargar la canción...) en un archivo.
  * - getReport(): al abrir la app, cuenta cómo terminó la vez anterior según Android
  *   (fallo nativo, falta de memoria...) y cuáles fueron los últimos pasos apuntados.
- * - alert(): muestra un mensaje con botón para copiarlo.
+ * - alert(): muestra un mensaje con botón para reportarlo (action: "report").
  */
 @CapacitorPlugin(
     name = "Diag",
@@ -153,16 +151,16 @@ public class DiagPlugin extends Plugin {
                 AlertDialog.Builder b = new AlertDialog.Builder(getActivity())
                     .setTitle(title)
                     .setMessage(message)
-                    .setPositiveButton("Copiar", (d, w) -> {
-                        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Diagnóstico de JJMusik", message));
+                    .setPositiveButton("Reportar", (d, w) -> {
+                        JSObject ret = new JSObject();
+                        ret.put("action", "report");
+                        call.resolve(ret);
                     })
                     .setNegativeButton("Cerrar", null);
                 if (offerBattery) b.setNeutralButton("Permitir segundo plano", (d, w) -> openBatteryExemption());
                 else if (offerSettings) b.setNeutralButton("Ajustes de JJMusik", (d, w) -> openAppSettings());
                 b.show();
             });
-        call.resolve();
     }
 
     // ---------- permiso para sonar en segundo plano (sin optimización de batería)
