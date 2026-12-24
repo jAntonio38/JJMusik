@@ -1,0 +1,5 @@
+yamnet.bin contiene los pesos de YAMNet, un clasificador de sonidos de Google
+(https://github.com/tensorflow/models/tree/master/research/audioset/yamnet),
+con licencia Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Se cambió su formato y se quitaron las clases que JJMusik no usa.
+yamnet.wasm es el motor propio de JJMusik (tools/yamnet).
