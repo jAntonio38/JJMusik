@@ -31,9 +31,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -206,10 +204,8 @@ public class WidgetTest {
         return h;
     }
 
-    private RemoteViews full(PlayerWidget.State s) {
-        Map<SizeF, RemoteViews> m = new LinkedHashMap<>();
-        for (int[] z : PlayerWidget.SIZES) m.put(new SizeF(z[1], z[2]), PlayerWidget.views(app, s, z[0]));
-        return new RemoteViews(m);
+    private RemoteViews full(PlayerWidget.State s, int w, int h) {
+        return PlayerWidget.views(app, s, PlayerWidget.pick(w, h));
     }
 
     /** El fallo del video: suena, pero las barras quietas; sobre todo al volver de otra app. */
@@ -218,7 +214,7 @@ public class WidgetTest {
         for (int[] size : new int[][] { { 360, 370 }, { 360, 170 }, { 165, 170 }, { 360, 74 } }) {
             ActivityController<Activity> c = Robolectric.buildActivity(Activity.class).setup();
             AppWidgetHostView h = host(c, size[0], size[1]);
-            h.updateAppWidget(full(state(true, false, true)));
+            h.updateAppWidget(full(state(true, false, true), size[0], size[1]));
             pass(100);
             int id = h.findViewById(R.id.ring) != null ? R.id.ring : R.id.bars1;
             String where = size[0] + "x" + size[1];
@@ -230,49 +226,69 @@ public class WidgetTest {
             pass(100);
             assertTrue(where + " siguen al volver", distinct(h.findViewById(id), 1500) > 12);
             // Llegan actualizaciones completas (cambia la canción) y parciales (cada segundo).
-            h.updateAppWidget(full(state(true, false, false)));
+            h.updateAppWidget(full(state(true, false, false), size[0], size[1]));
             for (int i = 0; i < 3; i++) {
-                h.updateAppWidget(PlayerWidget.tickViews(app, state(true, false, true)));
+                if (h.findViewById(R.id.progress) != null) h.updateAppWidget(PlayerWidget.tickView(app, state(true, false, true), PlayerWidget.pick(size[0], size[1])));
                 pass(300);
             }
             assertTrue(where + " y tras las actualizaciones", distinct(h.findViewById(id), 1500) > 12);
             // En pausa, quietas.
-            h.updateAppWidget(full(state(false, false, true)));
+            h.updateAppWidget(full(state(false, false, true), size[0], size[1]));
             pass(100);
             assertEquals(View.GONE, h.findViewById(id).getVisibility());
             c.pause().stop().destroy();
         }
     }
 
+    /** El recorrido real: Android funde el aviso con lo que tenía guardado y manda ESO al launcher. */
     @Test
-    public void tickMovesOnlyTheLine() {
+    public void lineMovesThroughTheSystem() {
         ActivityController<Activity> c = Robolectric.buildActivity(Activity.class).setup();
         AppWidgetHostView h = host(c, 360, 370);
         PlayerWidget.State s = state(true, false, true);
-        RemoteViews stored = full(s);
+        RemoteViews stored = full(s, 360, 370);
         h.updateAppWidget(stored);
         pass(50);
         View title = h.findViewById(R.id.title);
-        ProgressBar line = h.findViewById(R.id.progress);
-        int before = line.getProgress();
-        int last = before;
-        for (int sec = 1; sec <= 5; sec++) {
+        int last = ((ProgressBar) h.findViewById(R.id.progress)).getProgress();
+        for (int sec = 1; sec <= 3; sec++) {
             s.position += 1000;
             s.at = android.os.SystemClock.elapsedRealtime();
-            h.updateAppWidget(PlayerWidget.tickViews(app, s));
+            ReflectionHelpers.callInstanceMethod(stored, "mergeRemoteViews", ClassParameter.from(RemoteViews.class, PlayerWidget.tickView(app, s, PlayerWidget.pick(360, 370))));
+            h.updateAppWidget(stored);
             pass(20);
-            assertTrue("avanza cada segundo", line.getProgress() > last);
-            assertTrue("sin saltos", line.getProgress() - last < 40);
-            last = line.getProgress();
+            int now = ((ProgressBar) h.findViewById(R.id.progress)).getProgress();
+            assertTrue("avanza en el segundo " + sec + " (" + last + " → " + now + ")", now > last);
+            assertTrue("sin saltos", now - last < 40);
+            last = now;
         }
         assertTrue("es el mismo widget, no uno nuevo", title == h.findViewById(R.id.title));
         assertEquals(s.title, ((TextView) title).getText().toString());
-        // Lo que Android guarda (para cuando se reinicia el launcher) sigue completo.
-        ReflectionHelpers.callInstanceMethod(stored, "mergeRemoteViews", ClassParameter.from(RemoteViews.class, PlayerWidget.tickViews(app, s)));
+        // Si el launcher se reinicia, lo guardado sigue completo.
         AppWidgetHostView again = host(c, 360, 370);
         again.updateAppWidget(stored);
         pass(50);
         assertEquals(s.title, ((TextView) again.findViewById(R.id.title)).getText().toString());
+        assertEquals(last, ((ProgressBar) again.findViewById(R.id.progress)).getProgress());
+    }
+
+    @Test
+    public void picksTheLayoutFromWhatTheLauncherSays() {
+        android.os.Bundle o = new android.os.Bundle();
+        assertEquals("sin datos, 4×2", R.layout.widget_big, PlayerWidget.pick(app, o));
+        o.putInt("appWidgetMinWidth", 352);
+        o.putInt("appWidgetMaxWidth", 700);
+        o.putInt("appWidgetMinHeight", 150);
+        o.putInt("appWidgetMaxHeight", 370);
+        assertEquals(R.layout.widget_poster_l, PlayerWidget.pick(app, o));
+        ArrayList<SizeF> z = new ArrayList<>();
+        z.add(new SizeF(700, 150));
+        z.add(new SizeF(352, 175));
+        o.putParcelableArrayList("appWidgetSizes", z);
+        assertEquals(R.layout.widget_big, PlayerWidget.pick(app, o));
+        assertEquals(R.layout.widget_row, PlayerWidget.pick(352, 90));
+        assertEquals(R.layout.widget_square_l, PlayerWidget.pick(170, 175));
+        assertEquals(R.layout.widget_mini, PlayerWidget.pick(170, 80));
     }
 
     /** Con la app viva, los botones van directo (sin pasar por una pantalla que tu teléfono anima). */
@@ -284,7 +300,7 @@ public class WidgetTest {
                 s.alive = alive;
                 ActivityController<Activity> c = Robolectric.buildActivity(Activity.class).setup();
                 AppWidgetHostView h = host(c, 360, 170);
-                h.updateAppWidget(full(s));
+                h.updateAppWidget(full(s, 360, 170));
                 pass(50);
                 ShadowApplication sa = Shadow.extract(app);
                 sa.clearBroadcastIntents();

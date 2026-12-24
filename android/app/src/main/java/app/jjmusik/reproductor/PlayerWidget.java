@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
@@ -30,7 +31,8 @@ import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 import java.io.File;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -57,8 +59,8 @@ public class PlayerWidget extends AppWidgetProvider {
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        // Desde Android 12 el launcher elige solo la disposición que cabe.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) render(context);
+        // Cambió de tamaño: puede tocarle otra disposición.
+        render(context);
     }
 
     @Override
@@ -73,7 +75,7 @@ public class PlayerWidget extends AppWidgetProvider {
         super.onReceive(context, intent);
     }
 
-    /** Disposición, ancho y alto mínimos (dp): se usa la más grande que quepa, como hace Android. */
+    /** Disposición, ancho y alto mínimos (dp): se usa la más grande que quepa. */
     static final int[][] SIZES = {
         { R.layout.widget_mini, 100, 38 },
         { R.layout.widget_row, 240, 64 },
@@ -119,12 +121,14 @@ public class PlayerWidget extends AppWidgetProvider {
             if (ids.length == 0) return;
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             State s = State.load(context, WidgetPlugin.alive());
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
-                for (int[] z : SIZES) sizes.put(new SizeF(z[1], z[2]), views(context, s, z[0]));
-                manager.updateAppWidget(ids, new RemoteViews(sizes));
-            } else {
-                for (int id : ids) manager.updateAppWidget(id, views(context, s, pick(manager.getAppWidgetOptions(id))));
+            // Una disposición por widget, no un paquete con todas: Android no sabe aplicar los avisos de
+            // cada segundo dentro de un paquete, y la línea de progreso se quedaba congelada.
+            Map<Integer, RemoteViews> made = new HashMap<>();
+            for (int id : ids) {
+                int layout = pick(context, manager.getAppWidgetOptions(id));
+                RemoteViews v = made.get(layout);
+                if (v == null) made.put(layout, v = views(context, s, layout));
+                manager.updateAppWidget(id, v);
             }
         } catch (RuntimeException e) {
             // Un widget que no se pudo dibujar nunca debe parar la música.
@@ -132,9 +136,25 @@ public class PlayerWidget extends AppWidgetProvider {
         }
     }
 
-    private static int pick(Bundle o) {
-        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 60);
+    /** El tamaño que dice el launcher (el de la pantalla vertical, salvo que esté girada). */
+    static int pick(Context context, Bundle o) {
+        boolean wide = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            List<SizeF> sizes = o.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+            if (sizes != null && !sizes.isEmpty()) {
+                SizeF best = sizes.get(0);
+                for (SizeF z : sizes) if (wide ? z.getWidth() > best.getWidth() : z.getWidth() < best.getWidth()) best = z;
+                return pick(best.getWidth(), best.getHeight());
+            }
+        }
+        // Recién puesto, algunos launchers aún no dicen el tamaño: se supone el normal, 4×2.
+        int w = o.getInt(wide ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        int h = o.getInt(wide ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        return w <= 0 || h <= 0 ? R.layout.widget_big : pick(w, h);
+    }
+
+    /** La disposición más grande que cabe en ese tamaño (dp). */
+    static int pick(float w, float h) {
         int best = R.layout.widget_mini;
         int area = 0;
         for (int[] z : SIZES) {
@@ -148,8 +168,8 @@ public class PlayerWidget extends AppWidgetProvider {
 
     /**
      * Mueve solo el tiempo y la línea, un par de números: se manda cada segundo mientras suena y la
-     * pantalla está encendida. Va con las mismas disposiciones que el widget completo; si no, Android
-     * lo tomaría por un widget distinto y lo dejaría en blanco.
+     * pantalla está encendida. Va con la misma disposición que el widget completo; si no, Android lo
+     * tomaría por un widget distinto y lo dejaría en blanco.
      */
     static void tick(Context context) {
         try {
@@ -158,12 +178,8 @@ public class PlayerWidget extends AppWidgetProvider {
             State s = State.load(context, true);
             if (!s.playing || s.live || s.duration <= 0) return;
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                manager.partiallyUpdateAppWidget(ids, tickViews(context, s));
-                return;
-            }
             for (int id : ids) {
-                int layout = pick(manager.getAppWidgetOptions(id));
+                int layout = pick(context, manager.getAppWidgetOptions(id));
                 if (full(layout)) manager.partiallyUpdateAppWidget(id, tickView(context, s, layout));
             }
         } catch (RuntimeException e) {
@@ -171,15 +187,9 @@ public class PlayerWidget extends AppWidgetProvider {
         }
     }
 
-    static RemoteViews tickViews(Context context, State s) {
-        Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
-        for (int[] z : SIZES) sizes.put(new SizeF(z[1], z[2]), tickView(context, s, z[0]));
-        return new RemoteViews(sizes);
-    }
-
-    private static RemoteViews tickView(Context context, State s, int layout) {
+    static RemoteViews tickView(Context context, State s, int layout) {
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
-        if (full(layout)) v.setProgressBar(R.id.progress, STEPS, s.step(), false);
+        v.setProgressBar(R.id.progress, STEPS, s.step(), false);
         return v;
     }
 
