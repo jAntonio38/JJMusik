@@ -13,6 +13,10 @@ import { lyricsFromText, type Lyrics } from "./parseLrc";
 import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps } from "./vizSync";
+import { measureTrack } from "../app/soundIa";
+import { needsNativeDecode as heavyDecode } from "../app/nativeDecode";
+import { profileOf, readEnhance, recipeFor, saveEnhance, type EnhanceSettings, type Recipe } from "./enhance";
+import { EnhanceChain } from "./enhanceChain";
 import { mediaTrims, setTrims, stepOf, toFile, toView, trimOf, useTrims, viewLength, type Trim } from "./trims";
 import { crumb } from "../app/diagnostics";
 import { addListenPlay, addListenSeconds, clearHistory, renameInHistory, saveHistory } from "./listenHistory";
@@ -437,6 +441,8 @@ export function usePlayer() {
   /** Cuándo se pausó (tras una pausa larga en segundo plano hay que "despertar" el audio). */
   const pausedAtRef = useRef(0);
 
+  const chainRef = useRef<EnhanceChain | null>(null);
+
   // ---- Web Audio graph: element -> fade gain -> 5-band EQ -> analyser -> speakers
   // A second "tail" element joins the EQ input to carry the end of a song during a crossfade.
   const ensureGraph = useCallback(() => {
@@ -457,7 +463,6 @@ export function usePlayer() {
       const mainGain = ctx.createGain();
       const pre = ctx.createGain();
       source.connect(mainGain);
-      mainGain.connect(pre);
       const filters = EQ_BANDS.map((freq, i) => {
         const f = ctx.createBiquadFilter();
         f.type =
@@ -479,8 +484,13 @@ export function usePlayer() {
       // quedan pegados al máximo y se ve cada golpe.
       node.minDecibels = -90;
       node.maxDecibels = -12;
-      let last: AudioNode = pre;
-      filters.forEach((f) => {
+      // «Mejora inteligente»: entre la entrada y el ecualizador. Apagada, el sonido pasa tal cual.
+      const chain = new EnhanceChain(ctx, pre, filters[0]);
+      mainGain.connect(chain.level);
+      chain.level.connect(pre);
+      chain.tailLevel.connect(pre);
+      let last: AudioNode = filters[0];
+      filters.slice(1).forEach((f) => {
         last.connect(f);
         last = f;
       });
@@ -507,12 +517,13 @@ export function usePlayer() {
         const tailGain = ctx.createGain();
         tailGain.gain.value = 0;
         tailSource.connect(tailGain);
-        tailGain.connect(pre);
+        tailGain.connect(chain.tailLevel);
         tailRef.current = { el: tailEl, gain: tailGain, url: null, timer: 0 };
       } catch {
         // No crossfade on this browser; songs just change normally.
       }
       ctxRef.current = ctx;
+      chainRef.current = chain;
       filtersRef.current = filters;
       preGainRef.current = pre;
       mainGainRef.current = mainGain;
@@ -658,6 +669,7 @@ export function usePlayer() {
         return;
       }
       // A very short overlap of the same song, then the tail carries the ending alone.
+      chainRef.current?.handOver();
       const X = 0.08;
       const t0 = ctx.currentTime;
       tail.gain.gain.setValueAtTime(0, t0);
@@ -1966,6 +1978,62 @@ export function usePlayer() {
   const positionFile = useCallback(() => audio.currentTime, [audio]);
   mediaTrims.set(audio, () => trimOf(currentIdRef.current));
 
+  // ---- Mejora inteligente: cada canción con su propio ajuste
+  const [enhance, setEnhanceState] = useState<EnhanceSettings>(readEnhance);
+  const setEnhance = useCallback((patch: Partial<EnhanceSettings>) => {
+    setEnhanceState((prev) => {
+      const next = { ...prev, ...patch };
+      saveEnhance(next);
+      return next;
+    });
+  }, []);
+  /** Mientras se mantiene presionado «Oír original». */
+  const [comparing, setComparing] = useState(false);
+  /** undefined: escuchándola todavía. null: esta canción se deja como está. */
+  const [recipe, setRecipe] = useState<{ id: string; r: Recipe | null | undefined } | null>(null);
+  const appliedRef = useRef<string | null>(null);
+  const comparedRef = useRef(false);
+  useEffect(() => {
+    if (!enhance.on || !currentId || station) return;
+    let gone = false;
+    const track = tracksRef.current.find((t) => t.id === currentId);
+    if (!track) return;
+    setRecipe((r) => (r?.id === currentId && r.r ? r : { id: currentId, r: undefined }));
+    // Un respiro para que la canción empiece a sonar antes de ponerse a medir.
+    const timer = window.setTimeout(
+      () => {
+        measureTrack(track)
+          .then((p) => !gone && setRecipe({ id: currentId, r: p ? recipeFor(p, enhance.strength) : null }))
+          .catch(() => !gone && setRecipe({ id: currentId, r: null }))
+          .then(() => {
+            // La que sigue se mide ya: así empieza con su ajuste puesto desde el primer segundo.
+            const up = upNextRef.current.find((x) => x !== currentId);
+            const list = playOrderRef.current;
+            const after = up ? tracksRef.current.find((t) => t.id === up) : list[list.findIndex((t) => t.id === currentId) + 1];
+            if (!gone && after && !heavyDecode(after)) void measureTrack(after).catch(() => undefined);
+          });
+      },
+      profileOf(currentId) ? 0 : 600,
+    );
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+    };
+  }, [enhance.on, enhance.strength, currentId, station]);
+  useEffect(() => {
+    const chain = chainRef.current;
+    if (!chain) return;
+    const mine = recipe && recipe.id === currentId ? recipe.r : undefined;
+    const fresh = appliedRef.current !== currentId;
+    appliedRef.current = currentId;
+    if (!enhance.on || comparing) chain.set(null, 0.06);
+    // Sin medir todavía, o si no conviene tocarla, suena tal cual.
+    else if (!mine) chain.set(null, fresh ? 0.08 : 0.8);
+    // Al cambiar de canción el ajuste entra enseguida; si llega a media canción, poco a poco.
+    else chain.set(mine, fresh || chain.active || comparedRef.current ? 0.1 : 1.5);
+    comparedRef.current = comparing;
+  }, [enhance.on, comparing, recipe, currentId, analyser]);
+
   // ---- Recortes
   const trims = useTrims();
   const trim = currentId ? (trims[currentId] ?? null) : null;
@@ -2210,6 +2278,10 @@ export function usePlayer() {
     currentTime: toView(trim, currentTime),
     duration: viewLength(trim, duration),
     trim,
+    enhance,
+    setEnhance,
+    setComparing,
+    recipe: enhance.on && recipe?.id === currentId ? recipe.r : undefined,
     applyTrims,
     positionFile,
     seekFile,

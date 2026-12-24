@@ -824,6 +824,7 @@ export default function HomePage() {
                   ctx={player.audioCtx}
                   isPlaying={isPlaying}
                   eq={eq}
+                  enhance={!!player.recipe}
                   rate={rate}
                   volume={volume}
                   muted={muted}

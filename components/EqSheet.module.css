@@ -174,3 +174,24 @@
   cursor: pointer;
 }
 .reset:hover { color: var(--foreground); background: var(--muted); }
+
+/* Mejora inteligente */
+.smart { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.smartOn { background: color-mix(in srgb, var(--primary) 13%, transparent); }
+.smartHead { display: flex; align-items: center; gap: 12px; }
+.smartHead > svg { flex: none; color: var(--primary); }
+.smartHead > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.smartHead strong { font-size: 0.95rem; }
+.smartHead div span { font-size: 0.76rem; line-height: 1.35; color: var(--muted-foreground); }
+.did { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 1.7rem; }
+.did b { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 20%, transparent); font-size: 0.78rem; font-weight: 600; }
+.did span { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted-foreground); }
+.smartRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.levels { flex: 1 1 12rem; display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.levels button { flex: 1; min-height: 2.3rem; padding: 0 8px; border: none; border-radius: 999px; background: none; color: var(--foreground); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.levels button[aria-checked="true"] { background: var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 0.18); }
+.compare { flex: 1 1 11rem; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 2.7rem; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--foreground); font: inherit; font-size: 0.82rem; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.compare:disabled { opacity: 0.45; }
+.held { background: var(--foreground); color: var(--background); }
+.spin { animation: girar 0.9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }

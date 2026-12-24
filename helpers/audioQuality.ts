@@ -11,6 +11,8 @@ export interface QualityInput {
   /** Frecuencia a la que mezcla el sistema. */
   mixerRate?: number;
   eq: boolean;
+  /** Mejora inteligente encendida. */
+  enhance?: boolean;
   /** Velocidad distinta de 1×. */
   speed: boolean;
   /** Volumen de JJMusik (0 a 1). */
@@ -85,6 +87,8 @@ export function audioQuality(q: QualityInput): Quality | null {
     lose(q.sampleRate > q.mixerRate ? 4 : 2, `El sistema convierte de ${khz(q.sampleRate)} a ${khz(q.mixerRate)}`, "Es normal en Android; casi no se nota");
   if (q.speed) lose(8, "La velocidad no es 1×", "Vuelve a 1× en el menú «···»");
   if (q.eq) lose(4, "El ecualizador cambia el sonido", "Es a tu gusto; apágalo para oír el original");
+  // Aunque se oiga mejor, ya no es el sonido original: el medidor lo dice tal cual.
+  if (q.enhance) lose(3, "La Mejora inteligente ajusta el sonido", "Suele oírse mejor; apágala en «EQ» para oír el original");
   if (q.volume < 0.995) lose(q.volume < 0.4 ? 5 : 2, `El volumen de JJMusik está al ${Math.round(q.volume * 100)} %`, "Súbelo al 100 % y baja con los botones del teléfono");
   if (q.bluetooth) {
     if (!q.link) {

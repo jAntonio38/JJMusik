@@ -44,6 +44,7 @@ const SETTINGS = [
   "reproductor-lang",
   "jjmusik-orden",
   "jjmusik-eq-apagado",
+  "jjmusik-mejora",
 ];
 
 export const PENDING_KEY = "jjmusik-respaldo-pendiente";

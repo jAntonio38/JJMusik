@@ -1,8 +1,9 @@
 // Trabajador aparte: escuchar una canción entera lleva unos segundos y la pantalla no debe trabarse.
+import { measure, type SoundProfile } from "../helpers/enhance";
 import { createYamnet, findCuts, levels, plan, IA_RATE, type Cut, type SoundFrame } from "../helpers/introScan";
 
-type In = { wasm: ArrayBuffer; weights: ArrayBuffer } | { id: number; pcm: Float32Array } | { id: number; official: number } | { stop: number };
-export type Out = { id: number; progress: number } | { id: number; cuts: Cut[]; level: Float32Array; duration: number } | { id: number; error: string };
+type In = { wasm: ArrayBuffer; weights: ArrayBuffer } | { id: number; pcm: Float32Array } | { id: number; official: number } | { stop: number } | { id: number; channels: Float32Array[]; rate: number };
+export type Out = { id: number; progress: number } | { id: number; cuts: Cut[]; level: Float32Array; duration: number } | { id: number; profile: SoundProfile | null } | { id: number; error: string };
 
 const ctx = self as unknown as { postMessage(m: Out): void; onmessage: ((e: MessageEvent<In>) => void) | null };
 let engine: ReturnType<typeof createYamnet> | null = null;
@@ -22,6 +23,10 @@ ctx.onmessage = async ({ data }) => {
   }
   const { id } = data;
   try {
+    if ("channels" in data) {
+      ctx.postMessage({ id, profile: measure(data.channels, data.rate) });
+      return;
+    }
     if ("official" in data) {
       if (heard?.id === id) ctx.postMessage({ id, cuts: findCuts(heard.frames, heard.level, heard.duration, data.official), level: heard.level, duration: heard.duration });
       return;

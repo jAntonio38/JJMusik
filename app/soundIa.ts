@@ -3,6 +3,7 @@
 import SoundWorker from "./soundIa.worker?worker&inline";
 import type { Out } from "./soundIa.worker";
 import { IA_RATE, type Cut } from "../helpers/introScan";
+import { profileOf, rememberProfile, type SoundProfile } from "../helpers/enhance";
 import type { Track } from "../helpers/usePlayer";
 import { nativePlayableUrl, needsNativeDecode } from "./nativeDecode";
 import { crumb } from "./diagnostics";
@@ -16,7 +17,14 @@ export interface Scan {
 /** Más largo que esto suele ser un mix o un podcast, y ocuparía demasiada memoria. */
 export const MAX_SCAN = 15 * 60;
 
+/** Decodificada entera, ¿cuánta memoria pediría? Con archivos enormes Android cerraría la app. */
+const MAX_BYTES = 240e6;
+const tooBig = (t: Track) => t.meta.duration * (t.meta.sampleRate ?? 48_000) * Math.max(2, t.meta.channels ?? 2) * 4 > MAX_BYTES;
+
+let helper: Worker | null = null;
+const getHelper = () => (helper ??= new SoundWorker());
 let worker: Promise<Worker> | null = null;
+/** El trabajador con el modelo de IA ya cargado. */
 function getWorker(): Promise<Worker> {
   worker ??= (async () => {
     const get = async (f: string) => {
@@ -25,7 +33,7 @@ function getWorker(): Promise<Worker> {
       return r.arrayBuffer();
     };
     const [wasm, weights] = await Promise.all([get("yamnet.wasm"), get("yamnet.bin")]);
-    const w = new SoundWorker();
+    const w = getHelper();
     w.postMessage({ wasm, weights }, [wasm, weights]);
     return w;
   })();
@@ -58,6 +66,7 @@ let last = 0;
 /** Escucha la canción. `signal` la detiene; `onProgress` va de 0 a 1. */
 export async function scanTrack(track: Track, onProgress: (p: number) => void, signal: AbortSignal): Promise<Scan & { id: number }> {
   if (track.meta.duration > MAX_SCAN) throw new Error("Dura más de 15 minutos: parece un mix, no una canción");
+  if (tooBig(track)) throw new Error("El archivo es demasiado grande para revisarlo");
   const t0 = performance.now();
   const [w, buf] = await Promise.all([getWorker(), decodeAll(track, IA_RATE)]);
   signal.throwIfAborted();
@@ -78,6 +87,7 @@ export async function scanTrack(track: Track, onProgress: (p: number) => void, s
       if ("progress" in data) return onProgress(data.progress);
       end();
       if ("error" in data) return reject(new Error(data.error));
+      if (!("cuts" in data)) return;
       crumb(`IA: ${Math.round(data.duration)} s de canción en ${Math.round(performance.now() - decoded)} ms (abrirla, ${Math.round(decoded - t0)})`);
       resolve({ id, cuts: data.cuts, level: data.level, duration: data.duration });
     };
@@ -106,4 +116,38 @@ export async function judgeWith(id: number, official: number): Promise<Cut[] | n
     w.addEventListener("message", hear);
     w.postMessage({ id, official });
   });
+}
+
+// ---- Medir una canción para la «Mejora inteligente»
+const measuring = new Map<string, Promise<SoundProfile | null>>();
+/** null: no se puede o no conviene (archivo enorme, silencio…). Se mide una sola vez. */
+export function measureTrack(track: Track): Promise<SoundProfile | null> {
+  const known = profileOf(track.id);
+  if (known) return Promise.resolve(known);
+  const running = measuring.get(track.id);
+  if (running) return running;
+  if (tooBig(track) || !(track.meta.duration > 5)) return Promise.resolve(null);
+  const job = (async () => {
+    const t0 = performance.now();
+    const buf = await decodeAll(track, track.meta.duration > 420 ? 22_050 : 44_100);
+    const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c).slice());
+    const id = ++last;
+    const w = getHelper();
+    const profile = await new Promise<SoundProfile | null>((resolve, reject) => {
+      const hear = ({ data }: MessageEvent<Out>) => {
+        if (data.id !== id) return;
+        w.removeEventListener("message", hear);
+        if ("profile" in data) resolve(data.profile);
+        else reject(new Error("error" in data ? data.error : ""));
+      };
+      w.addEventListener("message", hear);
+      w.postMessage({ id, channels, rate: buf.sampleRate }, channels.map((c) => c.buffer));
+    });
+    if (profile) rememberProfile(track.id, profile);
+    crumb(`mejora: medida en ${Math.round(performance.now() - t0)} ms (${profile?.lufs ?? "sin datos"} LUFS)`);
+    return profile;
+  })();
+  measuring.set(track.id, job);
+  void job.catch(() => undefined).finally(() => measuring.delete(track.id));
+  return job;
 }

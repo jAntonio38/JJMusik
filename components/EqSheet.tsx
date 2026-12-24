@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Ear, Loader2, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { Knob } from "./Knob";
+import { describeRecipe, type EnhanceSettings, type Recipe, type Strength } from "../helpers/enhance";
 import type { Tone } from "../helpers/usePlayer";
 import styles from "./EqSheet.module.css";
 
@@ -35,6 +36,12 @@ interface EqPlayer {
   applyEq: (gains: number[]) => void;
   setEqBand: (index: number, gain: number) => void;
   setTone: (patch: Partial<Tone>) => void;
+  enhance: EnhanceSettings;
+  setEnhance: (patch: Partial<EnhanceSettings>) => void;
+  setComparing: (on: boolean) => void;
+  /** undefined: midiéndola. null: se deja como está. */
+  recipe: Recipe | null | undefined;
+  current: unknown;
 }
 
 interface Props {
@@ -80,6 +87,84 @@ function smoothPath(pts: { x: number; y: number }[]) {
   }
   return d;
 }
+
+const LEVELS: { id: Strength; label: string }[] = [
+  { id: "suave", label: "Suave" },
+  { id: "media", label: "Media" },
+  { id: "fuerte", label: "Fuerte" },
+];
+
+const Enhance = ({ player }: { player: EqPlayer }) => {
+  const { enhance, recipe, setComparing } = player;
+  const [held, setHeld] = useState(false);
+  const hold = (on: boolean) => {
+    setHeld(on);
+    setComparing(on);
+  };
+  // Si la hoja se cierra con el dedo puesto, no debe quedarse en «original».
+  useEffect(() => () => setComparing(false), [setComparing]);
+  const did = recipe ? describeRecipe(recipe) : [];
+  return (
+    <section className={`${styles.smart} ${enhance.on ? styles.smartOn : ""}`} aria-label="Mejora inteligente">
+      <div className={styles.smartHead}>
+        <Sparkles size={20} />
+        <div>
+          <strong>Mejora inteligente</strong>
+          <span>Escucha cada canción y ajusta volumen, graves y claridad a su medida</span>
+        </div>
+        <button type="button" role="switch" aria-checked={enhance.on} aria-label="Mejora inteligente" className={`${styles.switch} ${enhance.on ? styles.switchOn : ""}`} onClick={() => player.setEnhance({ on: !enhance.on })}>
+          <span className={styles.knobDot} />
+        </button>
+      </div>
+      {enhance.on && (
+        <>
+          <div className={styles.did} role="status">
+            {!player.current ? (
+              <span>Pon una canción para ajustarla</span>
+            ) : recipe === undefined ? (
+              <span>
+                <Loader2 size={14} className={styles.spin} /> Midiendo la canción…
+              </span>
+            ) : did.length ? (
+              did.map((d) => <b key={d}>{d}</b>)
+            ) : (
+              <span>{recipe ? "Esta canción ya está bien equilibrada" : "Esta canción se deja como está"}</span>
+            )}
+          </div>
+          <div className={styles.smartRow}>
+            <div className={styles.levels} role="radiogroup" aria-label="Fuerza de la mejora">
+              {LEVELS.map((l) => (
+                <button key={l.id} type="button" role="radio" aria-checked={enhance.strength === l.id} onClick={() => player.setEnhance({ strength: l.id })}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={`${styles.compare} ${held ? styles.held : ""}`}
+              disabled={!recipe}
+              aria-pressed={held}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                hold(true);
+              }}
+              onPointerUp={() => hold(false)}
+              onPointerCancel={() => hold(false)}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if ((e.key === " " || e.key === "Enter") && !e.repeat) hold(true);
+              }}
+              onKeyUp={() => held && hold(false)}
+              onBlur={() => held && hold(false)}
+            >
+              <Ear size={16} /> {held ? "Original" : "Mantén para comparar"}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};
 
 /** Ecualizador: hoja que sale de abajo con barras verticales, curva, predeterminados y tono. */
 export const EqSheet = ({ open, onOpenChange, player }: Props) => {
@@ -304,6 +389,8 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
             ? "Desliza cada barra hacia arriba o abajo. Doble toque para dejarla en 0."
             : "Apagado: suena sin cambios. Tus ajustes se guardan para cuando lo enciendas."}
         </SheetDescription>
+
+        <Enhance player={player} />
 
         <div className={`${styles.graphBox} ${enabled ? "" : styles.dim}`}>
           <div className={styles.values}>
