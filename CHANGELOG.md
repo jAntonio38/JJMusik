@@ -3,6 +3,11 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 33 · 24 dic 2026
+
+- Si el teléfono cierra JJMusik para ahorrar batería, el aviso ahora explica cómo evitarlo según la marca, y sale pocas veces. «Reportar» queda para los fallos de la app.
+- Los reportes son más cortos y dicen si la app tiene permiso para seguir en segundo plano.
+
 ## Versión 32 · 24 dic 2026
 
 - Reportar un fallo: toca el logo de JJMusik, escribe qué pasó, agrega una captura si quieres y envíalo por WhatsApp, por correo o por la app que prefieras. Lleva la versión, tu modelo de teléfono y los últimos pasos de la app; antes de enviar ves todo.

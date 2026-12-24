@@ -16,9 +16,11 @@ test("el completo lo lleva todo y el corto cabe en un mensaje con foto", () => {
   assert.ok(s.includes("paso número 79") && !s.includes("paso número 0\n"), "quedan los pasos más recientes");
   assert.ok(!fullReport({ ...base, log: undefined }).includes("Registro"));
 });
-test("del cierre queda la causa, no los consejos", () => {
-  const crash = `La última vez se cerró.\n\nQué dice Android:\n• 24/12 FALLO JAVA\n\njava.lang.RuntimeException: android.os.TransactionTooLargeException: data parcel size 1441964\n${"\tat algo\n".repeat(200)}\nÚltimos pasos:\n13:17 app abierta\n\nSi vuelve a cerrarse, abre la app y manda una captura de este mensaje.`;
+test("del cierre queda la causa y luego los últimos pasos, sin repetir", () => {
+  const crash = `• 24/12 FALLO JAVA\n\nError Java en main:\njava.lang.RuntimeException: android.os.TransactionTooLargeException: data parcel size 1441964\n${"\tat algo\n".repeat(200)}`;
   const s = shortReport({ ...base, crash });
-  assert.ok(s.length <= SHORT && s.includes("TransactionTooLargeException") && s.includes("app abierta"), s);
-  assert.ok(!fullReport({ ...base, crash }).includes("manda una captura"));
+  assert.ok(s.length <= SHORT && s.includes("TransactionTooLargeException") && s.includes("paso número 79") && !s.includes("at algo"), s);
+  const f = fullReport({ ...base, crash });
+  assert.equal(f.split("OnePlus X").length, 2);
+  assert.equal(f.split("paso número 79").length, 2);
 });

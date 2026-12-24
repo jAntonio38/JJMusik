@@ -20,11 +20,6 @@ export const scrub = (s: string) =>
     .replace(/https?:\/\/localhost\/_jjmusik_cancion\/[^\s"')]+/g, "(canción)")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g, "(correo)");
 
-/** Lo útil del cierre: sin los consejos ni la frase final. */
-const crashCore = (s: string) => {
-  const i = s.indexOf("Qué dice Android:");
-  return (i >= 0 ? s.slice(i) : s).replace(/\n*(?:Si vuelve a cerrarse|Toca «Reportar»)[\s\S]*$/, "").trim();
-};
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 export function fullReport(d: ReportData): string {
@@ -36,7 +31,7 @@ export function fullReport(d: ReportData): string {
     "",
     d.device,
     ...d.facts,
-    ...(d.crash ? ["", "— La app se cerró —", scrub(crashCore(d.crash))] : []),
+    ...(d.crash ? ["", "— La app se cerró —", scrub(d.crash)] : []),
     ...(d.log?.length ? ["", "— Registro —", ...d.log.map(scrub)] : []),
   ].join("\n");
 }
@@ -47,19 +42,20 @@ export function shortReport(d: ReportData): string {
   const head = [`Reporte de JJMusik ${d.version}`, cut(d.what.trim() || "(sin descripción)", 420), d.device, ...d.facts].join("\n");
   const rest = SHORT - head.length - 2;
   if (rest < 60) return cut(head, SHORT);
+  let body = "";
   if (d.crash) {
-    // La línea que de verdad dice qué falló, y no las del final.
-    const lines = scrub(crashCore(d.crash)).split("\n");
-    const main = [...lines.filter((l) => /FALLO|Exception|Error|SIN MEMORIA|ANR|CERRADA/.test(l)), ...lines.slice(-8)];
-    return `${head}\n\n${cut([...new Set(main)].join("\n"), rest)}`;
+    // La línea que de verdad dice qué falló, no toda la lista de llamadas.
+    const lines = scrub(d.crash).split("\n");
+    const main = lines.filter((l) => /FALLO|Exception|Error|SIN MEMORIA|ANR|USO EXCESIVO|señal/.test(l));
+    body = cut((main.length ? main : lines).join("\n"), Math.round(rest * 0.65));
   }
   const keep: string[] = [];
-  let size = 0;
+  let size = body.length + 2;
   for (const l of [...(d.log ?? [])].reverse()) {
     const s = scrub(l);
     if (size + s.length + 1 > rest) break;
     size += s.length + 1;
     keep.unshift(s);
   }
-  return keep.length ? `${head}\n\n${keep.join("\n")}` : head;
+  return [head, body, keep.join("\n")].filter(Boolean).join("\n\n").slice(0, SHORT);
 }

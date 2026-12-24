@@ -18,6 +18,14 @@ export interface Release {
 /** Historial de cambios completo, de la versión 1 a la actual: lo más nuevo arriba. */
 export const CHANGELOG: Release[] = [
   {
+    version: "33",
+    date: "24 dic 2026",
+    notes: [
+      "Si el teléfono cierra JJMusik para ahorrar batería, el aviso ahora explica cómo evitarlo según la marca, y sale pocas veces. «Reportar» queda para los fallos de la app.",
+      "Los reportes son más cortos y dicen si la app tiene permiso para seguir en segundo plano.",
+    ],
+  },
+  {
     version: "32",
     date: "24 dic 2026",
     notes: [

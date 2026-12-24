@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Copy, ImagePlus, Loader2, Mail, Share2, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
-import { appLog, deviceInfo } from "../app/diagnostics";
+import { appLog, backgroundFacts, deviceInfo } from "../app/diagnostics";
 import { onBackButton } from "../app/nativeShell";
 import { onReportRequest, REPORT_EMAIL, sendReport, shrinkImage } from "../app/report";
 import { APP_VERSION } from "../app/version";
@@ -20,6 +20,7 @@ export const ReportSheet = ({ player, design, theme }: { player: Player; design:
   const [withLog, setWithLog] = useState(true);
   const [seeAll, setSeeAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [allowed, setAllowed] = useState("");
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(
@@ -27,6 +28,7 @@ export const ReportSheet = ({ player, design, theme }: { player: Player; design:
       onReportRequest((r) => {
         setCrash(r.crash);
         setSeeAll(false);
+        void backgroundFacts().then(setAllowed);
         setOpen(true);
       }),
     [],
@@ -43,11 +45,12 @@ export const ReportSheet = ({ player, design, theme }: { player: Player; design:
       facts: [
         `Canciones: ${player.tracks.length} · Listas: ${player.playlists.length} · Recortadas: ${Object.keys(allTrims()).length}`,
         `Diseño: ${design} · Tema: ${theme} · Transición: ${player.crossfade} s · Mejora: ${player.enhance.on ? player.enhance.strength : "apagada"}`,
+        ...(allowed ? [allowed] : []),
       ],
       crash,
       log: withLog ? [...(log.before.length ? ["(la vez anterior)", ...log.before.slice(-25), "(esta vez)"] : []), ...log.now.slice(-60)] : undefined,
     };
-  }, [open, what, crash, withLog, player.tracks.length, player.playlists.length, player.crossfade, player.enhance, design, theme]);
+  }, [open, what, crash, allowed, withLog, player.tracks.length, player.playlists.length, player.crossfade, player.enhance, design, theme]);
   // Al cerrar se queda con lo último, para que la hoja se despida con calma.
   const last = useRef<ReportData | null>(null);
   if (data) last.current = data;

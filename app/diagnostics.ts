@@ -9,12 +9,13 @@
 //   nivel 2: además sin los controles nativos de la pantalla de bloqueo.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { toast } from "../helpers/toast";
+import { exitKind, keepAliveTip, mayTell, type ExitKind } from "../helpers/exitKind";
 import { requestReport } from "./report";
 
 interface DiagPlugin {
   log(o: { msg: string }): Promise<void>;
   getReport(): Promise<{ crashed: boolean; exits: string; javaError: string; crumbs: string; device: string }>;
-  alert(o: { title: string; message: string; offerBattery?: boolean }): Promise<{ action?: "report" }>;
+  alert(o: { title: string; message: string; offerBattery?: boolean; report?: boolean }): Promise<{ action?: "report" }>;
   battery(): Promise<{ unrestricted: boolean; notifications?: boolean; maker?: string }>;
   allowBackground(): Promise<void>;
   notifications(): Promise<{ granted: boolean }>;
@@ -164,71 +165,68 @@ async function checkLastRun() {
   device = r.device ?? "";
   if (!r.crashed) return;
 
-  const last = (a: string, b: string) => {
-    for (let i = lines.length - 1; i >= 0; i--) {
-      if (lines[i].includes(a)) return a;
-      if (lines[i].includes(b)) return b;
-    }
-    return "";
-  };
-  const inBackground = last("app en segundo plano", "app al frente") === "app en segundo plano";
-  // ¿Se cerró enseguida al salir? Eso es OnePlus cerrándola (Recientes o batería), no un fallo.
-  const secs = (hms?: string) => {
-    const m = hms?.match(/(\d\d):(\d\d):(\d\d)/);
-    return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : NaN;
-  };
-  const bgLine = [...lines].reverse().find((l) => l.includes("app en segundo plano"));
-  const gap = secs(r.exits) - secs(bgLine);
-  const quickKill = inBackground && gap >= 0 && gap <= 5;
-  const wasPlaying = last("sonando", "pausa") === "sonando";
-  const realCrash = r.exits.includes("FALLO") || !!r.javaError;
-
-  // Si no sonaba nada y no hubo fallo, el cierre es normal: Android (o OnePlus al quitarla
+  const k = exitKind({ exits: r.exits ?? "", javaError: r.javaError ?? "", steps: lines });
+  // Si no sonaba nada y no hubo fallo, el cierre es normal: Android (o el fabricante al quitarla
   // de «Recientes») cierra las apps en pausa para ahorrar batería. No hace falta avisar.
-  if (!wasPlaying && !realCrash) return;
+  if (!k.tell) return;
+  if (k.killed) return void tellKilled(k);
 
   const before = level;
   // Solo un fallo de verdad con la app delante, durante la reproducción, apaga partes.
-  if (realCrash && !inBackground && lines.some((l) => l.includes("play()")) && level < 2) {
+  if (k.crash && !k.inBackground && lines.some((l) => l.includes("play()")) && level < 2) {
     level += 1;
     localStorage.setItem(LEVEL_KEY, String(level));
     if (level === 1) disableWebAudio();
   }
 
+  // Solo lo que explica el fallo; los pasos y el modelo ya van aparte en el reporte.
+  const cause = [r.exits.trim(), r.javaError?.trim()].filter(Boolean).join("\n\n") || "(sin datos)";
   const message = [
-    inBackground && wasPlaying && quickKill
-      ? "El teléfono cerró JJMusik justo al salir de ella, mientras sonaba la música. En OnePlus pasa al deslizarla para quitarla de «Recientes», o si no tiene permiso para seguir en segundo plano.\n\nPara que la música siga:\n1. Toca «Permitir segundo plano» aquí abajo.\n2. En «Recientes», toca el menú de JJMusik › «Bloquear», y sal de la app con el botón de inicio, sin deslizarla."
-      : inBackground && wasPlaying
-        ? "Android cerró JJMusik mientras sonaba la música en segundo plano.\n\nEn OnePlus hacen falta dos cosas:\n1. Toca el botón de abajo y acepta que JJMusik funcione siempre en segundo plano.\n2. En Ajustes del teléfono › Apps › JJMusik › Uso de batería, activa «Permitir actividad en segundo plano» (y, si aparece, «Sin restricciones»).\n\nDeja también activadas las notificaciones de JJMusik: así Android sabe que estás escuchando música."
-        : "La última vez JJMusik se cerró sola.",
-    "",
-    "Qué dice Android:",
-    r.exits.trim() || "(sin datos)",
-    r.javaError ? `\n${r.javaError.trim()}` : "",
-    "",
-    "Últimos pasos:",
-    lines.slice(-12).join("\n") || "(sin pasos guardados)",
-    "",
-    r.device,
-    "",
-    level > before
-      ? `${LEVEL_TEXT[level]} Prueba otra vez a reproducir.`
-      : level > 0
-        ? LEVEL_TEXT[level]
-        : "",
-    "Toca «Reportar» para enviarlo y que se pueda arreglar.",
+    "La última vez JJMusik se cerró por un fallo. Toca «Reportar» para enviarlo y que se pueda arreglar.",
+    level > before ? `\n${LEVEL_TEXT[level]} Prueba otra vez a reproducir.` : level > 0 ? `\n${LEVEL_TEXT[level]}` : "",
+    `\nQué dice Android:\n${cause}`,
   ]
-    .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
+    .filter(Boolean)
     .join("\n");
 
   crumb(`informe mostrado (modo ${before} → ${level})`);
-  void Diag.alert({
-    title: inBackground && wasPlaying ? "La música se detuvo" : "JJMusik tuvo un problema",
-    message,
-    offerBattery: inBackground,
-  })
-    .then((a) => a?.action === "report" && requestReport({ crash: message }))
+  void Diag.alert({ title: "JJMusik tuvo un problema", message, report: true })
+    .then((a) => a?.action === "report" && requestReport({ crash: cause }))
     .catch(() => undefined);
+}
+
+const KILLED_KEY = "jjmusik-aviso-cierre";
+/** La cerró el teléfono con música sonando: cómo evitarlo, sin pedir un reporte. */
+async function tellKilled(k: ExitKind) {
+  crumb(`la cerró el teléfono${k.quick ? " al salir de la app" : ""}`);
+  const { yes, next } = mayTell(localStorage.getItem(KILLED_KEY), Date.now());
+  if (!yes) return;
+  localStorage.setItem(KILLED_KEY, next);
+  await Diag.alert({
+    title: "La música se detuvo",
+    message: [
+      k.quick
+        ? "Tu teléfono cerró JJMusik al salir de ella. No es un fallo: suele pasar al deslizarla para quitarla de «Recientes»."
+        : "Tu teléfono cerró JJMusik para ahorrar batería. No es un fallo de la app.",
+      "",
+      "Para que la música siga:",
+      "1. Sal con el botón o gesto de inicio, sin quitarla de «Recientes».",
+      `2. ${keepAliveTip(device)}`,
+      "3. Deja activadas las notificaciones de JJMusik.",
+    ].join("\n"),
+    offerBattery: true,
+  }).catch(() => undefined);
+}
+
+/** Permisos que necesita la música de fondo, para el reporte. */
+export async function backgroundFacts(): Promise<string> {
+  if (!native) return "";
+  try {
+    const b = await Diag.battery();
+    return `Segundo plano: ${b.unrestricted ? "permitido" : "restringido"} · Notificaciones: ${b.notifications === false ? "no" : "sí"}`;
+  } catch {
+    return "";
+  }
 }
 
 // La primera vez que suena música, pide permiso para seguir sonando con la app cerrada

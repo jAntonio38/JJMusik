@@ -35,7 +35,7 @@ import java.util.Locale;
  * - log(): la página va apuntando cada paso (tocar play, cargar la canción...) en un archivo.
  * - getReport(): al abrir la app, cuenta cómo terminó la vez anterior según Android
  *   (fallo nativo, falta de memoria...) y cuáles fueron los últimos pasos apuntados.
- * - alert(): muestra un mensaje con botón para reportarlo (action: "report").
+ * - alert(): muestra un mensaje; con report, lleva un botón para reportarlo (action: "report").
  */
 @CapacitorPlugin(
     name = "Diag",
@@ -146,16 +146,19 @@ public class DiagPlugin extends Plugin {
         final boolean offerBattery = wantsBackground && !isUnrestricted();
         // Ya sin restricciones y aun así la cerró: en OnePlus falta «Permitir actividad en segundo plano».
         final boolean offerSettings = wantsBackground && !offerBattery;
+        final boolean report = call.getBoolean("report", false);
         final JSObject answer = new JSObject();
         getActivity()
             .runOnUiThread(() -> {
                 AlertDialog.Builder b = new AlertDialog.Builder(getActivity())
                     .setTitle(title)
                     .setMessage(message)
-                    .setPositiveButton("Reportar", (d, w) -> answer.put("action", "report"))
-                    .setNegativeButton("Cerrar", null)
                     // Se responde una sola vez, se cierre como se cierre.
                     .setOnDismissListener((d) -> call.resolve(answer));
+                if (report) {
+                    b.setPositiveButton("Reportar", (d, w) -> answer.put("action", "report"));
+                    b.setNegativeButton("Cerrar", null);
+                } else b.setPositiveButton("Entendido", null);
                 if (offerBattery) b.setNeutralButton("Permitir segundo plano", (d, w) -> openBatteryExemption());
                 else if (offerSettings) b.setNeutralButton("Ajustes de JJMusik", (d, w) -> openAppSettings());
                 b.show();
