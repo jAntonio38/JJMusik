@@ -41,6 +41,7 @@ import { StarRating } from "../components/StarRating";
 import { AmbientStage, ambientVars, type AmbientTab } from "../components/AmbientStage";
 import { VinylStage } from "../components/VinylStage";
 import { AboutSheet } from "../components/AboutSheet";
+import { onShowUpdate } from "../app/updates";
 import { CoverHdSheet } from "../components/CoverHd";
 import { TagSheets } from "../components/TagSheets";
 import { TrimSheets } from "../components/TrimSheets";
@@ -190,6 +191,7 @@ export default function HomePage() {
   });
   const closeRadio = useCallback(() => setRadioOpen(false), []);
   const [aboutOpen, setAboutOpen] = useState(false);
+  useEffect(() => onShowUpdate(() => setAboutOpen(true)), []);
   const [eqOpen, setEqOpen] = useState(false);
   const profile = useProfile();
   const [editName, setEditName] = useState(false);

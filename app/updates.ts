@@ -1,7 +1,9 @@
 // Busca si hay una versión nueva de JJMusik en GitHub (el repositorio es público,
 // así que no hace falta iniciar sesión). Al abrir la app se mira como mucho cada 6 horas.
 import { APP_VERSION } from "./version";
-import { openExternal } from "./diagnostics";
+import { useSyncExternalStore } from "react";
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import { crumb, openExternal } from "./diagnostics";
 import { toast } from "../helpers/toast";
 
 const API = "https://api.github.com/repos/jAntonio38/JJMusik/releases/latest";
@@ -44,21 +46,130 @@ export async function checkForUpdate(): Promise<UpdateResult> {
   }
 }
 
-export const downloadUpdate = () => void openExternal(APK_URL);
+// ---- Actualizar sin salir de la app
+interface UpdatePlugin {
+  state(): Promise<{ ready: number; allowed: boolean }>;
+  download(): Promise<{ ready: number }>;
+  cancel(): Promise<void>;
+  /** opened: false si falta que el usuario permita instalar. */
+  install(o: { ask: boolean }): Promise<{ opened: boolean }>;
+  addListener(event: "progress", f: (p: { got: number; total: number }) => void): Promise<PluginListenerHandle>;
+}
+const Update = registerPlugin<UpdatePlugin>("Update");
+export const native = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("Update");
+
+export type UpdateStep =
+  | { step: "idle" }
+  | { step: "downloading"; got: number; total: number }
+  /** Descargada y comprobada. `blocked`: Android aún no permite que JJMusik la instale. */
+  | { step: "ready"; version: number; blocked?: boolean }
+  | { step: "failed"; why: string };
+let now: UpdateStep = { step: "idle" };
+const watchers = new Set<() => void>();
+const set = (s: UpdateStep) => {
+  now = s;
+  for (const f of watchers) f();
+};
+export const useUpdateStep = () =>
+  useSyncExternalStore(
+    (f) => {
+      watchers.add(f);
+      return () => watchers.delete(f);
+    },
+    () => now,
+    () => now,
+  );
+
+/** Baja la versión nueva dentro de la app y abre el instalador. En el navegador, abre la descarga. */
+export async function downloadUpdate(): Promise<void> {
+  if (!native()) return void openExternal(APK_URL);
+  if (now.step === "downloading") return;
+  if (now.step === "ready") return installUpdate();
+  set({ step: "downloading", got: 0, total: 0 });
+  let ear: PluginListenerHandle | undefined;
+  try {
+    ear = await Update.addListener("progress", (p) => now.step === "downloading" && set({ step: "downloading", ...p }));
+    const { ready } = await Update.download();
+    if (!ready) throw new Error("No se pudo comprobar la descarga");
+    crumb(`actualización ${ready} descargada`);
+    set({ step: "ready", version: ready });
+    // Si está mirando otra app, se instala cuando vuelva: Android no deja abrir pantallas de fondo.
+    if (document.visibilityState === "visible") await installUpdate();
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    crumb(`actualización: ${why}`);
+    set(why === "cancelada" ? { step: "idle" } : { step: "failed", why });
+  } finally {
+    void ear?.remove();
+  }
+}
+export const cancelUpdate = () => void Update.cancel();
+
+export async function installUpdate(): Promise<void> {
+  if (now.step !== "ready") return;
+  const { version } = now;
+  try {
+    const { opened } = await Update.install({ ask: true });
+    set({ step: "ready", version, blocked: !opened });
+  } catch (e) {
+    set({ step: "failed", why: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+/** Salida de emergencia si lo de dentro falla. */
+export const downloadInBrowser = () => void openExternal(APK_URL);
+
+/** ¿Quedó una versión descargada sin instalar? (Android puede cerrar la app al dar el permiso). */
+async function pendingUpdate(): Promise<number> {
+  if (!native() || now.step !== "idle") return 0;
+  try {
+    const { ready } = await Update.state();
+    if (ready && now.step === "idle") set({ step: "ready", version: ready });
+    return ready;
+  } catch {
+    return 0;
+  }
+}
+
+let openAbout: () => void = () => undefined;
+/** Quién abre la ventana de la app, donde se ve el avance. */
+export const onShowUpdate = (f: () => void) => {
+  openAbout = f;
+};
+const begin = () => {
+  if (native()) openAbout();
+  void downloadUpdate();
+};
 
 /** Aviso con botón «Descargar». */
 export function announceUpdate(latest: number) {
   toast.info(`Hay una versión nueva (${latest})`, {
     id: "jjmusik-actualizacion",
-    description: "Descárgala e instálala encima: tu música y tus ajustes se quedan.",
+    description: "Se instala encima: tu música y tus ajustes se quedan.",
     duration: 15_000,
-    action: { label: "Descargar", onClick: downloadUpdate },
+    action: { label: native() ? "Actualizar" : "Descargar", onClick: begin },
   });
 }
 
 /** Al abrir la app: mira en silencio (sin avisos de error si no hay internet). */
 export function autoCheckForUpdate() {
   if (!APP_VERSION) return;
+  void pendingUpdate().then((ready) => {
+    if (!ready) return lookNow();
+    window.setTimeout(
+      () =>
+        toast.info(`La versión ${ready} está lista para instalar`, {
+          id: "jjmusik-actualizacion",
+          description: "Ya se descargó. Solo falta tocar «Instalar».",
+          duration: 15_000,
+          action: { label: "Instalar", onClick: begin },
+        }),
+      2500,
+    );
+  });
+}
+
+function lookNow() {
   let last: { at?: number; latest?: number } = {};
   try {
     last = JSON.parse(localStorage.getItem(KEY) ?? "{}");

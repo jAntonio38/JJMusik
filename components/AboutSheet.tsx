@@ -3,7 +3,7 @@ import { Check, ChevronDown, Copy, Download, FileText, FlaskConical, History, Li
 import { appLog } from "../app/diagnostics";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { APP_BUILT, APP_COMMIT, APP_VERSION, CHANGELOG } from "../app/version";
-import { checkForUpdate, downloadUpdate } from "../app/updates";
+import { cancelUpdate, checkForUpdate, downloadInBrowser, downloadUpdate, installUpdate, native, useUpdateStep } from "../app/updates";
 import { JJStudioCard } from "./JJStudio";
 import styles from "./AboutSheet.module.css";
 
@@ -32,6 +32,8 @@ const HELP = [
   "Para que la música siga con la pantalla apagada, permite las notificaciones y la actividad en segundo plano de JJMusik.",
   "Si la app se cierra sola, al abrirla verás un informe: mándale una captura a quien te pasó la app.",
 ];
+
+const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",");
 
 /** Ventana «Acerca de»: se abre al tocar el logo de JJMusik. */
 export const AboutSheet = ({ open, onOpenChange }: Props) => {
@@ -63,6 +65,7 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
   const [upd, setUpd] = useState<
     { s: "idle" } | { s: "busy" } | { s: "new"; v: number } | { s: "ok" } | { s: "error" }
   >({ s: "idle" });
+  const step = useUpdateStep();
   const check = () => {
     setUpd({ s: "busy" });
     void checkForUpdate().then((r) =>
@@ -114,15 +117,63 @@ export const AboutSheet = ({ open, onOpenChange }: Props) => {
         </SheetDescription>
         )}
 
-        <div className={`${styles.update} ${upd.s === "new" ? styles.updateNew : ""}`} aria-live="polite">
-          {upd.s === "new" ? (
+        <div className={`${styles.update} ${upd.s === "new" || step.step !== "idle" ? styles.updateNew : ""}`} aria-live="polite">
+          {step.step === "downloading" ? (
+            <>
+              <div className={styles.updText}>
+                <strong>Descargando la versión nueva…</strong>
+                <span>
+                  {step.total > 0 ? `${mb(step.got)} de ${mb(step.total)} MB` : step.got > 0 ? `${mb(step.got)} MB` : "Conectando…"}
+                </span>
+                <i
+                  className={styles.updBar}
+                  role="progressbar"
+                  aria-label="Descarga"
+                  aria-valuenow={step.total > 0 ? Math.round((step.got / step.total) * 100) : 0}
+                  style={{ "--p": step.total > 0 ? step.got / step.total : 0 } as React.CSSProperties}
+                />
+              </div>
+              <button type="button" className={styles.updBtn} onClick={cancelUpdate}>
+                <X size={16} /> Cancelar
+              </button>
+            </>
+          ) : step.step === "ready" ? (
+            <>
+              <div className={styles.updText}>
+                <strong>Versión {step.version} lista para instalar</strong>
+                <span>
+                  {step.blocked
+                    ? "Android pide permiso una sola vez: toca «Instalar», activa JJMusik en esa pantalla y regresa."
+                    : "Comprobada: es JJMusik y lleva la misma firma. Toca «Actualizar» cuando Android pregunte."}
+                </span>
+              </div>
+              <button type="button" className={styles.updBtn} onClick={() => void installUpdate()}>
+                <Download size={16} /> Instalar
+              </button>
+            </>
+          ) : step.step === "failed" ? (
+            <>
+              <div className={styles.updText}>
+                <strong>No se pudo actualizar</strong>
+                <span>{step.why}. Puedes reintentar o bajarla con el navegador.</span>
+              </div>
+              <div className={styles.updTwo}>
+                <button type="button" className={styles.updBtn} onClick={() => void downloadUpdate()}>
+                  <RefreshCw size={16} /> Reintentar
+                </button>
+                <button type="button" className={styles.updAlt} onClick={downloadInBrowser}>
+                  Navegador
+                </button>
+              </div>
+            </>
+          ) : upd.s === "new" ? (
             <>
               <div className={styles.updText}>
                 <strong>Hay una versión nueva ({upd.v})</strong>
-                <span>Descárgala e instálala encima: tu música y tus ajustes se quedan.</span>
+                <span>Se instala encima: tu música y tus ajustes se quedan.</span>
               </div>
-              <button type="button" className={styles.updBtn} onClick={downloadUpdate}>
-                <Download size={16} /> Descargar
+              <button type="button" className={styles.updBtn} onClick={() => void downloadUpdate()}>
+                <Download size={16} /> {native() ? "Actualizar" : "Descargar"}
               </button>
             </>
           ) : (
