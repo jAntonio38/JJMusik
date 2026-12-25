@@ -32,6 +32,8 @@ import { Visualizer, type VisualizerMode } from "../components/Visualizer";
 import { VisualizerPanel, VIZ_MODES } from "../components/VisualizerPanel";
 import { LyricsPanel } from "../components/LyricsPanel";
 import { SignalPath } from "../components/SignalPath";
+import { SoundLab } from "../components/SoundLab";
+import { PureCard } from "../components/PureCard";
 import { QueueSheet } from "../components/QueueSheet";
 import { InfoPanel } from "../components/InfoPanel";
 import { StatsPanel } from "../components/StatsPanel";
@@ -46,6 +48,7 @@ import { CoverHdSheet } from "../components/CoverHd";
 import { TagSheets } from "../components/TagSheets";
 import { TrimSheets } from "../components/TrimSheets";
 import { ReportSheet } from "../components/ReportSheet";
+import { WhatsNew } from "../components/WhatsNew";
 import { BackupSheet } from "../components/BackupSheet";
 import { AlarmSheet } from "../components/AlarmSheet";
 import { setWidgetFavorite, widgetFavorite, widgetReady } from "../app/widget";
@@ -833,6 +836,13 @@ export default function HomePage() {
                   rate={rate}
                   volume={volume}
                   muted={muted}
+                  pure={player.pure}
+                  extra={
+                    <>
+                      <PureCard playing={isPlaying && !player.station} />
+                      <SoundLab player={player} />
+                    </>
+                  }
                 />
               )}
               {sideTab === "info" && (
@@ -851,6 +861,7 @@ export default function HomePage() {
       <CoverHdSheet player={player} />
       <TagSheets player={player} />
       <TrimSheets player={player} />
+      <WhatsNew />
       <ReportSheet player={player} design={design} theme={theme} />
       <AlarmSheet player={player} open={alarmOpen} onOpenChange={setAlarmOpen} />
       <BackupSheet player={player} open={backupOpen} onOpenChange={setBackupOpen} />

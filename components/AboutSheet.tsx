@@ -14,6 +14,8 @@ interface Props {
 }
 
 const HELP = [
+  "En la pestaña «Salida» está «Análisis de audio»: medidor, espectro y mapa de la canción. El mapa dice hasta qué agudos llega tu archivo.",
+  "El modo bit-perfect (pestaña «Salida») es para DAC USB con Android 14 o más nuevo. Por Bluetooth o en la bocina no es posible, y mientras está encendido se apagan el ecualizador y los efectos.",
   "En «EQ», pestaña «Efectos», están el sonido envolvente (3D y 8D) y el tempo y tono. Funcionan con tu música, no con la radio. El botón «Original» lo deja como estaba.",
   "Si una canción empieza con gente hablando o ruidos, mantenla presionada y elige «Quitar lo que sobra». Para revisar varias, usa «Quitar intros» en el menú (☰).",
   "La IA reconoce bien voces, ruidos y silencios. Si la intro también es música, toca «Comparar con la canción original» o marca el corte tú.",

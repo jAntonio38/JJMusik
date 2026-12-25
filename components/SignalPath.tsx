@@ -20,6 +20,7 @@ import {
 } from "../app/audioOut";
 import { decodedInfo } from "../app/nativeDecode";
 import { audioQuality, type Quality } from "../helpers/audioQuality";
+import { usePureNow } from "../app/pureDeck";
 import { QualityGauge } from "./QualityGauge";
 import styles from "./SignalPath.module.css";
 
@@ -49,6 +50,10 @@ interface Props {
   rate: number;
   volume: number;
   muted: boolean;
+  /** Modo bit-perfect encendido. */
+  pure?: boolean;
+  /** Se pinta bajo el velocímetro (análisis, bit-perfect…). */
+  extra?: ReactNode;
 }
 
 const BT = /bluetooth|airpods|buds|\bbt\b|hands-?free|headset|beats|jabra|bose|wh-|wf-/i;
@@ -92,7 +97,7 @@ export const SignalPath = (props: Props) => {
   return <WebSignalPath {...props} />;
 };
 
-const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, fx, rate, volume, muted }: Props) => {
+const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, fx, rate, volume, muted, extra }: Props) => {
   const [, setTick] = useState(0);
   const [devices, setDevices] = useState<{ id: string; label: string }[]>([]);
 
@@ -297,6 +302,7 @@ const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, fx, rate, volume, m
       summary={summary}
       nodes={nodes}
       isPlaying={isPlaying}
+      extra={extra}
       note="El navegador no ve lo que hace el sistema operativo ni el códec Bluetooth. Lo marcado como «estimado» se deduce por el nombre del dispositivo y su latencia."
     />
   );
@@ -339,6 +345,7 @@ const PathView = ({
   isPlaying,
   note,
   footer,
+  extra,
 }: {
   quality: Quality | null;
   hasTrack: boolean;
@@ -347,11 +354,13 @@ const PathView = ({
   isPlaying: boolean;
   note: string;
   footer?: ReactNode;
+  extra?: ReactNode;
 }) => {
   return (
     <div className={styles.wrap}>
       <QualityCard quality={quality} hasTrack={hasTrack} chain={summary.text} />
       {footer}
+      {extra}
       <h4 className={styles.head}>
         <span className={`${styles.live} ${isPlaying ? styles.liveOn : ""}`} /> El camino del sonido
       </h4>
@@ -413,6 +422,8 @@ const NativeSignalPath = ({
   rate,
   volume,
   muted,
+  pure = false,
+  extra,
   nat,
   refresh,
 }: Props & { nat: NativeAudioInfo | null; refresh: () => void }) => {
@@ -421,10 +432,13 @@ const NativeSignalPath = ({
   const fileRate = meta?.sampleRate;
   const hiRes = lossless && ((meta?.sampleRate ?? 0) > 48000 || (meta?.bitDepth ?? 0) > 16);
   const channels = meta?.channels;
-  const eqActive = eq.some((g) => g !== 0);
-  const rateActive = Math.abs(rate - 1) > 0.001;
-  const appVolLow = !muted && volume < 0.995;
-  const mixerRate = nat?.mixerRate || ctx?.sampleRate || 0;
+  const direct = usePureNow();
+  // Con el modo bit-perfect nada de esto actúa, aunque esté configurado.
+  const eqActive = !pure && eq.some((g) => g !== 0);
+  const rateActive = !pure && Math.abs(rate - 1) > 0.001;
+  const appVolLow = !pure && !muted && volume < 0.995;
+  const perfect = pure && !!direct?.perfect;
+  const mixerRate = perfect ? direct.rate : nat?.mixerRate || ctx?.sampleRate || 0;
   const converted = !!fileRate && !!mixerRate && Math.abs(fileRate - mixerRate) > 1;
   const dev = nat?.device;
   const bt = dev?.type === "bluetooth" || dev?.type === "ble" || !!nat?.routeIsBluetooth;
@@ -486,13 +500,14 @@ const NativeSignalPath = ({
   const procLines: string[] = [];
   const procTags: Tag[] = [];
   if (enhance) procLines.push("Mejora inteligente activa");
-  if (fx) procLines.push("Efecto de tono o 3D activo");
+  const fxActive = fx && !pure;
+  if (fxActive) procLines.push("Efecto de tono o 3D activo");
   if (eqActive) procLines.push("Ecualizador activo");
   if (rateActive) procLines.push(`Velocidad ${rate}×`);
   if (muted) procLines.push("Silenciado");
   else if (appVolLow) procLines.push(`Volumen de JJMusik al ${Math.round(volume * 100)}%`);
-  if (!ctx) procLines.push("Ruta directa, sin ecualizador");
-  if (eqActive || rateActive || enhance || fx) procTags.push({ text: "Señal modificada a propósito", tone: "info" });
+  if (!ctx) procLines.push(pure ? "Modo bit-perfect: sin ecualizador ni efectos" : "Ruta directa, sin ecualizador");
+  if (eqActive || rateActive || enhance || fxActive) procTags.push({ text: "Señal modificada a propósito", tone: "info" });
   if (appVolLow) procTags.push({ text: "Consejo: JJMusik al 100% y baja con los botones del teléfono", tone: "warn" });
   if (!procTags.length) procTags.push({ text: "Señal intacta", tone: "ok" });
   nodes.push({
@@ -523,7 +538,11 @@ const NativeSignalPath = ({
     mixTags.push({ text: "Sin conversión de frecuencia", tone: "ok" });
   }
   if (channels && channels > 2) mixTags.push({ text: `Mezcla de ${channelsLabel(channels)} a estéreo`, tone: "warn" });
-  nodes.push({ key: "mixer", icon: <Waves size={18} />, title: "Mezclador de Android", lines: mixLines, tags: mixTags });
+  if (perfect) {
+    mixLines.splice(0, mixLines.length, `${khz(direct.rate)} · ${direct.bits} bits, directo al DAC`);
+    mixTags.splice(0, mixTags.length, { text: "Android no mezcla ni cambia nada", tone: "ok" });
+  }
+  nodes.push({ key: "mixer", icon: <Waves size={18} />, title: perfect ? "Android: paso directo" : "Mezclador de Android", lines: mixLines, tags: mixTags });
 
   // 5. Salida
   const outKind = dev?.type ?? (bt ? "bluetooth" : "speaker");
@@ -596,9 +615,9 @@ const NativeSignalPath = ({
         mixerRate: mixerRate || undefined,
         eq: eqActive,
         enhance,
-        fx,
+        fx: fxActive,
         speed: rateActive,
-        volume: muted ? 1 : volume,
+        volume: muted || pure ? 1 : volume,
         bluetooth: bt,
         link: codec,
       })
@@ -610,6 +629,7 @@ const NativeSignalPath = ({
       summary={summary}
       nodes={nodes}
       isPlaying={isPlaying}
+      extra={extra}
       footer={footer}
       note="Datos de Android en tiempo real: frecuencia del mezclador, salida activa y, con permiso, el códec Bluetooth."
     />

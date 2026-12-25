@@ -45,6 +45,7 @@ interface EqPlayer {
   current: unknown;
   rate: number;
   setRate: (r: number) => void;
+  pure: boolean;
   fx: FxSettings;
   setFx: (patch: Partial<FxSettings>) => void;
 }
@@ -488,6 +489,8 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
             </button>
           ))}
         </div>
+
+        {player.pure && <p className={styles.pure}>El modo bit-perfect está encendido, así que nada de esto cambia el sonido. Apágalo en la pestaña «Salida» para usarlo.</p>}
 
         {tab === "fx" ? (
           <Effects player={player} />

@@ -6,6 +6,7 @@ import { IA_RATE, type Cut } from "../helpers/introScan";
 import { profileOf, rememberProfile, type SoundProfile } from "../helpers/enhance";
 import type { Track } from "../helpers/usePlayer";
 import { nativePlayableUrl, needsNativeDecode } from "./nativeDecode";
+import type { SongMap } from "../helpers/songMap";
 import { crumb } from "./diagnostics";
 
 export interface Scan {
@@ -162,25 +163,45 @@ export async function measureTrack(track: Track, signal: AbortSignal): Promise<S
   // Mientras hacía fila pudo haberse medido.
   return profileOf(track.id) ?? inTurn(signal, async () => profileOf(track.id) ?? measureNow(track));
 }
-async function measureNow(track: Track): Promise<SoundProfile | null> {
-  const t0 = performance.now();
+/** Decodifica la canción y se la da al trabajador. */
+async function ask<K extends "profile" | "map">(track: Track, want: K) {
   const buf = await decode(track, track.meta.duration > 420 ? 22_050 : 44_100);
   const channels = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c).slice());
   const id = ++last;
   const w = getHelper();
-  const profile = await new Promise<SoundProfile | null>((resolve, reject) => {
+  return new Promise<Extract<Out, Record<K, unknown>>[K]>((resolve, reject) => {
     waiting.add(reject);
     const hear = ({ data }: MessageEvent<Out>) => {
       if (data.id !== id) return;
       waiting.delete(reject);
       w.removeEventListener("message", hear);
-      if ("profile" in data) resolve(data.profile);
+      if (want in data) resolve((data as Extract<Out, Record<K, unknown>>)[want] as Extract<Out, Record<K, unknown>>[K]);
       else reject(new Error("error" in data ? data.error : ""));
     };
     w.addEventListener("message", hear);
-    w.postMessage({ id, channels, rate: buf.sampleRate }, channels.map((c) => c.buffer));
+    w.postMessage({ id, channels, rate: buf.sampleRate, map: want === "map" }, channels.map((c) => c.buffer));
   });
+}
+async function measureNow(track: Track): Promise<SoundProfile | null> {
+  const t0 = performance.now();
+  const profile = await ask(track, "profile");
   if (profile) rememberProfile(track.id, profile);
   crumb(`mejora: medida en ${Math.round(performance.now() - t0)} ms (${profile?.lufs ?? "sin datos"} LUFS)`);
   return profile;
+}
+
+// ---- Mapa de la canción (pestaña Salida)
+const maps = new Map<string, SongMap>();
+export const mapOf = (id: string) => maps.get(id) ?? null;
+export async function mapTrack(track: Track, signal: AbortSignal): Promise<SongMap> {
+  const known = maps.get(track.id);
+  if (known) return known;
+  if (tooBig(track)) throw new Error("El archivo es demasiado grande para dibujarlo");
+  return inTurn(signal, async () => {
+    const m = await ask(track, "map");
+    maps.set(track.id, m);
+    // Con las últimas basta: cada mapa se rehace en un par de segundos.
+    if (maps.size > 8) maps.delete(maps.keys().next().value!);
+    return m;
+  });
 }

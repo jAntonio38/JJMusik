@@ -14,6 +14,7 @@ import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps, fxDelays } from "./vizSync";
 import { PitchFx, readFx, saveFx, SpaceFx, type FxSettings } from "./soundFx";
+import { createDeck, isPure, knowDepth, type PureDeck } from "../app/pureDeck";
 import { measureTrack } from "../app/soundIa";
 import { needsNativeDecode as heavyDecode } from "../app/nativeDecode";
 import { profileOf, readEnhance, recipeFor, saveEnhance, type EnhanceSettings, type Recipe } from "./enhance";
@@ -231,7 +232,11 @@ const makeTrack = (file: File, raw: TrackMeta, given?: string, src?: string): Tr
 const rawMeta = (t: Track, meta = t.meta): TrackMeta => (t.original ? { ...meta, ...t.original } : meta);
 
 /** Dirección para reproducir una canción: la de su carpeta o una temporal del archivo. */
-const playUrl = (track: Track) => track.src ?? URL.createObjectURL(track.file);
+const playUrl = (track: Track) => {
+  const url = track.src ?? URL.createObjectURL(track.file);
+  knowDepth(url, track.meta.bitDepth);
+  return url;
+};
 
 /** Baraja (Fisher-Yates); `first`, si se da, queda al principio. */
 function makeShuffleOrder(ids: string[], first?: string | null): string[] {
@@ -244,7 +249,7 @@ function makeShuffleOrder(ids: string[], first?: string | null): string[] {
 }
 
 export function usePlayer() {
-  const [audio] = useState(() => new Audio());
+  const [audio] = useState(createDeck);
   const initial = useRef(loadSettings()).current;
 
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -441,6 +446,8 @@ export function usePlayer() {
   const playReqRef = useRef<{ t: number; via: string } | null>(null);
   /** Cuándo se pausó (tras una pausa larga en segundo plano hay que "despertar" el audio). */
   const pausedAtRef = useRef(0);
+  /** Último segundo que se pasó a la pantalla con la app oculta. */
+  const hiddenAtRef = useRef(0);
 
   const chainRef = useRef<EnhanceChain | null>(null);
   const fxRef = useRef<{ pitch: PitchFx; space: SpaceFx } | null>(null);
@@ -448,6 +455,8 @@ export function usePlayer() {
   // ---- Web Audio graph: element -> fade gain -> 5-band EQ -> analyser -> speakers
   // A second "tail" element joins the EQ input to carry the end of a song during a crossfade.
   const ensureGraph = useCallback(() => {
+    // En modo bit-perfect nada debe tocar el sonido: ni ecualizador ni analizador.
+    if (isPure) return;
     if (ctxRef.current) {
       if (ctxRef.current.state === "suspended") void ctxRef.current.resume();
       return;
@@ -906,7 +915,12 @@ export function usePlayer() {
       const id = currentIdRef.current;
       if (id && !audio.paused && watchCuts(id)) return;
       const now = audio.currentTime;
-      setCurrentTime(now);
+      // Con la pantalla apagada nadie mira el reloj: redibujar la app cuatro veces por segundo solo
+      // gasta batería. Cada pocos segundos basta para guardar por dónde va; al volver se pone al día.
+      if (!document.hidden || Math.abs(now - hiddenAtRef.current) >= 5) {
+        hiddenAtRef.current = now;
+        setCurrentTime(now);
+      }
       if (!id || audio.paused) return;
 
       // Count real listening time (seeks are ignored).
@@ -1228,6 +1242,7 @@ export function usePlayer() {
     (st: Station, list?: Station[]) => {
       if (list) radioListRef.current = list;
       audio.pause();
+      if (isPure) (audio as unknown as PureDeck).rest();
       stopTail();
       radio.src = st.url;
       stationRef.current = st;
@@ -2023,7 +2038,7 @@ export function usePlayer() {
   const [measured, setMeasured] = useState<string | null>(null);
   /** undefined: midiéndola todavía. null: esta canción se deja como está. */
   const recipe = useMemo((): Recipe | null | undefined => {
-    if (!enhance.on || !currentId) return undefined;
+    if (!enhance.on || !currentId || isPure) return undefined;
     // Si ya se había medido, el ajuste está listo desde el primer instante.
     const p = profileOf(currentId);
     return p ? recipeFor(p, enhance.strength) : measured === currentId ? null : undefined;
@@ -2031,7 +2046,7 @@ export function usePlayer() {
   const appliedRef = useRef<string | null>(null);
   const comparedRef = useRef(false);
   useEffect(() => {
-    if (!enhance.on || !currentId || station) return;
+    if (!enhance.on || !currentId || station || isPure) return;
     const ctrl = new AbortController();
     const track = tracksRef.current.find((t) => t.id === currentId);
     if (!track) return;
@@ -2136,6 +2151,7 @@ export function usePlayer() {
   useEffect(() => {
     const wake = () => {
       if (document.visibilityState !== "visible") return;
+      setCurrentTime(audio.currentTime);
       const ctx = ctxRef.current;
       if (ctx && ctx.state !== "running") {
         const t = performance.now();
@@ -2316,6 +2332,7 @@ export function usePlayer() {
     currentTime: toView(trim, currentTime),
     duration: viewLength(trim, duration),
     trim,
+    pure: isPure,
     fx,
     setFx,
     enhance,

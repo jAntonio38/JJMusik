@@ -220,3 +220,4 @@
 .tabs button::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); transform: scaleX(0); transition: transform 0.22s ease; }
 .tabs button[aria-selected="true"]::after { transform: scaleX(1); }
 .tabs i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.pure { flex: none; margin: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 0.84rem; line-height: 1.45; }

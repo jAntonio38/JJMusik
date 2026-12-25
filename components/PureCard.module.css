@@ -1,0 +1,24 @@
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: rgb(255 255 255 / 0.1); }
+.on { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 60%, transparent); }
+.head { display: flex; align-items: center; gap: 12px; }
+.head > svg { flex: none; color: var(--primary); }
+.head > div { flex: 1; min-width: 0; }
+.head strong { display: block; font-size: 1rem; }
+.head small { font-size: 0.78rem; line-height: 1.35; color: var(--muted-foreground); }
+.switch { flex: none; position: relative; display: grid; place-items: center; width: 52px; height: 30px; padding: 0; border: none; border-radius: 999px; background: rgb(255 255 255 / 0.25); color: inherit; cursor: pointer; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 160ms ease; }
+.switchOn { background: var(--signal-gradient); }
+.switchOn span { transform: translateX(22px); }
+.line, .note, .state { margin: 0; font-size: 0.84rem; line-height: 1.45; }
+.note { font-size: 0.78rem; color: var(--muted-foreground); }
+.state { display: flex; flex-direction: column; gap: 3px; }
+.good, .mid { display: inline-flex; align-items: center; gap: 8px; }
+.good::before, .mid::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--success); }
+.mid::before { background: var(--warning); }
+.ask { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / 0.25); }
+.ask p { margin: 0; font-size: 0.84rem; line-height: 1.5; }
+.ask div { display: flex; gap: 8px; }
+.ask button { flex: 1; min-height: 2.7rem; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.ask .go { border: none; background: var(--signal-gradient); color: var(--on-signal); }
+.spin { animation: girar 0.9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }

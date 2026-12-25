@@ -963,8 +963,25 @@ export const Visualizer = ({
       ctx.globalAlpha = 1;
     };
 
+    // Solo se dibuja lo que se ve: ni fuera de la pantalla ni detrás de una ventana abierta.
+    let seen = true;
+    const covered = canvas.closest("[role=dialog]") ? () => false : () => document.body.hasAttribute("data-scroll-locked");
+    const io = new IntersectionObserver(([e]) => {
+      const was = seen;
+      seen = e.isIntersecting;
+      if (seen && !was && !raf) {
+        lastTime = performance.now();
+        raf = requestAnimationFrame(draw);
+      }
+    });
+    io.observe(canvas);
+
     const draw = (now: number) => {
+      raf = 0;
+      if (!seen) return;
       raf = requestAnimationFrame(draw);
+      // En pantallas de 120 Hz bastan 60 cuadros; en pausa la figura apenas se mueve, y tapada menos.
+      if (now - lastTime < (covered() ? 95 : playing ? 13 : 30)) return;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const t = now / 1000;
@@ -1125,6 +1142,7 @@ export const Visualizer = ({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
     };
   }, [analyser, playing, mode, colors, coverUrl, themeKey]);
 

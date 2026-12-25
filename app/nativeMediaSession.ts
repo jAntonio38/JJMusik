@@ -13,6 +13,7 @@ import {
   type MediaSessionAction as NativeAction,
 } from "@capgo/capacitor-media-session";
 import { crumb, nativeMediaAllowed } from "./diagnostics";
+import { deckHooks, quietMedia } from "./pureDeck";
 import { mediaTrims, toView, viewLength } from "../helpers/trims";
 import { installWidget, widgetPlaying, widgetPosition, widgetSong } from "./widget";
 
@@ -201,8 +202,9 @@ function followMediaElements(session: {
   };
 
   const play = HTMLMediaElement.prototype.play;
+  deckHooks.watch = watch;
   HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-    watch(this);
+    if (!quietMedia.has(this)) watch(this);
     return play.call(this);
   };
 }
