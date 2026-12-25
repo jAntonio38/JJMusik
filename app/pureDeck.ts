@@ -45,8 +45,17 @@ const wanted = () => {
 };
 /** Se decide al abrir la app: cambiarlo a media canción obligaría a tener dos motores a la vez. */
 export const isPure = pureAvailable() && wanted();
+// El motor nativo vive fuera de la página: si la página se recarga, él seguiría tocando sin nadie
+// que lo controle. Cada página nueva empieza por callarlo.
+if (pureAvailable()) void Pure.stop().catch(() => undefined);
+
+let deck: HTMLAudioElement | null = null;
 export function setPure(on: boolean) {
   localStorage.setItem(KEY, on ? "1" : "0");
+  // Se detiene antes de cambiar de motor, y la notificación con él.
+  deck?.pause();
+  if ("mediaSession" in navigator && navigator.mediaSession.playbackState === "playing") navigator.mediaSession.playbackState = "paused";
+  void Pure.stop().catch(() => undefined);
   // Un momento para que se guarde por dónde iba la canción.
   window.setTimeout(() => window.location.reload(), 250);
 }
@@ -363,4 +372,4 @@ export class PureDeck extends EventTarget {
   }
 }
 
-export const createDeck = () => (isPure ? (new PureDeck() as unknown as HTMLAudioElement) : new Audio());
+export const createDeck = () => (deck = isPure ? (new PureDeck() as unknown as HTMLAudioElement) : new Audio());

@@ -15,7 +15,7 @@ export function unseenNotes(all: Notes[], mine: string, seen: string | null, fre
   const before = Number(seen);
   // Volver a una versión anterior no es una novedad.
   if (before > now) return [];
-  // Las de prueba (32.97) enseñan ya las notas de la versión que preparan (33).
+  // Las de prueba (32.98) enseñan ya las notas de la versión que preparan (33).
   const list = all.filter((r) => Number(r.version) <= Math.ceil(now) && Number(r.version) > (before > 0 ? before : Math.ceil(now) - 1));
   return list.slice(0, 3);
 }
