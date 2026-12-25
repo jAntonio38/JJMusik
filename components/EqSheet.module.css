@@ -195,3 +195,28 @@
 .held { background: var(--foreground); color: var(--background); }
 .spin { animation: girar 0.9s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
+
+/* Efectos: envolvente, tempo y tono */
+.label > svg { vertical-align: -2px; }
+.spaces { display: flex; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.spaces button { flex: 1; min-height: 2.6rem; border: none; border-radius: 999px; background: none; color: var(--foreground); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.spaces button[aria-checked="true"] { background: var(--signal-gradient); color: var(--on-signal); }
+.fxNote { margin: 0; font-size: 0.78rem; color: var(--muted-foreground); }
+.back { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding: 3px 10px; border: none; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--foreground); font: inherit; font-size: 0.76rem; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.stepper { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.stepText { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 10px; }
+.stepText strong { font-size: 0.95rem; }
+.stepText small { grid-row: 2; font-size: 0.76rem; line-height: 1.35; color: var(--muted-foreground); }
+.stepText output { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepRow { display: flex; align-items: center; gap: 10px; }
+.stepRow button { flex: none; display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border: none; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 9%, transparent); color: var(--foreground); cursor: pointer; }
+.stepRow button:disabled { opacity: 0.35; }
+.stepRow input { flex: 1; min-width: 0; height: 2.4rem; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.stepRow input::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, transparent calc(var(--a) * 100%), var(--primary) calc(var(--a) * 100%) calc(var(--b) * 100%), transparent calc(var(--b) * 100%)), color-mix(in srgb, var(--foreground) 16%, transparent); }
+.stepRow input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 3px solid var(--primary); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
+.tabs { flex: none; display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs button { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 2.8rem; border: none; background: none; color: var(--muted-foreground); font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--foreground); }
+.tabs button::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); transform: scaleX(0); transition: transform 0.22s ease; }
+.tabs button[aria-selected="true"]::after { transform: scaleX(1); }
+.tabs i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }

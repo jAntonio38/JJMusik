@@ -12,7 +12,8 @@ import { fetchLyrics } from "./fetchLyrics";
 import { lyricsFromText, type Lyrics } from "./parseLrc";
 import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
-import { bassTaps } from "./vizSync";
+import { bassTaps, fxDelays } from "./vizSync";
+import { PitchFx, readFx, saveFx, SpaceFx, type FxSettings } from "./soundFx";
 import { measureTrack } from "../app/soundIa";
 import { needsNativeDecode as heavyDecode } from "../app/nativeDecode";
 import { profileOf, readEnhance, recipeFor, saveEnhance, type EnhanceSettings, type Recipe } from "./enhance";
@@ -442,6 +443,7 @@ export function usePlayer() {
   const pausedAtRef = useRef(0);
 
   const chainRef = useRef<EnhanceChain | null>(null);
+  const fxRef = useRef<{ pitch: PitchFx; space: SpaceFx } | null>(null);
 
   // ---- Web Audio graph: element -> fade gain -> 5-band EQ -> analyser -> speakers
   // A second "tail" element joins the EQ input to carry the end of a song during a crossfade.
@@ -485,7 +487,10 @@ export function usePlayer() {
       node.minDecibels = -90;
       node.maxDecibels = -12;
       // «Mejora inteligente»: entre la entrada y el ecualizador. Apagada, el sonido pasa tal cual.
-      const chain = new EnhanceChain(ctx, pre, filters[0]);
+      // Antes, el cambio de tono; y al final, el sonido envolvente.
+      const tuned = ctx.createGain();
+      const pitchFx = new PitchFx(ctx, pre, tuned);
+      const chain = new EnhanceChain(ctx, tuned, filters[0]);
       mainGain.connect(chain.level);
       chain.level.connect(pre);
       chain.tailLevel.connect(pre);
@@ -494,8 +499,13 @@ export function usePlayer() {
         last.connect(f);
         last = f;
       });
+      const spaced = ctx.createGain();
+      const spaceFx = new SpaceFx(ctx, last, spaced);
+      last = spaced;
       last.connect(node);
       node.connect(ctx.destination);
+      fxDelays.set(node, () => pitchFx.delay);
+      fxRef.current = { pitch: pitchFx, space: spaceFx };
       // Oído solo para el bombo y el bajo: filtro de 150 Hz y un analizador sin suavizado.
       try {
         const low = ctx.createBiquadFilter();
@@ -1978,6 +1988,26 @@ export function usePlayer() {
   const positionFile = useCallback(() => audio.currentTime, [audio]);
   mediaTrims.set(audio, () => trimOf(currentIdRef.current));
 
+  // ---- Efectos: tono y sonido envolvente
+  const [fx, setFxState] = useState<FxSettings>(readFx);
+  const setFx = useCallback((patch: Partial<FxSettings>) => {
+    setFxState((prev) => {
+      const next = { ...prev, ...patch };
+      saveFx(next);
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    fxRef.current?.space.set(fx.space);
+  }, [fx.space, analyser]);
+  useEffect(() => {
+    fxRef.current?.pitch.set(fx.pitch).catch((e: unknown) => {
+      crumb(`tono: ${String(e).slice(0, 120)}`);
+      toast.error("Este teléfono no puede cambiar el tono");
+      setFx({ pitch: 0 });
+    });
+  }, [fx.pitch, analyser, setFx]);
+
   // ---- Mejora inteligente: cada canción con su propio ajuste
   const [enhance, setEnhanceState] = useState<EnhanceSettings>(readEnhance);
   const setEnhance = useCallback((patch: Partial<EnhanceSettings>) => {
@@ -2286,6 +2316,8 @@ export function usePlayer() {
     currentTime: toView(trim, currentTime),
     duration: viewLength(trim, duration),
     trim,
+    fx,
+    setFx,
     enhance,
     setEnhance,
     setComparing,

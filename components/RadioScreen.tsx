@@ -64,12 +64,12 @@ const CHIPS = ["regional", "pop", "rock", "reggaeton", "cumbia", "romantica", "e
 const fmt = (n: number) => n.toLocaleString("es-MX");
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const Logo = ({ station, big }: { station: Station; big?: boolean }) => {
+const Logo = ({ station, big, onAir }: { station: Station; big?: boolean; onAir?: boolean }) => {
   const [bad, setBad] = useState(false);
   useEffect(() => setBad(false), [station.favicon]);
   return (
     <span className={`${styles.logo} ${big ? styles.logoBig : ""}`} aria-hidden="true">
-      <RadioTower size={big ? 24 : 18} />
+      <RadioTower size={big ? 24 : 18} onAir={onAir} />
       {station.favicon && !bad && <img src={station.favicon} alt="" loading="lazy" onError={() => setBad(true)} />}
     </span>
   );
@@ -384,7 +384,7 @@ const RadioScreen = ({ player, onClose, onOpenAlarm }: Props) => {
           className={styles.rowMain}
           onClick={() => (on ? player.toggleRadio() : tune(s, { title, list, zone: false }))}
         >
-          <Logo station={s} />
+          <Logo station={s} onAir={on && live} />
           <span className={styles.rowText}>
             <strong>{s.name}</strong>
             <small>
@@ -416,7 +416,7 @@ const RadioScreen = ({ player, onClose, onOpenAlarm }: Props) => {
 
   const nowCard = tuned && (
     <div className={styles.now}>
-      <Logo station={tuned} big />
+      <Logo station={tuned} big onAir={live} />
       <div className={styles.nowText}>
         <small className={live ? styles.liveTag : styles.idleTag}>
           {live ? "En vivo" : loading ? "Sintonizando…" : isOn ? "En pausa" : "Toca ▶ para escuchar"}

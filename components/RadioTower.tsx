@@ -1,5 +1,5 @@
-// Torre de radio con su luz roja en la punta. La luz parpadea como las de verdad y, con la radio
-// sonando (`onAir`), salen ondas a los lados. Lo que se mueve va en capas aparte: así lo anima el
+// Torre de radio. Con la radio sonando (`onAir`) se enciende la luz roja de la punta, que parpadea
+// como las de verdad, y salen ondas a los lados. Apagada, la luz se ve como un foco sin prender. Lo que se mueve va en capas aparte: así lo anima el
 // chip gráfico y no gasta batería. El tamaño va en `style` porque los botones fijan el de sus iconos.
 import styles from "./RadioTower.module.css";
 

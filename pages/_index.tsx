@@ -829,6 +829,7 @@ export default function HomePage() {
                   isPlaying={isPlaying}
                   eq={eq}
                   enhance={!!player.recipe}
+                  fx={player.fx.pitch !== 0 || player.fx.space !== "off"}
                   rate={rate}
                   volume={volume}
                   muted={muted}

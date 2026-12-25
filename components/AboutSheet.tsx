@@ -14,6 +14,7 @@ interface Props {
 }
 
 const HELP = [
+  "En «EQ», pestaña «Efectos», están el sonido envolvente (3D y 8D) y el tempo y tono. Funcionan con tu música, no con la radio. El botón «Original» lo deja como estaba.",
   "Si una canción empieza con gente hablando o ruidos, mantenla presionada y elige «Quitar lo que sobra». Para revisar varias, usa «Quitar intros» en el menú (☰).",
   "La IA reconoce bien voces, ruidos y silencios. Si la intro también es música, toca «Comparar con la canción original» o marca el corte tú.",
   "La «Mejora inteligente» está en el botón «EQ». Mantén presionado «Mantén para comparar» y oirás el original.",

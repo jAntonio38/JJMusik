@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Ear, Loader2, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ChevronDown, Ear, Headphones, Minus, Plus, Loader2, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./Sheet";
 import { Knob } from "./Knob";
 import { describeRecipe, type EnhanceSettings, type Recipe, type Strength } from "../helpers/enhance";
+import { cleanTempo, PITCH_MAX, TEMPO_MAX, TEMPO_MIN, type FxSettings, type Space } from "../helpers/soundFx";
 import type { Tone } from "../helpers/usePlayer";
 import styles from "./EqSheet.module.css";
 
@@ -42,6 +43,10 @@ interface EqPlayer {
   /** undefined: midiéndola. null: se deja como está. */
   recipe: Recipe | null | undefined;
   current: unknown;
+  rate: number;
+  setRate: (r: number) => void;
+  fx: FxSettings;
+  setFx: (patch: Partial<FxSettings>) => void;
 }
 
 interface Props {
@@ -166,11 +171,99 @@ const Enhance = ({ player }: { player: EqPlayer }) => {
   );
 };
 
+const Stepper = ({ label, hint, value, text, min, max, step, middle, onChange }: { label: string; hint: string; value: number; text: string; min: number; max: number; step: number; middle: number; onChange: (v: number) => void }) => (
+  <div className={styles.stepper}>
+    <div className={styles.stepText}>
+      <strong>{label}</strong>
+      <small>{hint}</small>
+      <output>{text}</output>
+    </div>
+    <div className={styles.stepRow}>
+      <button type="button" aria-label={`Bajar ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - step)}>
+        <Minus size={18} />
+      </button>
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={text}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ "--a": (Math.min(value, middle) - min) / (max - min), "--b": (Math.max(value, middle) - min) / (max - min) } as React.CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <button type="button" aria-label={`Subir ${label.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + step)}>
+        <Plus size={18} />
+      </button>
+    </div>
+  </div>
+);
+
+const SPACES: { id: Space; label: string; hint: string }[] = [
+  { id: "off", label: "Normal", hint: "La música como fue grabada." },
+  { id: "3d", label: "3D", hint: "La música suena a tu alrededor. Usa audífonos." },
+  { id: "8d", label: "8D", hint: "El sonido gira a tu alrededor. Usa audífonos." },
+];
+
+const Effects = ({ player }: { player: EqPlayer }) => {
+  const { fx, rate } = player;
+  // Mientras se arrastra se ve el número al momento; el tono se aplica medio respiro después.
+  const [pitch, setPitch] = useState(fx.pitch);
+  useEffect(() => setPitch(fx.pitch), [fx.pitch]);
+  const { setFx } = player;
+  useEffect(() => {
+    if (pitch === fx.pitch) return;
+    const t = window.setTimeout(() => setFx({ pitch }), 120);
+    return () => window.clearTimeout(t);
+  }, [pitch, fx.pitch, setFx]);
+  const pct = Math.round(rate * 100);
+  return (
+    <>
+      <div className={styles.section}>
+        <span className={styles.label}>
+          <Headphones size={15} /> Sonido envolvente
+        </span>
+        <div className={styles.spaces} role="radiogroup" aria-label="Sonido envolvente">
+          {SPACES.map((s) => (
+            <button key={s.id} type="button" role="radio" aria-checked={fx.space === s.id} onClick={() => setFx({ space: s.id })}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <SheetDescription className={styles.fxNote}>{SPACES.find((s) => s.id === fx.space)?.hint}</SheetDescription>
+      </div>
+      <div className={styles.section}>
+        <span className={styles.label}>
+          Tempo y tono
+          {(pitch !== 0 || rate !== 1) && (
+            <button
+              type="button"
+              className={styles.back}
+              onClick={() => {
+                setPitch(0);
+                setFx({ pitch: 0 });
+                player.setRate(1);
+              }}
+            >
+              <RotateCcw size={13} /> Original
+            </button>
+          )}
+        </span>
+        <Stepper label="Tempo" hint="Más lenta o más rápida, con la misma voz" value={rate} text={pct === 100 ? "Normal" : `${pct} %`} min={TEMPO_MIN} max={TEMPO_MAX} step={0.05} middle={1} onChange={(v) => player.setRate(cleanTempo(v))} />
+        <Stepper label="Tono" hint="Más grave o más aguda, a la misma velocidad" value={pitch} text={pitch === 0 ? "Normal" : `${pitch > 0 ? "+" : "−"}${Math.abs(pitch)}`} min={-PITCH_MAX} max={PITCH_MAX} step={1} middle={0} onChange={(v) => setPitch(Math.max(-PITCH_MAX, Math.min(PITCH_MAX, v)))} />
+      </div>
+    </>
+  );
+};
+
 /** Ecualizador: hoja que sale de abajo con barras verticales, curva, predeterminados y tono. */
 export const EqSheet = ({ open, onOpenChange, player }: Props) => {
   const { eq, tone, eqBands } = player;
   const [off, setOff] = useState<Saved | null>(() => readOff());
   const [toneOpen, setToneOpen] = useState(false);
+  const [tab, setTab] = useState<"eq" | "fx">("eq");
+  const fxOn = player.fx.pitch !== 0 || player.fx.space !== "off" || player.rate !== 1;
   const enabled = !off;
 
   const turnOn = (restore = true) => {
@@ -369,22 +462,37 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
 
         <div className={styles.head}>
           <SlidersHorizontal size={20} className={styles.headIcon} />
-          <SheetTitle className={styles.title}>Ecualizador</SheetTitle>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            aria-label="Ecualizador activado"
-            className={`${styles.switch} ${enabled ? styles.switchOn : ""}`}
-            onClick={() => (enabled ? turnOff() : turnOn())}
-          >
-            <span className={styles.knobDot} />
-          </button>
-          <SheetClose className={styles.close} aria-label="Cerrar ecualizador">
+          <SheetTitle className={styles.title}>{tab === "fx" ? "Efectos" : "Ecualizador"}</SheetTitle>
+          {tab === "eq" && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={enabled}
+              aria-label="Ecualizador activado"
+              className={`${styles.switch} ${enabled ? styles.switchOn : ""}`}
+              onClick={() => (enabled ? turnOff() : turnOn())}
+            >
+              <span className={styles.knobDot} />
+            </button>
+          )}
+          <SheetClose className={styles.close} aria-label="Cerrar">
             <X size={18} />
           </SheetClose>
         </div>
 
+        <div className={styles.tabs} role="tablist" aria-label="Sonido">
+          {([["eq", "Ecualizador"], ["fx", "Efectos"]] as const).map(([id, name]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              {name}
+              {id === "fx" && fxOn && <i aria-label="activos" />}
+            </button>
+          ))}
+        </div>
+
+        {tab === "fx" ? (
+          <Effects player={player} />
+        ) : (
+          <>
         <Enhance player={player} />
 
         <SheetDescription className={styles.desc}>
@@ -479,7 +587,7 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
 
         <div className={styles.section}>
           <button type="button" className={styles.toneHead} aria-expanded={toneOpen} onClick={() => setToneOpen((o) => !o)}>
-            <span>Tono</span>
+            <span>Graves y agudos</span>
             <small>
               Graves {db(shownTone.bass)} · Medios {db(shownTone.mid)} · Agudos {db(shownTone.treble)}
             </small>
@@ -497,6 +605,8 @@ export const EqSheet = ({ open, onOpenChange, player }: Props) => {
         <button type="button" className={styles.reset} onClick={reset}>
           <RotateCcw size={14} /> Restablecer todo
         </button>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );

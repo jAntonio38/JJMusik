@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useBluetoothOut } from "../app/audioOut";
 import { heardTime, lyricIndex, type Lyrics } from "./parseLrc";
-import { autoLatencyMs, getVizOffset } from "./vizSync";
+import { autoLatencyMs, fxDelays, getVizOffset } from "./vizSync";
 
 interface Source {
   /** Segundo exacto del reproductor (el que se está preparando, no el que se oye). */
@@ -31,7 +31,7 @@ export function useHeardTime({ positionNow, positionFile, analyser, rate, isPlay
     const t = performance.now();
     // Sin Web Audio el propio navegador ya descuenta el retraso.
     if (t - delay.current.at > 1000) {
-      const ms = c.analyser ? Math.max(0, autoLatencyMs(c.analyser.context, c.bluetooth) + getVizOffset(c.bluetooth)) : 0;
+      const ms = c.analyser ? Math.max(0, autoLatencyMs(c.analyser.context, c.bluetooth) + getVizOffset(c.bluetooth)) + (fxDelays.get(c.analyser)?.() ?? 0) * 1000 : 0;
       delay.current = { ms, at: t };
     }
     return heardTime(c.position(), c.isPlaying ? delay.current.ms : 0, c.rate, c.shift);

@@ -2,6 +2,8 @@
 
 /** Analizador extra que solo escucha los graves (filtro de 150 Hz) de cada analizador principal. */
 export const bassTaps = new WeakMap<AnalyserNode, AnalyserNode>();
+/** Segundos de más que tarda el sonido en llegar al analizador (al cambiar el tono). */
+export const fxDelays = new WeakMap<AnalyserNode, () => number>();
 
 const KEY = "jjmusik-viz-sync";
 type Store = { bt: number; other: number };

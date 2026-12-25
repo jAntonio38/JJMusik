@@ -19,8 +19,12 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     version: "33",
-    date: "24 dic 2026",
+    date: "25 dic 2026",
     notes: [
+      "Sonido envolvente: «3D», con la música a tu alrededor, y «8D», que gira alrededor de tu cabeza. Con audífonos se disfruta más. Está en «EQ», pestaña «Efectos».",
+      "Tempo y tono: haz la canción más lenta o más rápida sin cambiar la voz, o más grave o más aguda sin cambiar la velocidad. En la misma pestaña.",
+      "La luz roja de la torre de radio solo se enciende cuando la radio está sonando.",
+      "La app avisa de cada versión nueva al abrirla. Antes podía tardar hasta 6 horas en enterarse.",
       "Si el teléfono cierra JJMusik para ahorrar batería, el aviso ahora explica cómo evitarlo según la marca, y sale pocas veces. «Reportar» queda para los fallos de la app.",
       "Los reportes son más cortos y dicen si la app tiene permiso para seguir en segundo plano.",
     ],

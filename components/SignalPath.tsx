@@ -44,6 +44,8 @@ interface Props {
   eq: number[];
   /** La Mejora inteligente está ajustando esta canción. */
   enhance: boolean;
+  /** Cambio de tono o sonido envolvente. */
+  fx: boolean;
   rate: number;
   volume: number;
   muted: boolean;
@@ -90,7 +92,7 @@ export const SignalPath = (props: Props) => {
   return <WebSignalPath {...props} />;
 };
 
-const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, rate, volume, muted }: Props) => {
+const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, fx, rate, volume, muted }: Props) => {
   const [, setTick] = useState(0);
   const [devices, setDevices] = useState<{ id: string; label: string }[]>([]);
 
@@ -126,7 +128,7 @@ const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, rate, volume, muted
   const resampled = !!fileRate && !!ctxRate && Math.abs(fileRate - ctxRate) > 1;
   const eqActive = eq.some((g) => g !== 0);
   const rateActive = Math.abs(rate - 1) > 0.001;
-  const processed = eqActive || rateActive || enhance;
+  const processed = eqActive || rateActive || enhance || fx;
   const channels = meta?.channels;
   const downmix = !!channels && channels > 2;
   const latencyMs =
@@ -190,6 +192,7 @@ const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, rate, volume, muted
 
   const procLines: string[] = [];
   if (enhance) procLines.push("Mejora inteligente activa");
+  if (fx) procLines.push("Efecto de tono o 3D activo");
   if (eqActive) procLines.push("Ecualizador activo");
   if (rateActive) procLines.push(`Velocidad ${rate}×`);
   if (muted) procLines.push("Silenciado");
@@ -280,6 +283,7 @@ const WebSignalPath = ({ track, ctx, isPlaying, eq, enhance, rate, volume, muted
         mixerRate: ctxRate,
         eq: eqActive,
         enhance,
+        fx,
         speed: rateActive,
         volume: muted ? 1 : volume,
         bluetooth: out.kind === "bluetooth",
@@ -405,6 +409,7 @@ const NativeSignalPath = ({
   isPlaying,
   eq,
   enhance,
+  fx,
   rate,
   volume,
   muted,
@@ -481,12 +486,13 @@ const NativeSignalPath = ({
   const procLines: string[] = [];
   const procTags: Tag[] = [];
   if (enhance) procLines.push("Mejora inteligente activa");
+  if (fx) procLines.push("Efecto de tono o 3D activo");
   if (eqActive) procLines.push("Ecualizador activo");
   if (rateActive) procLines.push(`Velocidad ${rate}×`);
   if (muted) procLines.push("Silenciado");
   else if (appVolLow) procLines.push(`Volumen de JJMusik al ${Math.round(volume * 100)}%`);
   if (!ctx) procLines.push("Ruta directa, sin ecualizador");
-  if (eqActive || rateActive || enhance) procTags.push({ text: "Señal modificada a propósito", tone: "info" });
+  if (eqActive || rateActive || enhance || fx) procTags.push({ text: "Señal modificada a propósito", tone: "info" });
   if (appVolLow) procTags.push({ text: "Consejo: JJMusik al 100% y baja con los botones del teléfono", tone: "warn" });
   if (!procTags.length) procTags.push({ text: "Señal intacta", tone: "ok" });
   nodes.push({
@@ -590,6 +596,7 @@ const NativeSignalPath = ({
         mixerRate: mixerRate || undefined,
         eq: eqActive,
         enhance,
+        fx,
         speed: rateActive,
         volume: muted ? 1 : volume,
         bluetooth: bt,

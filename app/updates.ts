@@ -1,5 +1,5 @@
 // Busca si hay una versión nueva de JJMusik en GitHub (el repositorio es público,
-// así que no hace falta iniciar sesión). Al abrir la app se mira como mucho cada 6 horas.
+// así que no hace falta iniciar sesión). Se mira al abrir la app y al volver a ella.
 import { APP_VERSION } from "./version";
 import { useSyncExternalStore } from "react";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
@@ -9,7 +9,6 @@ import { toast } from "../helpers/toast";
 const API = "https://api.github.com/repos/jAntonio38/JJMusik/releases/latest";
 export const APK_URL = "https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk";
 const KEY = "jjmusik-actualizacion";
-const EVERY = 6 * 60 * 60 * 1000;
 
 export type UpdateResult =
   | { status: "new"; latest: number }
@@ -151,11 +150,47 @@ export function announceUpdate(latest: number) {
   });
 }
 
-/** Al abrir la app: mira en silencio (sin avisos de error si no hay internet). */
+/** Con la app abierta o en segundo plano se vuelve a mirar al regresar, como mucho cada 2 horas. */
+const AGAIN = 2 * 60 * 60 * 1000;
+/** Si se abre y se cierra muchas veces seguidas no hace falta preguntar cada vez. */
+const QUICK = 10 * 60 * 1000;
+
+/** Decide qué hacer con lo que se sabe: avisar ya, volver a mirar o nada. Aparte para poder probarlo. */
+export function updatePlan(last: { at?: number; latest?: number }, mine: number, now: number, opening: boolean): "tell" | "look" | "wait" {
+  const age = last.at && last.at <= now ? now - last.at : Infinity;
+  if (age >= (opening ? QUICK : AGAIN)) return "look";
+  // Al abrir se recuerda siempre la que falta por instalar; al volver del segundo plano no se insiste.
+  return opening && mine > 0 && (last.latest ?? 0) > mine ? "tell" : "wait";
+}
+
+function readLast(): { at?: number; latest?: number } {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY) ?? "{}") as { at?: number; latest?: number } | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+let looking = false;
+async function lookNow(opening: boolean) {
+  if (looking) return;
+  const last = readLast();
+  const plan = updatePlan(last, Number(APP_VERSION), Date.now(), opening);
+  if (plan === "wait") return;
+  if (plan === "tell") return announceUpdate(last.latest!);
+  looking = true;
+  const r = await checkForUpdate();
+  looking = false;
+  if (r.status === "new") announceUpdate(r.latest);
+  // Sin internet: si ya se sabía de una, se recuerda igual.
+  else if (r.status === "error" && opening && (last.latest ?? 0) > Number(APP_VERSION)) announceUpdate(last.latest!);
+}
+
+/** Al abrir la app mira siempre si hay una versión nueva (sin avisos de error si no hay internet). */
 export function autoCheckForUpdate() {
   if (!APP_VERSION) return;
   void pendingUpdate().then((ready) => {
-    if (!ready) return lookNow();
+    if (!ready) return void window.setTimeout(() => void lookNow(true), 3500);
     window.setTimeout(
       () =>
         toast.info(`La versión ${ready} está lista para instalar`, {
@@ -167,24 +202,8 @@ export function autoCheckForUpdate() {
       2500,
     );
   });
-}
-
-function lookNow() {
-  let last: { at?: number; latest?: number } = {};
-  try {
-    last = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-  } catch {
-    last = {};
-  }
-  if (last.at && Date.now() - last.at < EVERY) {
-    // Ya se miró hace poco: si entonces había una nueva, se recuerda.
-    const mine = Number(APP_VERSION);
-    if (last.latest && mine > 0 && last.latest > mine) window.setTimeout(() => announceUpdate(last.latest!), 4000);
-    return;
-  }
-  window.setTimeout(() => {
-    void checkForUpdate().then((r) => {
-      if (r.status === "new") announceUpdate(r.latest);
-    });
-  }, 4000);
+  // La música deja la app viva días enteros: también se mira al volver a ella.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && now.step === "idle") window.setTimeout(() => void lookNow(false), 1200);
+  });
 }

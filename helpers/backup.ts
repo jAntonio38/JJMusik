@@ -45,6 +45,7 @@ const SETTINGS = [
   "jjmusik-orden",
   "jjmusik-eq-apagado",
   "jjmusik-mejora",
+  "jjmusik-efectos",
 ];
 
 export const PENDING_KEY = "jjmusik-respaldo-pendiente";

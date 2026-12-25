@@ -630,7 +630,7 @@ export const LibraryDrawer = ({
                     style={{ "--cat": c.color } as React.CSSProperties}
                     onClick={() => (c.id === "radio" ? onOpenRadio() : openCat(c.id))}
                   >
-                    <span className={styles.tileIcon}>{c.icon}</span>
+                    <span className={styles.tileIcon}>{c.id === "radio" ? <RadioTower size={27} onAir={player.radioState === "playing"} /> : c.icon}</span>
                     <span className={styles.tileText}>
                       <span className={styles.tileLabel}>{c.label}</span>
                       {n && <span className={styles.tileCount}>{n}</span>}

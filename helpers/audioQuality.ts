@@ -15,6 +15,8 @@ export interface QualityInput {
   enhance?: boolean;
   /** Velocidad distinta de 1×. */
   speed: boolean;
+  /** Cambio de tono o sonido envolvente. */
+  fx?: boolean;
   /** Volumen de JJMusik (0 a 1). */
   volume: number;
   bluetooth: boolean;
@@ -86,6 +88,7 @@ export function audioQuality(q: QualityInput): Quality | null {
   if (q.sampleRate && q.mixerRate && Math.abs(q.sampleRate - q.mixerRate) > 1)
     lose(q.sampleRate > q.mixerRate ? 4 : 2, `El sistema convierte de ${khz(q.sampleRate)} a ${khz(q.mixerRate)}`, "Es normal en Android; casi no se nota");
   if (q.speed) lose(8, "La velocidad no es 1×", "Vuelve a 1× en el menú «···»");
+  if (q.fx) lose(8, "Hay un efecto de tono o 3D", "Es a tu gusto; quítalo en «EQ» para oír el original");
   if (q.eq) lose(4, "El ecualizador cambia el sonido", "Es a tu gusto; apágalo para oír el original");
   // Aunque se oiga mejor, ya no es el sonido original: el medidor lo dice tal cual.
   if (q.enhance) lose(3, "La Mejora inteligente ajusta el sonido", "Suele oírse mejor; apágala en «EQ» para oír el original");

@@ -35,7 +35,7 @@ interface Props {
 export const ControlDock = ({ player, onQueue, onEq }: Props) => {
   const { current, eq, tone } = player;
   const fav = !!current && player.favorites.includes(current.id);
-  const eqOn = eq.some((g) => g !== 0) || !!tone.bass || !!tone.mid || !!tone.treble;
+  const eqOn = player.fx.pitch !== 0 || player.fx.space !== "off" || eq.some((g) => g !== 0) || !!tone.bass || !!tone.mid || !!tone.treble;
   // El corazón solo salta al marcarla, no al pasar a una canción que ya era favorita.
   const [pop, setPop] = useState(0);
   const lastId = useRef(current?.id);
