@@ -839,7 +839,7 @@ export default function HomePage() {
                   pure={player.pure}
                   extra={
                     <>
-                      <PureCard playing={isPlaying && !player.station} />
+                      <PureCard playing={isPlaying && !player.station} on={player.pure} busy={player.pureSwitching} onChange={(on) => void player.switchPure(on)} />
                       <SoundLab player={player} />
                     </>
                   }

@@ -14,7 +14,7 @@ import { translateLines, TranslateError } from "./translateLyrics";
 import { droppedPaths } from "./collectDroppedFiles";
 import { bassTaps, fxDelays } from "./vizSync";
 import { PitchFx, readFx, saveFx, SpaceFx, type FxSettings } from "./soundFx";
-import { createDeck, isPure, knowDepth, type PureDeck } from "../app/pureDeck";
+import { knowDepth, pureDeck, rememberPure, restDeck, startsPure } from "../app/pureDeck";
 import { measureTrack } from "../app/soundIa";
 import { needsNativeDecode as heavyDecode } from "../app/nativeDecode";
 import { profileOf, readEnhance, recipeFor, saveEnhance, type EnhanceSettings, type Recipe } from "./enhance";
@@ -249,7 +249,13 @@ function makeShuffleOrder(ids: string[], first?: string | null): string[] {
 }
 
 export function usePlayer() {
-  const [audio] = useState(createDeck);
+  // Dos motores: el de siempre (con ecualizador y efectos) y el directo al DAC. Solo uno manda a la vez.
+  const [webAudio] = useState(() => new Audio());
+  const [pure, setPureState] = useState(startsPure);
+  const audio = pure ? pureDeck() : webAudio;
+  const audioRef = useRef(audio);
+  const pureRef = useRef(pure);
+  const [pureSwitching, setPureSwitching] = useState(false);
   const initial = useRef(loadSettings()).current;
 
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -456,7 +462,7 @@ export function usePlayer() {
   // A second "tail" element joins the EQ input to carry the end of a song during a crossfade.
   const ensureGraph = useCallback(() => {
     // En modo bit-perfect nada debe tocar el sonido: ni ecualizador ni analizador.
-    if (isPure) return;
+    if (pureRef.current) return;
     if (ctxRef.current) {
       if (ctxRef.current.state === "suspended") void ctxRef.current.resume();
       return;
@@ -470,7 +476,7 @@ export function usePlayer() {
       // "playback": búferes más grandes. En música no importa la latencia y así el
       // sonido es más estable (sin cortes) y gasta menos batería con la pantalla apagada.
       const ctx = new Ctx({ latencyHint: "playback" });
-      const source = ctx.createMediaElementSource(audio);
+      const source = ctx.createMediaElementSource(webAudio);
       const mainGain = ctx.createGain();
       const pre = ctx.createGain();
       source.connect(mainGain);
@@ -551,7 +557,7 @@ export function usePlayer() {
     } catch {
       // Audio keeps working through the plain element if the graph can't be built.
     }
-  }, [audio]);
+  }, [webAudio]);
 
   useEffect(() => {
     // Lower the level a little when boosting so the output doesn't clip.
@@ -958,6 +964,7 @@ export function usePlayer() {
       const cf = crossfadeRef.current;
       if (
         cf > 0 &&
+        !pureRef.current &&
         !fadingRef.current &&
         repeatRef.current !== "one" &&
         !sleepTrackRef.current &&
@@ -1242,7 +1249,7 @@ export function usePlayer() {
     (st: Station, list?: Station[]) => {
       if (list) radioListRef.current = list;
       audio.pause();
-      if (isPure) (audio as unknown as PureDeck).rest();
+      void restDeck();
       stopTail();
       radio.src = st.url;
       stationRef.current = st;
@@ -1348,11 +1355,13 @@ export function usePlayer() {
       } else if (saved.list && saved.list !== "ctx") {
         setActiveListState(saved.list);
       }
+      // El motor que mande ahora (pudo cambiar mientras se leía la biblioteca).
+      const audio = audioRef.current;
       const at = Math.max(trimOf(track.id)?.from ?? 0, Math.min(saved.time ?? 0, (track.meta.duration || 0) - 2));
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
       const load = (url: string) => {
-        if (currentIdRef.current !== track.id || audio.getAttribute("src")) return;
+        if (audio !== audioRef.current || currentIdRef.current !== track.id || audio.getAttribute("src")) return;
         objectUrlRef.current = url;
         audio.preload = "metadata";
         audio.src = url;
@@ -1382,7 +1391,7 @@ export function usePlayer() {
         );
       }
     },
-    [audio],
+    [],
   );
 
   // ---- Restore the saved library
@@ -2038,15 +2047,15 @@ export function usePlayer() {
   const [measured, setMeasured] = useState<string | null>(null);
   /** undefined: midiéndola todavía. null: esta canción se deja como está. */
   const recipe = useMemo((): Recipe | null | undefined => {
-    if (!enhance.on || !currentId || isPure) return undefined;
+    if (!enhance.on || !currentId || pure) return undefined;
     // Si ya se había medido, el ajuste está listo desde el primer instante.
     const p = profileOf(currentId);
     return p ? recipeFor(p, enhance.strength) : measured === currentId ? null : undefined;
-  }, [enhance, currentId, measured]);
+  }, [enhance, currentId, measured, pure]);
   const appliedRef = useRef<string | null>(null);
   const comparedRef = useRef(false);
   useEffect(() => {
-    if (!enhance.on || !currentId || station || isPure) return;
+    if (!enhance.on || !currentId || station || pure) return;
     const ctrl = new AbortController();
     const track = tracksRef.current.find((t) => t.id === currentId);
     if (!track) return;
@@ -2071,7 +2080,7 @@ export function usePlayer() {
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [enhance.on, currentId, station]);
+  }, [enhance.on, currentId, station, pure]);
   useEffect(() => {
     const chain = chainRef.current;
     if (!chain) return;
@@ -2152,7 +2161,7 @@ export function usePlayer() {
     const wake = () => {
       if (document.visibilityState !== "visible") return;
       setCurrentTime(audio.currentTime);
-      const ctx = ctxRef.current;
+      const ctx = pureRef.current ? null : ctxRef.current;
       if (ctx && ctx.state !== "running") {
         const t = performance.now();
         void ctx.resume().then(
@@ -2176,6 +2185,75 @@ export function usePlayer() {
       window.removeEventListener("focus", wake);
     };
   }, [audio]);
+
+  // ---- Cambiar de motor sin reiniciar: se calla uno, y el otro sigue en el mismo segundo.
+  const handoffRef = useRef<{ from: HTMLAudioElement; id: string | null; url: string | null; at: number; play: boolean; broken: boolean } | null>(null);
+  const switchPure = useCallback(
+    async (on: boolean) => {
+      const from = audioRef.current;
+      if (pureRef.current === on || handoffRef.current) return;
+      const was = !from.paused;
+      const handoff = { from, id: null as string | null, url: null as string | null, at: 0, play: was, broken: false };
+      handoffRef.current = handoff;
+      setPureSwitching(true);
+      crumb(`cambio de motor: ${on ? "bit-perfect" : "normal"}`);
+      from.pause();
+      stopTail();
+      // El que se va suelta la salida antes de que entre el otro (con tope, por si no contesta).
+      const leave = on ? (ctxRef.current?.suspend() ?? Promise.resolve()) : restDeck();
+      await Promise.race([leave.catch(() => undefined), new Promise((r) => window.setTimeout(r, 600))]);
+      // Se mira otra vez: mientras tanto se pudo elegir otra canción o encender la radio.
+      handoff.play = (was || !from.paused) && !radio.getAttribute("src");
+      from.pause();
+      handoff.id = currentIdRef.current;
+      handoff.url = objectUrlRef.current;
+      handoff.at = cuedRef.current && !from.getAttribute("src") ? cueAtRef.current : from.currentTime || 0;
+      handoff.broken = !!from.error;
+      // Lo que estuviera a medias con el motor anterior (una transición, un reintento) ya no cuenta.
+      loadSeqRef.current += 1;
+      fadingRef.current = false;
+      pureRef.current = on;
+      audioRef.current = on ? pureDeck() : webAudio;
+      rememberPure(on);
+      setPureState(on);
+    },
+    [radio, stopTail, webAudio],
+  );
+  // Va después de los efectos que escuchan al reproductor: aquí ya están puestos en el nuevo.
+  useEffect(() => {
+    const h = handoffRef.current;
+    if (!h || h.from === audio) return;
+    handoffRef.current = null;
+    setPureSwitching(false);
+    h.from.removeAttribute("src");
+    h.from.load();
+    const g = mainGainRef.current;
+    if (g && ctxRef.current) {
+      // Si el cambio pilló una transición, el volumen pudo quedar a medias.
+      g.gain.cancelScheduledValues(ctxRef.current.currentTime);
+      g.gain.setValueAtTime(1, ctxRef.current.currentTime);
+    }
+    if (!h.id) return;
+    cueAtRef.current = h.at;
+    const cued = cuedRef.current === h.id;
+    if (!h.url && cued) return; // aún se estaba preparando: se carga al dar play, donde iba
+    if (!h.url || h.broken) {
+      const id = h.id;
+      if (h.at > 1) audio.addEventListener("loadedmetadata", () => currentIdRef.current === id && (audio.currentTime = h.at), { once: true });
+      if (h.play || !cued) void playTrack(id);
+      return;
+    }
+    if (h.play) ensureGraph();
+    audio.src = h.url;
+    audio.defaultPlaybackRate = rateRef.current;
+    audio.playbackRate = rateRef.current;
+    audio.currentTime = h.at;
+    setCurrentTime(h.at);
+    if (h.play) {
+      setIsPlaying(true);
+      audio.play().catch(() => setIsPlaying(!audio.paused));
+    } else if (radio.getAttribute("src")) void restDeck();
+  }, [audio, radio, ensureGraph, playTrack]);
 
   // Vigilante: a veces el motor web se queda «sonando» sin avanzar ni sonar y sin dar
   // ningún error (pasa con algunos AAC/M4A, o si Android suspende la salida de audio).
@@ -2214,7 +2292,7 @@ export function usePlayer() {
         return;
       }
       const ms = now - stuckSince;
-      const ctx = ctxRef.current;
+      const ctx = pureRef.current ? null : ctxRef.current;
       if (ctx && ctx.state !== "running" && !woke) {
         woke = true;
         crumb(`audio dormido (${ctx.state}) en ${mmss(t)}: despertando`);
@@ -2332,7 +2410,9 @@ export function usePlayer() {
     currentTime: toView(trim, currentTime),
     duration: viewLength(trim, duration),
     trim,
-    pure: isPure,
+    pure,
+    pureSwitching,
+    switchPure,
     fx,
     setFx,
     enhance,
@@ -2352,10 +2432,11 @@ export function usePlayer() {
     tone,
     loading,
     ready,
-    analyser,
+    /** En bit-perfect el sonido no pasa por la app: no hay nada que analizar. */
+    analyser: pure ? null : analyser,
     lyricsSearching,
     sleepLeft,
-    audioCtx,
+    audioCtx: pure ? null : audioCtx,
     translating,
     translateLyrics,
     sleepAtTrackEnd,

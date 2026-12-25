@@ -43,22 +43,18 @@ const wanted = () => {
     return false;
   }
 };
-/** Se decide al abrir la app: cambiarlo a media canción obligaría a tener dos motores a la vez. */
-export const isPure = pureAvailable() && wanted();
+/** Cómo empieza la app. Después se cambia sin reiniciar: usePlayer pasa la canción de un motor al otro. */
+export const startsPure = () => pureAvailable() && wanted();
+export function rememberPure(on: boolean) {
+  try {
+    localStorage.setItem(KEY, on ? "1" : "0");
+  } catch {
+    // Sin espacio: solo no se recordará la próxima vez.
+  }
+}
 // El motor nativo vive fuera de la página: si la página se recarga, él seguiría tocando sin nadie
 // que lo controle. Cada página nueva empieza por callarlo.
 if (pureAvailable()) void Pure.stop().catch(() => undefined);
-
-let deck: HTMLAudioElement | null = null;
-export function setPure(on: boolean) {
-  localStorage.setItem(KEY, on ? "1" : "0");
-  // Se detiene antes de cambiar de motor, y la notificación con él.
-  deck?.pause();
-  if ("mediaSession" in navigator && navigator.mediaSession.playbackState === "playing") navigator.mediaSession.playbackState = "paused";
-  void Pure.stop().catch(() => undefined);
-  // Un momento para que se guarde por dónde iba la canción.
-  window.setTimeout(() => window.location.reload(), 250);
-}
 export const pureStatus = () => Pure.status();
 
 // ---- Lo que está pasando ahora, para la pestaña Salida
@@ -87,7 +83,7 @@ export const usePureNow = () =>
 
 /** Bits por muestra de cada canción: el motor los necesita antes de abrirla. */
 const depths = new Map<string, number>();
-export const knowDepth = (url: string, bits: number | undefined) => void (isPure && bits && depths.set(url, bits));
+export const knowDepth = (url: string, bits: number | undefined) => void (bits && pureAvailable() && depths.set(url, bits));
 
 /** Elementos internos que la notificación no debe seguir por su cuenta, y cómo seguir al de fuera. */
 export const quietMedia = new WeakSet<HTMLMediaElement>();
@@ -259,13 +255,15 @@ export class PureDeck extends EventTarget {
     void Pure.pause();
     this.emit("pause");
   }
-  /** Suelta el DAC (va a sonar la radio); al volver a dar play se abre donde iba. */
-  rest() {
-    if (this.mode !== "pure" || !this.opened) return;
+  /** Suelta el DAC (va a sonar la radio o el otro motor); al volver a dar play se abre donde iba. */
+  async rest(): Promise<void> {
+    if (this.mode !== "pure") return this.web.pause();
     this.pause();
-    this.opened = false;
+    // También anula una apertura que estuviera por empezar.
     this.id++;
-    void Pure.stop();
+    if (!this.opened) return;
+    this.opened = false;
+    await Pure.stop().catch(() => undefined);
   }
 
   // ---------- por dentro
@@ -372,4 +370,7 @@ export class PureDeck extends EventTarget {
   }
 }
 
-export const createDeck = () => (deck = isPure ? (new PureDeck() as unknown as HTMLAudioElement) : new Audio());
+let deck: PureDeck | null = null;
+/** Se crea la primera vez que hace falta: quien no usa este modo no lo tiene ni en reposo. */
+export const pureDeck = () => (deck ??= new PureDeck()) as unknown as HTMLAudioElement;
+export const restDeck = () => deck?.rest() ?? Promise.resolve();

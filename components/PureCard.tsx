@@ -1,7 +1,7 @@
 // Interruptor del modo bit-perfect, con lo que hace, lo que apaga y si de verdad está funcionando.
 import { useEffect, useState } from "react";
 import { Gem, Loader2 } from "lucide-react";
-import { isPure, pureAvailable, pureStatus, setPure, usePureNow, type PureStatus } from "../app/pureDeck";
+import { pureAvailable, pureStatus, usePureNow, type PureStatus } from "../app/pureDeck";
 import styles from "./PureCard.module.css";
 
 const khz = (hz: number) => `${(hz / 1000).toFixed(hz % 1000 ? 1 : 0).replace(".", ",")} kHz`;
@@ -14,11 +14,17 @@ const WHY: Record<string, string> = {
   archivo: "Este archivo no se puede enviar directo, así que suena por el camino normal.",
 };
 
-export const PureCard = ({ playing }: { playing: boolean }) => {
+interface Props {
+  playing: boolean;
+  on: boolean;
+  /** Pasando la canción de un motor al otro. */
+  busy: boolean;
+  onChange: (on: boolean) => void;
+}
+export const PureCard = ({ playing, on, busy, onChange }: Props) => {
   const now = usePureNow();
   const [st, setSt] = useState<PureStatus | null>(null);
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!pureAvailable()) return;
     let alive = true;
@@ -43,12 +49,12 @@ export const PureCard = ({ playing }: { playing: boolean }) => {
         : st.formats.length
           ? `${st.dac} lo admite: ${[...new Set(st.formats.map((f) => Number(f.split("/")[0])))].sort((a, b) => a - b).map(khz).join(", ")}.`
           : `${st.dac} está conectado, pero no ofrece salida directa en este teléfono.`;
-  const change = (on: boolean) => {
-    setBusy(true);
-    setPure(on);
+  const change = (v: boolean) => {
+    setAsking(false);
+    onChange(v);
   };
   return (
-    <section className={`${styles.card} ${isPure ? styles.on : ""}`} aria-label="Modo bit-perfect">
+    <section className={`${styles.card} ${on ? styles.on : ""}`} aria-label="Modo bit-perfect">
       <div className={styles.head}>
         <Gem size={20} />
         <div>
@@ -58,16 +64,16 @@ export const PureCard = ({ playing }: { playing: boolean }) => {
         <button
           type="button"
           role="switch"
-          aria-checked={isPure}
+          aria-checked={on}
           aria-label="Modo bit-perfect"
-          className={`${styles.switch} ${isPure ? styles.switchOn : ""}`}
+          className={`${styles.switch} ${on ? styles.switchOn : ""}`}
           disabled={busy}
-          onClick={() => (isPure ? change(false) : setAsking(true))}
+          onClick={() => (on ? change(false) : setAsking(true))}
         >
           {busy ? <Loader2 size={15} className={styles.spin} /> : <span />}
         </button>
       </div>
-      {isPure && playing && now ? (
+      {on && playing && now ? (
         <p className={styles.state} role="status">
           <b className={now.perfect ? styles.good : styles.mid}>{now.perfect ? "Bit-perfect activo" : "Directo, no bit-perfect"}</b>
           {now.rate > 0 && <span>{khz(now.rate)} · {now.bits} bits{now.perfect && now.device ? ` · ${now.device}` : ""}</span>}
@@ -76,7 +82,7 @@ export const PureCard = ({ playing }: { playing: boolean }) => {
       ) : (
         <p className={styles.line}>{line}</p>
       )}
-      {isPure && <p className={styles.note}>Ecualizador, efectos, mejora, transición y visualizador están apagados. El volumen se ajusta con los botones del teléfono o en tu DAC.</p>}
+      {on && <p className={styles.note}>Ecualizador, efectos, mejora, transición y visualizador están apagados. El volumen se ajusta con los botones del teléfono o en tu DAC.</p>}
       {asking && (
         <div className={styles.ask}>
           <p>
