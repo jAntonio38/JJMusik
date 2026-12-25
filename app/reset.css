@@ -3,6 +3,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 
+/* Sin el cuadro azul que Android pinta encima de lo que se toca: cada botón ya tiene su propio efecto. */
+*, *::before, *::after { -webkit-tap-highlight-color: transparent; }
+
 /* En Android la app se dibuja detrás de la barra de estado (hora, batería) y de
    la barra de gestos. Estas variables dicen cuánto espacio dejar libre. */
 :root {

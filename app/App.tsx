@@ -2,6 +2,7 @@
 // (pages/_index.tsx, the same code as the Floot project).
 import { Component, useState, type ReactNode } from "react";
 import { HashRouter } from "react-router";
+import "./fonts.css";
 import "./reset.css";
 import "../base.css";
 import { GlobalContextProviders } from "../components/_globalContextProviders";

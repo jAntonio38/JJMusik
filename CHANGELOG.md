@@ -10,6 +10,8 @@ https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 - Análisis de audio: medidor por canal, espectro en vivo y un mapa de toda la canción. Toca el mapa para ir a esa parte. Está en la pestaña «Salida».
 - Modo bit-perfect: envía la música a tu DAC USB tal como está en el archivo, sin que Android la mezcle. Necesita Android 14 o más nuevo. Se enciende en «Salida».
 - Menos batería: con la pantalla apagada la app trabaja mucho menos, y las animaciones se detienen cuando no se ven.
+- Abre más rápido con mala señal o sin internet: las tipografías ya vienen dentro de la app.
+- Al tocar botones y barras ya no aparece un cuadro azul encima.
 - Avisos de versión: la app revisa si hay una nueva cada vez que la abres, y te cuenta las novedades después de actualizar.
 - Torre de radio: su luz roja solo se enciende cuando la radio está sonando.
 - Cierres del teléfono: si Android cierra JJMusik para ahorrar batería, el aviso explica cómo evitarlo según la marca. «Reportar» queda para los fallos de la app.
