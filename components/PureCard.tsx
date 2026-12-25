@@ -10,6 +10,7 @@ const WHY: Record<string, string> = {
   android: "Hace falta Android 14 o más nuevo para que el sistema no toque el sonido.",
   formato: "Tu DAC no ofrece esta frecuencia sin mezclar, así que Android la convierte.",
   rechazado: "Android no le dio paso directo al DAC. Desconéctalo y vuelve a conectarlo.",
+  decodificador: "El decodificador de este teléfono entrega menos bits de los que trae el archivo.",
   archivo: "Este archivo no se puede enviar directo, así que suena por el camino normal.",
 };
 

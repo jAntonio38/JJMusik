@@ -26,6 +26,7 @@ import java.util.Locale;
  * Modo bit-perfect: la página manda (abrir, play, pausa, saltar) y PurePlayer toca.
  * Avisa con el evento «state», que lleva el id de la canción para no confundir la vieja con la nueva.
  */
+@androidx.media3.common.util.UnstableApi
 @CapacitorPlugin(name = "Pure")
 public class PurePlugin extends Plugin implements PurePlayer.Listener {
 

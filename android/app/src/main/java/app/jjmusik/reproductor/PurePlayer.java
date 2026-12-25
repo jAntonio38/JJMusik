@@ -8,12 +8,13 @@ import android.media.AudioManager;
 import android.media.AudioMixerAttributes;
 import android.media.AudioTrack;
 import android.media.MediaCodec;
-import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import androidx.annotation.RequiresApi;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.MediaExtractorCompat;
 import java.nio.ByteBuffer;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import java.util.List;
  *
  * Un hilo por canción. Los avisos llegan desde ese hilo.
  */
+@UnstableApi
 final class PurePlayer extends Thread {
 
     interface Listener {
@@ -58,6 +60,8 @@ final class PurePlayer extends Thread {
     volatile String deviceName = "";
     private volatile long baseUs;
     private volatile AudioTrack track;
+    /** El decodificador de este teléfono recortó bits del original. */
+    private boolean lossy;
     private volatile long lastPosUs;
 
     /** Para las pruebas: ve justo lo que se manda a la salida. */
@@ -213,6 +217,10 @@ final class PurePlayer extends Thread {
             bitPerfect = want.equals(am.getPreferredMixerAttributes(MUSIC, dac));
             why = bitPerfect ? "" : "rechazado";
         }
+        if (lossy && bitPerfect) {
+            bitPerfect = false;
+            why = "decodificador";
+        }
         return t;
     }
 
@@ -227,7 +235,8 @@ final class PurePlayer extends Thread {
 
     @Override
     public void run() {
-        MediaExtractor ex = new MediaExtractor();
+        // El lector de Android entrega los FLAC ya convertidos a 16 bits, aunque sean de 24. Este no.
+        MediaExtractorCompat ex = new MediaExtractorCompat(ctx);
         MediaCodec codec = null;
         AudioTrack out = null;
         PowerManager.WakeLock awake = null;
@@ -237,7 +246,7 @@ final class PurePlayer extends Thread {
             awake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jjmusik:puro");
             awake.setReferenceCounted(false);
 
-            ex.setDataSource(ctx, uri, null);
+            ex.setDataSource(uri, 0);
             MediaFormat fmt = null;
             for (int i = 0; i < ex.getTrackCount() && fmt == null; i++) {
                 MediaFormat f = ex.getTrackFormat(i);
@@ -250,16 +259,27 @@ final class PurePlayer extends Thread {
             if (fmt == null) throw new Exception("sin audio");
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             if (fmt.containsKey(MediaFormat.KEY_DURATION)) duration = fmt.getLong(MediaFormat.KEY_DURATION) / 1e6;
+            int rawEnc = fmt.containsKey(MediaFormat.KEY_PCM_ENCODING) ? fmt.getInteger(MediaFormat.KEY_PCM_ENCODING) : AudioFormat.ENCODING_PCM_16BIT;
             fmt.setInteger(MediaFormat.KEY_PCM_ENCODING, bits > 16 ? AudioFormat.ENCODING_PCM_FLOAT : AudioFormat.ENCODING_PCM_16BIT);
-            codec = MediaCodec.createDecoderByType(mime);
-            codec.configure(fmt, null, null, 0);
-            codec.start();
+            // WAV y similares ya vienen sin comprimir: se usan tal cual, sin decodificador.
+            boolean raw = MediaFormat.MIMETYPE_AUDIO_RAW.equals(mime);
+            if (!raw) {
+                codec = MediaCodec.createDecoderByType(mime);
+                codec.configure(fmt, null, null, 0);
+                codec.start();
+            }
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             ByteBuffer pcm = null;
             int channels = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-            int srcEnc = AudioFormat.ENCODING_PCM_16BIT;
+            int srcEnc = rawEnc;
+            ByteBuffer plain = raw ? ByteBuffer.allocateDirect(256 * 1024) : null;
             boolean fed = false;
+            // Al acabarse un FLAC, el lector entrega su último trozo una y otra vez: ahí, si el tiempo no
+            // avanza, la canción terminó. (En OGG es normal: varios trozos comparten el mismo instante.)
+            boolean strict = raw || MediaFormat.MIMETYPE_AUDIO_FLAC.equals(mime);
+            boolean more = true;
+            long fedUs = Long.MIN_VALUE;
             boolean loaded = false;
             boolean announced = false;
             long skipToUs = 0;
@@ -287,10 +307,12 @@ final class PurePlayer extends Thread {
                 }
                 if (go && !awake.isHeld()) awake.acquire(6 * 3600_000L);
                 if (jump >= 0) {
-                    ex.seekTo(jump, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-                    if (!fresh) codec.flush();
+                    ex.seekTo(jump, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC);
+                    if (!fresh && codec != null) codec.flush();
                     fresh = false;
                     fed = false;
+                    more = true;
+                    fedUs = Long.MIN_VALUE;
                     skipToUs = jump;
                     written = 0;
                     if (out != null) {
@@ -308,26 +330,40 @@ final class PurePlayer extends Thread {
                 }
 
                 // Dar de comer al decodificador
-                while (!fed) {
+                while (!fed && !raw) {
                     int i = codec.dequeueInputBuffer(0);
                     if (i < 0) break;
-                    int n = ex.readSampleData(codec.getInputBuffer(i), 0);
+                    long at = ex.getSampleTime();
+                    if ((strict && at <= fedUs) || ex.getSampleTrackIndex() < 0) more = false;
+                    int n = more ? ex.readSampleData(codec.getInputBuffer(i), 0) : -1;
                     if (n < 0) {
                         codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                         fed = true;
                     } else {
-                        codec.queueInputBuffer(i, 0, n, ex.getSampleTime(), 0);
-                        ex.advance();
+                        fedUs = at;
+                        codec.queueInputBuffer(i, 0, n, at, 0);
+                        more = ex.advance();
                     }
                 }
 
-                int o = codec.dequeueOutputBuffer(info, 10_000);
+                int o;
+                if (raw) {
+                    plain.clear();
+                    long at = ex.getSampleTime();
+                    if ((strict && at <= fedUs) || ex.getSampleTrackIndex() < 0) more = false;
+                    int n = more ? ex.readSampleData(plain, 0) : -1;
+                    fedUs = at;
+                    info.set(0, Math.max(0, n), at, n < 0 ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
+                    if (n >= 0) more = ex.advance();
+                    o = 0;
+                } else o = codec.dequeueOutputBuffer(info, 10_000);
                 if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED || (o >= 0 && out == null)) {
-                    MediaFormat f = codec.getOutputFormat();
+                    MediaFormat f = raw ? fmt : codec.getOutputFormat();
                     channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-                    srcEnc = f.containsKey(MediaFormat.KEY_PCM_ENCODING) ? f.getInteger(MediaFormat.KEY_PCM_ENCODING) : AudioFormat.ENCODING_PCM_16BIT;
+                    if (!raw) srcEnc = f.containsKey(MediaFormat.KEY_PCM_ENCODING) ? f.getInteger(MediaFormat.KEY_PCM_ENCODING) : AudioFormat.ENCODING_PCM_16BIT;
                     if (channels > 2) throw new Exception("canales");
                     int r = f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                    lossy = bits > 16 && !Pcm.fits(srcEnc, bits);
                     if (out == null || r != rate) {
                         if (out != null) out.release();
                         track = out = build(r);
@@ -338,7 +374,7 @@ final class PurePlayer extends Thread {
                     }
                 }
                 if (o < 0) continue;
-                ByteBuffer b = codec.getOutputBuffer(o);
+                ByteBuffer b = raw ? plain : codec.getOutputBuffer(o);
                 if (info.size > 0 && b != null) {
                     b.position(info.offset);
                     b.limit(info.offset + info.size);
@@ -387,7 +423,7 @@ final class PurePlayer extends Thread {
                         }
                     }
                 }
-                codec.releaseOutputBuffer(o, false);
+                if (!raw) codec.releaseOutputBuffer(o, false);
 
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
                     boolean over = drain(out, written);

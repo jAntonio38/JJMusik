@@ -13,7 +13,7 @@ interface PureEvent {
   rate: number;
   bits: number;
   perfect: boolean;
-  /** sin-dac, android, formato, rechazado; vacío si es bit-perfect. */
+  /** sin-dac, android, formato, rechazado, decodificador; vacío si es bit-perfect. */
   why: string;
   device: string;
 }

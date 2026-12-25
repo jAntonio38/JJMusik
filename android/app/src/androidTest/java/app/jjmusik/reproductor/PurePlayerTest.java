@@ -50,7 +50,7 @@ public class PurePlayerTest {
     }
 
     private void waitFor(String kind) throws Exception {
-        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(240); // sin aceleración, un Android virtual va muy lento
         while (!heard.contains(kind)) {
             for (String h : heard) assertFalse(h, h.startsWith("error"));
             assertTrue("no llegó «" + kind + "»: " + heard, System.nanoTime() < end);
@@ -92,6 +92,48 @@ public class PurePlayerTest {
     public void flacDe24BitsY96kSaleIntacto() throws Exception {
         assertEquals(MD5_24, md5("tono-m24-96000.flac", 24, AudioFormat.ENCODING_PCM_24BIT_PACKED));
         assertEquals(96000, player.rate);
+    }
+
+    /** Un WAV de 24 bits escrito a mano: sin comprimir también debe pasar intacto. */
+    @Test
+    public void wavDe24BitsSaleIntacto() throws Exception {
+        byte[] pcm = new byte[48000 / 2 * 6];
+        new java.util.Random(5).nextBytes(pcm);
+        // Bajito: es ruido.
+        for (int i = 2; i < pcm.length; i += 3) pcm[i] = (byte) (pcm[i] >> 5);
+        ByteBuffer w = ByteBuffer.allocate(44 + pcm.length).order(ByteOrder.LITTLE_ENDIAN);
+        w.put("RIFF".getBytes()).putInt(36 + pcm.length).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 2);
+        w.putInt(48000).putInt(48000 * 6).putShort((short) 6).putShort((short) 24).put("data".getBytes()).putInt(pcm.length).put(pcm);
+        File f = new File(app.getCacheDir(), "ruido.wav");
+        Files.write(f.toPath(), w.array());
+        java.io.ByteArrayOutputStream got = new java.io.ByteArrayOutputStream();
+        player = new PurePlayer(app, 1, Uri.fromFile(f), 24, 0, true, (p, kind, detail) -> heard.add("error".equals(kind) ? kind + " " + detail : kind));
+        player.tap = (b, bytes) -> {
+            b.order(ByteOrder.LITTLE_ENDIAN).limit(b.position() + bytes);
+            ByteBuffer o = Pcm.stereo(b, player.encoding, 2, AudioFormat.ENCODING_PCM_24BIT_PACKED, null);
+            byte[] x = new byte[o.remaining()];
+            o.get(x);
+            got.write(x, 0, x.length);
+        };
+        player.start();
+        waitFor("ended");
+        org.junit.Assert.assertArrayEquals(pcm, got.toByteArray());
+    }
+
+    /** Los comprimidos no tienen «bits originales», pero deben sonar enteros y terminar. */
+    @Test
+    public void losFormatosComprimidosSuenanEnteros() throws Exception {
+        for (String name : new String[] { "corta.mp3", "corta.m4a", "corta.ogg", "corta.opus" }) {
+            heard.clear();
+            long[] frames = { 0 };
+            PurePlayer p = open(name, 16, 0, true);
+            p.tap = (pcm, bytes) -> frames[0] += bytes / 4;
+            p.start();
+            waitFor("ended");
+            assertEquals(name, 1.0, frames[0] / (double) p.rate, 0.12);
+            p.quit();
+            p.join(5000);
+        }
     }
 
     @Test
