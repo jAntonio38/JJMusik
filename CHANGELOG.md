@@ -3,6 +3,18 @@
 Descarga la última versión:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 35 · 30 dic 2026
+
+- Diseño Subwoofer: un altavoz enorme con la portada en el centro que se mueve de verdad con los golpes fuertes. Tócalo para verlo completo y elegir la fuerza: suave, normal o fuerte. Está en el botón de diseños, arriba a la derecha.
+- Casete renovado: transparente y con luz del color de cada portada. La cinta arranca y frena poco a poco, rebobina al cambiar de parte y el brillo sigue la música.
+- Compartir letra: elige hasta seis líneas y JJMusik hace una imagen lista para tus historias, o cuadrada para publicaciones. El botón está en la letra.
+- Cada diseño llena justo la pantalla: la letra, el visualizador y lo demás aparecen al deslizar hacia arriba. En Ambiente la portada se ve entera, desde arriba y sin ampliarla.
+- Página de cada artista: unas líneas sobre quién es (de Wikipedia), sus álbumes por año, dónde más aparece y todas sus canciones, también las colaboraciones. Ábrela en la biblioteca o con «Ir al artista».
+- Álbumes en su orden: las canciones salen con su número de pista, y debajo, más discos del mismo artista.
+- Menos batería con la app abierta: las animaciones lentas trabajan mucho menos, sobre todo en pausa, y se ven igual.
+- Bibliotecas grandes en tarjeta SD: el escaneo es más rápido y muestra cuánto falta.
+- Corregido: si la tarjeta SD tardaba en estar lista, las canciones desaparecían y se quitaban de tus listas. Ahora se quedan guardadas y la app vuelve a mirar sola.
+
 ## Versión 34 · 26 dic 2026
 
 - Android Auto (beta): tus listas, artistas, álbumes, emisoras y «Seguir escuchando» en la pantalla del auto, también por voz y sin abrir la app. En el menú (☰), «Android Auto» explica cómo activarlo. Todavía no hemos podido probarlo en un auto de verdad: si algo falla, cuéntanoslo con «Reportar un fallo», en la ventana del logo.
