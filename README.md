@@ -1,65 +1,47 @@
-# JJMusik · Reproductor de Música
+<div align="center">
 
-Reproductor de música para el navegador y Android: FLAC, MP3, WAV, OGG/Opus, AAC/M4A, AIFF y más.
-Visualizadores, ecualizador, letras sincronizadas, temas, estadísticas, biblioteca y radio por internet.
+<img src="capturas/icono.png" width="96" alt="Logo de JJMusik">
 
-El código empezó en Floot (https://jjmusik.floot.app) y conserva su misma estructura de carpetas
-(`components/`, `helpers/`, `pages/`, `static/`, `base.css`), así se puede seguir trabajando en
-cualquiera de los dos sitios.
+# JJMusik
 
-## Descargar el APK
+**Tu música, en su máxima calidad.** Reproductor para Android, gratis y sin anuncios.
 
-Cada cambio en la rama `main` compila un APK automáticamente y lo publica en **Releases**.
-Desde el móvil (con la sesión de GitHub iniciada en el navegador):
+[![Descargar JJMusik](https://img.shields.io/badge/⬇_Descargar_JJMusik-para_Android-ff2e93?style=for-the-badge)](https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk)
 
-1. Abre https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
-   (o entra en **Releases → JJMusik (versión N) → Assets → JJMusik.apk**).
-2. Cuando termine la descarga, ábrelo y permite "instalar apps de origen desconocido" si te lo pide.
-3. Para actualizar, descarga e instala de nuevo: se instala encima y conserva tus datos.
+Android 8 o más nuevo · unos 28 MB
 
-Es un APK de prueba (debug): sirve para instalarlo y probarlo, no para subirlo a Google Play.
+<img src="capturas/ambiente.jpg" width="240" alt="Diseño Ambiente: la portada llena la pantalla"> <img src="capturas/vinilo.jpg" width="240" alt="Diseño Vinilo: un disco que gira"> <img src="capturas/letra.jpg" width="240" alt="La letra de la canción a pantalla completa">
 
-## Trabajar en el ordenador
+</div>
 
-```bash
-npm install
-npm run dev      # abre el reproductor en el navegador
-npm run build    # genera la web en dist/
-```
+## Qué puedes hacer
 
-Para compilar el APK en local hacen falta Node 24, Java 21 y Android Studio:
+- 🎧 **Escuchar casi cualquier formato**: FLAC, MP3, AAC/M4A, WAV, OGG, Opus, ALAC, Dolby Digital y más, incluido el sonido Hi-Res.
+- 🎨 **Elegir cómo se ve**: diseños Clásico, Ambiente, Vinilo, Casete y Minimalista, con temas y los colores de cada portada.
+- 🎤 **Seguir la letra** sincronizada, y traducirla.
+- 🎚️ **Ajustar el sonido**: ecualizador, mejora inteligente, sonido 3D y 8D, tempo y tono.
+- 🌈 **Ver la música** con visualizadores que siguen el ritmo.
+- 📻 **Oír radio de todo el mundo**, y despertar con tu emisora favorita.
+- 📁 **Usar tu propia música**: la app lee las carpetas de tu teléfono sin copiar los archivos.
+- 📤 **Pasar tus listas** a Spotify, YouTube Music y otras, o traerlas.
+- 🚗 **Android Auto**, todavía en beta.
 
-```bash
-npm run android:sync
-npx cap open android
-```
+Todo lo nuevo de cada versión está en [Novedades](CHANGELOG.md).
 
-## Logo e iconos
+## Cómo instalarla
 
-El logo (opción 2, "ecualizador") está en `assets/`; las tres propuestas originales están en `assets/logo-opciones/`.
-Si cambias el logo, regenera los iconos y la pantalla de inicio de Android con:
+1. Toca **Descargar JJMusik**, aquí arriba.
+2. Abre el archivo cuando termine. Si tu teléfono lo pide, permite instalar apps desde el navegador.
+3. Listo. Elige la carpeta donde tienes tu música.
 
-```bash
-npx capacitor-assets generate --android --iconBackgroundColor '#0b0814' --splashBackgroundColor '#0b0814'
-```
+**Para actualizar no hace falta volver aquí**: la app avisa cuando hay una versión nueva. Se instala encima y conserva tus listas, favoritas y ajustes.
 
-## Portadas en alta calidad
+Descárgala solo desde esta página: así sabes que es la original.
 
-`helpers/coverHd.ts` y `components/CoverHd.tsx`: si la portada mide menos de 1000 px sale un botoncito
-«HD» en su esquina (diseños Clásico y Ambiente; en todos, «Mejorar portada» en el menú de la canción).
-Busca la portada en iTunes y en MusicBrainz / Cover Art Archive, sin claves, y la guarda en el teléfono
-(IndexedDB `jjmusik-portadas`) para todo el álbum. Los archivos de música no se modifican. En Android
-las descargas van por `CapacitorHttp`, así que no dependen de CORS.
+## ¿Algo falla?
 
-## Sello de JJ Studio
+En la app, toca el logo de JJMusik y elige **Reportar un fallo**. También puedes escribir a JJmusikreportes@gmail.com.
 
-`components/JJStudio.tsx` y `components/JJStudio.css` tienen el sello de JJ Studio: la presentación al
-abrir la app (el monograma JJ se convierte en Chispa) y la tarjeta de «Acerca de». Son los mismos
-archivos en todas las apps de JJ Studio (también en Numilandia): para una app nueva, cópialos tal cual.
+---
 
-## Música con la pantalla apagada
-
-En Android, `app/nativeMediaSession.ts` conecta la Media Session del reproductor con
-`@capgo/capacitor-media-session`: mientras suena música la app mantiene un servicio en primer
-plano (para que Android no la corte) y muestra los controles en la notificación y en la
-pantalla de bloqueo. El código del reproductor no cambia: sigue usando `navigator.mediaSession`.
+<sub>Este repositorio es solo para las descargas. JJMusik usa componentes de código abierto: sus licencias están en [LICENCIAS.txt](LICENCIAS.txt), y las fuentes de FFmpeg que usa la app acompañan a cada versión desde la 34, en [Releases](https://github.com/jAntonio38/JJMusik/releases).</sub>

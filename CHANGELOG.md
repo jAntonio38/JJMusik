@@ -1,7 +1,18 @@
 # Historial de cambios de JJMusik
 
-Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
+Descarga la última versión:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
+
+## Versión 34 · 26 dic 2026
+
+- Android Auto (beta): tus listas, artistas, álbumes, emisoras y «Seguir escuchando» en la pantalla del auto, también por voz y sin abrir la app. En el menú (☰), «Android Auto» explica cómo activarlo. Todavía no hemos podido probarlo en un auto de verdad: si algo falla, cuéntanoslo con «Reportar un fallo», en la ventana del logo.
+- Pasar listas: exporta tus listas y favoritas en un archivo para llevarlas a Spotify, YouTube Music, Apple Music y otras. Está en el menú (☰), en «Herramientas», y al final de cada lista.
+- Importar listas: trae una lista de otra plataforma y JJMusik la arma con las canciones que ya tienes en el teléfono. También te dice cuáles te faltan.
+- Guardar en los archivos: los nombres que cambiaste en JJMusik se pueden escribir dentro de tus canciones, para que otras apps también los vean. Tú eliges cuándo; el sonido no cambia y, si algo falla, vuelve el archivo original.
+- «Buscar en…»: mantén presionada una canción para encontrarla en YouTube Music, Spotify, Apple Music y más.
+- Menos batería con la pantalla apagada: al pausar, el motor de sonido se duerme y las animaciones se detienen. Algunos teléfonos cerraban la app por ese gasto.
+- Corregido: si el teléfono cerraba la app por batería, JJMusik lo tomaba por un fallo y apagaba el ecualizador y el visualizador. Si te pasó, vuelven solos.
+- Apoya JJMusik: si te gusta la app, en la ventana del logo puedes dar una aportación voluntaria. Todo sigue siendo gratis y sin anuncios.
 
 ## Versión 33 · 25 dic 2026
 
