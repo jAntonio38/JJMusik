@@ -17,8 +17,9 @@ Android 8 o más nuevo · unos 28 MB
 ## Qué puedes hacer
 
 - 🎧 **Escuchar casi cualquier formato**: FLAC, MP3, AAC/M4A, WAV, OGG, Opus, ALAC, Dolby Digital y más, incluido el sonido Hi-Res.
-- 🎨 **Elegir cómo se ve**: diseños Clásico, Ambiente, Vinilo, Casete, Subwoofer (se mueve con los golpes de la música) y Minimalista, con temas y los colores de cada portada.
-- 🎤 **Seguir la letra** sincronizada, traducirla y compartirla como imagen en tus historias.
+- 🎨 **Elegir cómo se ve**: diseños Clásico, Ambiente, Vinilo, Casete, Subwoofer (se mueve con los golpes de la música) y Minimalista, y doce temas que cambian los colores de todos ellos.
+- 🔋 **Cuidar la batería** con el modo ahorro, que se enciende solo cuando tu teléfono lo necesita.
+- 🎤 **Seguir la letra** sincronizada, sin internet si tu canción ya la trae dentro, traducirla y compartirla como imagen en tus historias.
 - 👤 **Conocer a tus artistas**: quiénes son, sus álbumes por año y todas sus canciones.
 - 🎚️ **Ajustar el sonido**: ecualizador, mejora inteligente, sonido 3D y 8D, tempo y tono.
 - 🌈 **Ver la música** con visualizadores que siguen el ritmo.

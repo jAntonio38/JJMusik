@@ -1,7 +1,20 @@
 # Historial de cambios de JJMusik
 
-Descarga la última versión:
+Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
+
+## Versión 36 · 31 dic 2026
+
+- Corregido: si abrías la app y movías la barra antes de dar play, la canción volvía a donde se había quedado. Ahora empieza justo donde la dejas.
+- Canciones que se trababan a la mitad: JJMusik lo nota antes y sigue sola desde el mismo punto. También se recupera si el teléfono deja de sacar el sonido.
+- Bibliotecas grandes: la lista en reproducción abre casi al instante con miles de canciones, y todo se mueve con más fluidez mientras suena la música.
+- Temas de verdad: el tema que elijas ahora cambia los colores de todos los diseños, también Ambiente, Vinilo y Subwoofer. Si prefieres los de la portada, elige «Carátula».
+- Letras sin internet: si tu canción trae la letra dentro del archivo (FLAC, MP3, M4A y otros), sale sola al ponerla. Si trae el tiempo de cada palabra, se ilumina al ritmo exacto de la voz.
+- Compartir letra con traducción: si tradujiste la letra, la imagen también la lleva, debajo de cada línea. Puedes quitarla con un botón.
+- Modo ahorro: menos animaciones para que la batería dure más, con el mismo sonido. Se enciende solo cuando tu teléfono ahorra batería; cámbialo en el menú (☰), en «Herramientas».
+- Subwoofer más real: el altavoz se mueve según la fuerza de cada golpe. Los grandes lo empujan entero, los medianos a la mitad, y con una balada se queda quieto.
+- Colores: las portadas grises o en blanco y negro ya tienen cada una su color, y en las que tienen caras manda menos el tono de la piel.
+- Tema Bruma: la portada ya no se ve cortada arriba. Sus colores siguen difuminados hasta el borde de la pantalla, y con portadas oscuras se lee mejor.
 
 ## Versión 35 · 30 dic 2026
 
