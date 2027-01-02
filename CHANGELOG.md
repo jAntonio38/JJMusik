@@ -3,6 +3,15 @@
 Cada versión se compila sola en GitHub al subir cambios. Descarga la última:
 https://github.com/jAntonio38/JJMusik/releases/latest/download/JJMusik.apk
 
+## Versión 37 · 1 ene 2027
+
+- Diseño nuevo «Curva»: la portada va de lado a lado y termina en una curva que es la barra de avance: la canción la recorre con nuestra ola, y la letra se ilumina mientras se canta. Está en el botón de diseños, arriba a la derecha.
+- Portada viva: en Clásico, Ambiente y Curva la portada se acerca y se aleja despacio mientras suena la música, sin internet y con todas tus canciones. En pausa o en modo ahorro se queda quieta. Si no la quieres, apágala en el botón de diseños.
+- Elige qué sigue: en la lista en reproducción, arrastra cualquier canción por los puntitos de la derecha y ponla donde quieras, también en aleatorio o de la A a la Z. Tu biblioteca no se desordena.
+- Seguir con la siguiente lista: al terminar una lista, un álbum o una carpeta, la música puede pasar sola a lo que va después. Enciéndelo en la lista en reproducción o en el menú de los tres puntos del reproductor.
+- Ecualizador de 10 bandas: el doble de barras para ajustar mejor los graves, las voces y los brillos, y cada barra suena justo a lo que marca. Tus ajustes de antes se convierten solos y suenan igual.
+- Canciones Dolby: ya no salen números enormes junto a los kHz, dicen «Dolby Digital Plus» o «Dolby Atmos», y en «Salida» ya se calcula su calidad.
+
 ## Versión 36 · 31 dic 2026
 
 - Corregido: si abrías la app y movías la barra antes de dar play, la canción volvía a donde se había quedado. Ahora empieza justo donde la dejas.

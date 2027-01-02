@@ -10,18 +10,18 @@
 
 Android 8 o más nuevo · unos 28 MB
 
-<img src="capturas/ambiente.jpg" width="200" alt="Diseño Ambiente: la portada llega hasta arriba de la pantalla"> <img src="capturas/subwoofer.jpg" width="200" alt="Diseño Subwoofer: un altavoz que se mueve con los golpes fuertes"> <img src="capturas/casete.jpg" width="200" alt="Diseño Casete: transparente y con luz del color de la portada"> <img src="capturas/letra.jpg" width="200" alt="La letra de la canción a pantalla completa">
+<img src="capturas/ambiente.jpg" width="200" alt="Diseño Ambiente: la portada llega hasta arriba de la pantalla"> <img src="capturas/curva.jpg" width="200" alt="Diseño Curva: la portada termina en la barra de avance"> <img src="capturas/subwoofer.jpg" width="200" alt="Diseño Subwoofer: un altavoz que se mueve con los golpes fuertes"> <img src="capturas/casete.jpg" width="200" alt="Diseño Casete: transparente y con luz del color de la portada"> <img src="capturas/letra.jpg" width="200" alt="La letra de la canción a pantalla completa">
 
 </div>
 
 ## Qué puedes hacer
 
 - 🎧 **Escuchar casi cualquier formato**: FLAC, MP3, AAC/M4A, WAV, OGG, Opus, ALAC, Dolby Digital y más, incluido el sonido Hi-Res.
-- 🎨 **Elegir cómo se ve**: diseños Clásico, Ambiente, Vinilo, Casete, Subwoofer (se mueve con los golpes de la música) y Minimalista, y doce temas que cambian los colores de todos ellos.
+- 🎨 **Elegir cómo se ve**: diseños Clásico, Ambiente, Curva (la canción avanza por el borde de la portada), Vinilo, Casete, Subwoofer (se mueve con los golpes de la música) y Minimalista, y doce temas que cambian los colores de todos ellos.
 - 🔋 **Cuidar la batería** con el modo ahorro, que se enciende solo cuando tu teléfono lo necesita.
 - 🎤 **Seguir la letra** sincronizada, sin internet si tu canción ya la trae dentro, traducirla y compartirla como imagen en tus historias.
 - 👤 **Conocer a tus artistas**: quiénes son, sus álbumes por año y todas sus canciones.
-- 🎚️ **Ajustar el sonido**: ecualizador, mejora inteligente, sonido 3D y 8D, tempo y tono.
+- 🎚️ **Ajustar el sonido**: ecualizador de 10 bandas, mejora inteligente, sonido 3D y 8D, tempo y tono.
 - 🌈 **Ver la música** con visualizadores que siguen el ritmo.
 - 📻 **Oír radio de todo el mundo**, y despertar con tu emisora favorita.
 - 📁 **Usar tu propia música**: la app lee las carpetas de tu teléfono sin copiar los archivos.
